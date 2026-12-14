@@ -1,0 +1,295 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/combat/combat_scene.gd" id="1_scene"]
+[ext_resource type="Script" path="res://src/combat/combat_manager.gd" id="2_mgr"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mind_vice_bar.tscn" id="3_mvb"]
+[ext_resource type="Resource" path="res://data/enemies/test_rat_mutant.tres" id="4_rat"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.11, 0.09, 0.11, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.39, 0.34, 1)
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[node name="CombatScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_scene")
+default_enemy = ExtResource("4_rat")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.05, 0.06, 1)
+
+[node name="CombatManager" type="Node" parent="."]
+script = ExtResource("2_mgr")
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 634.0
+offset_bottom = 36.0
+theme_override_constants/separation = 12
+
+[node name="MindViceBar" parent="TopBar" instance=ExtResource("3_mvb")]
+layout_mode = 2
+
+[node name="StatsBox" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="HpLabel" type="Label" parent="TopBar/StatsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.72, 1)
+theme_override_font_sizes/font_size = 9
+text = "HP:100/100"
+
+[node name="ApLabel" type="Label" parent="TopBar/StatsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.35, 1)
+theme_override_font_sizes/font_size = 9
+text = "AP:2/2"
+
+[node name="DistLabel" type="Label" parent="TopBar/StatsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 9
+text = "DIST:MID"
+
+[node name="BreakLabel" type="Label" parent="TopBar/StatsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.62, 0.42, 1)
+theme_override_font_sizes/font_size = 9
+text = "BREAK:READY"
+
+[node name="ArenaPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 40.0
+offset_right = 634.0
+offset_bottom = 204.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ArenaVBox" type="VBoxContainer" parent="ArenaPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EnemyHeaderLabel" type="Label" parent="ArenaPanel/ArenaVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.82, 0.72, 1)
+theme_override_font_sizes/font_size = 10
+text = "Sewer Rat-Mutant | BRAIN: INTACT"
+horizontal_alignment = 1
+
+[node name="HeadRow" type="HBoxContainer" parent="ArenaPanel/ArenaVBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="HeadButton" type="Button" parent="ArenaPanel/ArenaVBox/HeadRow"]
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Cranium (Brain)"
+
+[node name="LimbsRow" type="HBoxContainer" parent="ArenaPanel/ArenaVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="UpperLimbsButton" type="Button" parent="ArenaPanel/ArenaVBox/LimbsRow"]
+custom_minimum_size = Vector2(196, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Foreclaws"
+
+[node name="TorsoButton" type="Button" parent="ArenaPanel/ArenaVBox/LimbsRow"]
+custom_minimum_size = Vector2(196, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Bloated Torso"
+
+[node name="LowerLimbsButton" type="Button" parent="ArenaPanel/ArenaVBox/LimbsRow"]
+custom_minimum_size = Vector2(196, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Hind Legs"
+
+[node name="BottomDeck" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 208.0
+offset_right = 634.0
+offset_bottom = 354.0
+theme_override_constants/separation = 6
+
+[node name="ActionPanel" type="PanelContainer" parent="BottomDeck"]
+custom_minimum_size = Vector2(382, 146)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ActionVBox" type="VBoxContainer" parent="BottomDeck/ActionPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="KinesisToggleButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Active Kinesis: Pyrokinesis [PASSION]"
+
+[node name="ActionGrid" type="GridContainer" parent="BottomDeck/ActionPanel/ActionVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="StrikeButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 8
+text = "Strike [1 AP]"
+
+[node name="SnpHeavyButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 8
+text = "SNP Heavy [2 AP]"
+
+[node name="MinorKinesisButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 8
+text = "Kinesis [1 AP]"
+
+[node name="HeavyKinesisButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 8
+text = "Heavy Kin [2 AP]"
+
+[node name="ExtractButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 8
+text = "Extract [1 AP]"
+
+[node name="GuardButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 8
+text = "Guard [1 AP]"
+
+[node name="DistanceButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 8
+text = "Distance [1 AP]"
+
+[node name="OvercastButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.98, 0.45, 0.45, 1)
+theme_override_font_sizes/font_size = 8
+text = "OVERCAST [0 AP]"
+
+[node name="EndTurnButton" type="Button" parent="BottomDeck/ActionPanel/ActionVBox/ActionGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.95, 0.85, 0.55, 1)
+theme_override_font_sizes/font_size = 8
+text = "End Turn"
+
+[node name="LogPanel" type="PanelContainer" parent="BottomDeck"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="LogText" type="RichTextLabel" parent="BottomDeck/LogPanel"]
+layout_mode = 2
+theme_override_colors/default_color = Color(0.84, 0.80, 0.74, 1)
+theme_override_font_sizes/normal_font_size = 8
+scroll_following = true
+
+[node name="OvercastModal" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 100.0
+offset_top = 60.0
+offset_right = 540.0
+offset_bottom = 295.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ModalVBox" type="VBoxContainer" parent="OvercastModal"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ModalTitle" type="Label" parent="OvercastModal/ModalVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.45, 0.45, 1)
+theme_override_font_sizes/font_size = 9
+text = "OVERCAST [0 AP] — SELECT CORE MEMORY TO BURN FOREVER"
+horizontal_alignment = 1
+
+[node name="MemoryList" type="VBoxContainer" parent="OvercastModal/ModalVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="CancelButton" type="Button" parent="OvercastModal/ModalVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Cancel"
+
+[node name="ResultBanner" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 160.0
+offset_top = 125.0
+offset_right = 480.0
+offset_bottom = 215.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ResultVBox" type="VBoxContainer" parent="ResultBanner"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ResultLabel" type="Label" parent="ResultBanner/ResultVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.84, 0.50, 1)
+theme_override_font_sizes/font_size = 10
+text = "VICTORY"
+horizontal_alignment = 1
+
+[node name="RestartButton" type="Button" parent="ResultBanner/ResultVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Restart Playtest Encounter"
