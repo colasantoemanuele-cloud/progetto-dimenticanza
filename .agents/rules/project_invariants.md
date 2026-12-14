@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # Antigravity Permanent Rules — *Progetto Dimenticanza*
 
 > **Authority:** Binding anti-hallucination and scope-protection rules derived from `docs/BIBLE_v1.1.md` (Single Source of Truth). Every AI agent operating in this repository MUST obey these rules without exception.
