@@ -17,6 +17,8 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 [autoload]
 
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
+GameState="*res://src/autoload/game_state.gd"
+LocalizationManager="*res://src/autoload/localization_manager.gd"
 
 [display]
 
