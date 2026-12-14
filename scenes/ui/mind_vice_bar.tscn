@@ -1,0 +1,72 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/ui/mind_vice_bar.gd" id="1_mvb"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
+bg_color = Color(0.14, 0.12, 0.13, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.49, 0.42, 1)
+
+[node name="MindViceBar" type="Control"]
+custom_minimum_size = Vector2(280, 24)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 280.0
+offset_bottom = 24.0
+script = ExtResource("1_mvb")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 1
+
+[node name="StatusLabel" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.87, 0.78, 1)
+theme_override_font_sizes/font_size = 8
+text = "MIND VICE [LUCID]  COR:0% | LUC:100% | VOID:0%"
+
+[node name="BarFrame" type="PanelContainer" parent="VBox"]
+custom_minimum_size = Vector2(280, 12)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+
+[node name="BarTrack" type="Control" parent="VBox/BarFrame"]
+clip_contents = true
+custom_minimum_size = Vector2(278, 10)
+layout_mode = 2
+
+[node name="StressBack" type="ColorRect" parent="VBox/BarFrame/BarTrack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.18, 0.15, 0.16, 1)
+
+[node name="CorruptionRect" type="ColorRect" parent="VBox/BarFrame/BarTrack"]
+layout_mode = 0
+offset_right = 0.0
+offset_bottom = 10.0
+color = Color(0.56, 0.08, 0.24, 1)
+
+[node name="LucidityRect" type="ColorRect" parent="VBox/BarFrame/BarTrack"]
+layout_mode = 0
+offset_right = 278.0
+offset_bottom = 10.0
+color = Color(0.87, 0.75, 0.44, 1)
+
+[node name="OblivionRect" type="ColorRect" parent="VBox/BarFrame/BarTrack"]
+layout_mode = 0
+offset_left = 278.0
+offset_right = 278.0
+offset_bottom = 10.0
+color = Color(0.03, 0.03, 0.04, 1)
