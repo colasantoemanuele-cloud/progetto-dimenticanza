@@ -1,0 +1,100 @@
+# AGENTS.md — Operational Contract & Design Registry
+
+> **Project:** *Progetto Dimenticanza* (Godot 4 — Bio-Punk Gothic Survival Horror RPG)  
+> **Single Source of Truth:** `docs/BIBLE_v1.1.md`  
+> **Operating Model:** Solo Creative & Narrative Director + Agentic AI (Spec-Driven Development)
+
+---
+
+## 1. Operational Contract
+
+- **Creative & Narrative Director (Human):** Owns creative vision, narrative direction, design trade-offs, and weekly `Go/No-Go` gates. Writes zero code and configures zero Godot nodes manually.
+- **Principal Godot 4 Engineer & Technical Architect (AI):** Owns 100% of environment setup, technical specifications (`docs/specs/`), GDScript code, `.tscn`/`.tres` generation, shaders, headless GUT verification, Git hygiene, and weekly verification artifacts.
+- **Workflow Loop (Per Week / Feature):**
+  1. Author or verify formal spec in `docs/specs/SPEC_<TOPIC>.md`.
+  2. Implement on a dedicated branch `feat/week-XX` with atomic commits.
+  3. Run Godot headless import + full GUT test suite (`0 SCRIPT ERROR`, `0` critical warnings, `100% PASS`).
+  4. Produce a clear Verification Artifact with KPI table and wait for explicit **Go/No-Go** before merging into `main`.
+
+---
+
+## 2. GDScript & Asset Conventions (Godot 4.8+)
+
+1. **English-First Everything:**
+   - Directories, filenames, `class_name`, variables, functions, enums, signals, and localization keys MUST be in English (`snake_case` for files/vars/funcs, `PascalCase` for classes/nodes/enums, `SCREAMING_SNAKE_CASE` for constants and enum members).
+2. **Strict Static Typing:**
+   - Every variable, parameter, and return value MUST declare an explicit type (e.g., `var oblivion_cap: float = 0.0`, `func apply_stress(amount: int) -> void:`, `var tags: Array[StringName] = []`).
+   - Avoid untyped `Variant` unless strictly required by Godot engine APIs.
+3. **Class Structure & Decoupling:**
+   - Define `class_name` on all custom `Resource` schemas (`src/data/`) and reusable system classes (`src/systems/`, `src/combat/`, `src/exploration/`).
+   - Follow **"Call Down, Signal Up"**: parent nodes/controllers call child methods; children emit typed signals (`signal memory_sacrificed(memory_id: StringName, tag: StringName)`).
+   - No circular dependencies between Autoload singletons.
+4. **Data-Driven Design:**
+   - Balance data, origins, core memories, kineses, enemies, anatomical parts, implants, and hub locations live in `.tres` resources under `data/`, NEVER hardcoded inside scene scripts.
+   - Dialogue lives in `.dialogue` files (Dialogue Manager) with translation keys stored in `dialogue/translations/` (`.csv`/`.po`).
+5. **Rendering & Pixel-Art Standards:**
+   - Native resolution: `640x360` (`viewport` stretch, `keep` aspect, `integer` scale, `Nearest` texture filter, 2D transform & vertex pixel snapping enabled, `gl_compatibility` renderer).
+6. **Zero Debug Noise:**
+   - No leftover raw `print()` calls in production scripts; use structured debug logging or test assertions.
+
+---
+
+## 3. Git & Headless CI Workflow
+
+- **Branches:**
+  - `main`: Always green, verified, director-approved baseline. Never commit unfinished work directly to `main`.
+  - `feat/week-XX`: Weekly feature branch created from `main`. Merged only after Director `Go/No-Go`.
+- **Commit Format (Conventional Commits):**
+  - `feat(scope): ...`, `fix(scope): ...`, `docs(scope): ...`, `test(scope): ...`, `chore(scope): ...`, `refactor(scope): ...`.
+  - Keep commits atomic and logically grouped.
+- **Headless CLI Commands (Linux / Parrot OS):**
+  - Godot binary path: `~/.local/bin/godot` (`4.8.stable.official.6b1d9928d`, standard GDScript x86_64).
+  - Headless resource import:
+    ```bash
+    ~/.local/bin/godot --headless --import --quit
+    ```
+  - Headless GUT test runner (mandatory before any task closure):
+    ```bash
+    ~/.local/bin/godot --headless --fixed-fps 60 -s addons/gut/gut_cmdln.gd -gconfig=.gutconfig.json
+    ```
+
+---
+
+## 4. Complete Design ADR Registry (`ADR-001` → `ADR-032`)
+
+All 32 Architectural & Design Decisions locked in `docs/BIBLE_v1.1.md`:
+
+| ADR ID | Title / Decision Summary | Status | Architectural Impact |
+| :--- | :--- | :--- | :--- |
+| **ADR-001** | **Irreversibility of Oblivion:** Lost Core Memories are permanent with no casual recovery. | Locked | `MindViceManager.oblivion_cap` is strictly monotonic (only increases per run). |
+| **ADR-002** | **Compact Survival Horror RPG (not Roguelike):** Structured campaign inspired by *Look Outside* / *Fear & Hunger*, no memory reset on death. | Locked | Persistent sector progression + diegetic Mnemonic Etcher saves (`user://saves/`). |
+| **ADR-003** | **99% Exo-Memory Rule:** Extracted exo-memories cover up to 99%, never 100%, of a spell's cost; personal memory share is always mandatory. | Locked | Spell cost solver enforces minimum personal Buffer/Core cost `> 0`. |
+| **ADR-004** | **No Technopaths or Psychometrists:** Excluded from playable classes to prevent "clean" or infinite extraction loops. | Locked | Exactly 4 Extraction Paths (`Telepath`, `Oneirophage`, `Necromancer`, `Druid`) + `The Shell` (`None`). |
+| **ADR-005** | **Organoid Intelligence & Mycopathy as Niche NPC/Boss Horrors:** Experimental lab horrors rather than playable systems. | Locked | Contained in Sector 2/3 encounters, Hub illegal simulations, and enemy data. |
+| **ADR-006** | **Mortal SNC Limit:** Max 1 Extraction Path + max 2 Kineses for human protagonists (only Bosses/Abominations break this). | Locked | `GameState` enforces `max_extractions = 1`, `max_kineses = 2`. |
+| **ADR-007** | **Genokinesis over Biokinesis:** DNA/genetic manipulation tied to `[IDENTITY]` tag and irreversible Abomination mutations. | Locked | `KinesisData` enum uses `GENOKINESIS` with `[IDENTITY]` resonance. |
+| **ADR-008** | **Chronokinesis Exclusive to The Eye:** Reserved solely for the Eternal Triad bosses; unplayable by the protagonist. | Locked | Enemy-only ability system (`[EPOCHS]` temporal mass + Corruption collapse weakness). |
+| **ADR-009** | **6-Tag Resonance Table & Overcast:** `[SPACE]`, `[AFFECTION]`, `[PASSION]`, `[QUIET]`, `[KNOWLEDGE]`, `[IDENTITY]`; Overcast can be Resonant (max power) or Dissonant (unstable + Corruption/Stress spike). | Locked | `CoreMemoryData` and `KinesisData` share strict `MemoryTag` enum; UI degradation hooks per tag. |
+| **ADR-010** | **Turn-Based Frontal Anatomical Combat & 3-State Range:** Targetable Head/Arms/Torso/Legs + Close/Mid/Far distance. | Locked | `AnatomicalPartData` + `EnemyData` + frontal combat state machine (`src/combat/`). |
+| **ADR-011** | **Viable Physical Path (SNP/Cyborg) & Intact Brain Rule:** Full run completable without magic; destroying head/incinerating corpse blocks extraction. | Locked | `ImplantData` adds Somatic Dissociation; extraction checks `head_intact` and target state. |
+| **ADR-012** | *(Superseded by ADR-023)* — Former duo combat concept permanently retired. | Superseded | Replaced completely by ADR-023 (100% Solo Combat). |
+| **ADR-013** | **The Mind Vice (Single 3-Force Bar):** Corruption/Somatic Dissociation advances from left, Oblivion (`cap`) from right, squeezing central Lucidity (`synaptic_stress`) across 4 thresholds (*Lucid*, *Cracked*, *Fractured*, *Collapse*). | Locked | Central state model in `MindViceManager`; drives lying UI/intents at *Fractured* (1–30%). |
+| **ADR-014** | **Compact Hub of Experiences (*The Gallery*):** 6 locations with anti-farming constraints (Synaptic Saturation, Obols cost/risk, Anhedonia from burned Core Memories). | Locked | `HubLocationData` `.tres` definitions + saturation counter reset per expedition. |
+| **ADR-015** | **Top-Down 2D Exploration + Frontal Combat:** Distinct perspective split between claustrophobic exploration and anatomical battles. | Locked | Separate scene trees under `scenes/sectors/`, `scenes/hub/`, and `scenes/combat/`. |
+| **ADR-016** | **Grim Pixel Art with 2D Lights & GLSL Shaders on Godot 4:** High-contrast dark pixel art enhanced by dynamic 2D lighting and corruption/oblivion shaders. | Locked | `assets/shaders/`, crisp integer-scaled `640x360` viewport in `project.godot`. |
+| **ADR-017** | **Bio-Punk Gothic Aesthetic & Black Market of Carriers:** Decaying cathedrals, brass, cables, brutal surgery, Obols currency, live Carriers farmed for emotional density. | Locked | Drives art direction, Hub economy, and illegal Back Alley extraction mechanics. |
+| **ADR-018** | **5 Funnel Origins & 6 Forged Core Memories:** 4 Extraction Origins + *The Shell* (SNP), each forging 6 Core Memories (1 per Tag) and 1 Beloved Person. | Locked | `OriginData` `.tres` + psychological questionnaire scene in Act I intro. |
+| **ADR-019** | **Secrecy of the Eternals, 6 Conclave Factions & Corruption Vulnerability:** Unknown to the world until Act II; Eternals never forget naturally but remain vulnerable to Corruption (reset only via rebirth). | Locked | Lore/dialogue state flags; boss Corruption-overload mechanic. |
+| **ADR-020** | **The Eye, 4 Uses of Chronokinesis & Gnostic Meta-Horror:** Rebirth prediction, Local Prunings (*déjà vu*), Stasis Prisons, Rotating Suicide-Resets; meta-horror file manipulation in strict gnostic tone (zero gamer jargon). | Locked | `MetaSaveManager` + `DialogueFilter` gnostic lexicon enforcement. |
+| **ADR-021** | **Triad of The Eye as the Three Fates:** `Atropos` (woman — Past/Rewind), `Lakhesis` (man — Present/Stasis), `Klotho` (non-binary `they/them` — Future/Acceleration). | Locked | Greek transliteration across all locales; pronoun-aware localization templates. |
+| **ADR-022** | **International Target (English-First / Multilingual):** Built for global Steam audience from day zero with `.csv`/`.po` localization and Greek transliteration. | Locked | `locale/fallback="en"` in `project.godot`; `LocalizationManager` autoload. |
+| **ADR-023** | **100% Solo Combat (Duo Removed):** Maximum horror isolation and clean tactical scope; protagonist always fights alone. | Locked | Single player actor in `src/combat/`; supersedes ADR-012. |
+| **ADR-024** | **50/50 Society (*BioShock* Effect) & Deadly Wasteland:** Half Kinesis users, half Cyborgs; unrendered simulation border masquerades as deadly wasteland until Act III. | Locked | Worldbuilding, NPC visual reactivity to Cyborg/Corruption states, Sector 5 reveal. |
+| **ADR-025** | **Infant Klotho, Clinic Ambush & Tragic Boss Fight (*Asgore*-style):** Beloved dies saving newborn Klotho at end of Act II; tragic Act III climax battle against Atropos & Lakhesis with lethal, Stasis capture, or alliance outcomes. | Locked | Narrative milestones in `GameState`; multi-outcome boss state machine in Sector 4. |
+| **ADR-026** | **The Hand, The Black Pope & False Vacuum Physics:** Secret faction (Elitists + Hedonists, 2 mini-bosses in Sector 5); Black Pope mentor (strict 5-scene budget) triggers *True Vacuum* (`user://true_vacuum.state`, Steam-safe). | Locked | Sector 5 climax architecture; Steam-safe `true_vacuum.state` (`ENERGY=0`) handler in `MetaSaveManager`. |
+| **ADR-027** | **Solo Action Economy:** 2 fixed AP/turn, telegraphed per-limb intents, 0 AP Overcast, +1 AP Break Refund (max 1/turn on limb neutralization or Resonance weakness). | Locked | Core combat turn loop and intent preview UI in `src/combat/`. |
+| **ADR-028** | **Mnemonic Etchers (Dual-Layer Save System):** Unlockable diegetic clinical chairs in the 5 sectors (`user://saves/`) + persistent meta-telemetry (`user://eye_telemetry.dat`) tracking deaths, reloads, and forced quits (`Alt+F4`). | Locked | Dual-layer persistence architecture in `MetaSaveManager`. |
+| **ADR-029** | **Definitive Tech Stack:** `640x360` native pixel art, Zero XP, Visible Map Enemies, Dialogue Manager + `.csv`/`.po` localization on Godot 4. | Locked | Enforced in `project.godot`, `addons/dialogue_manager/`, and `SPEC_CORE_ARCH.md`. |
+| **ADR-030** | **Hard-Coded Eternal Curse, Lakhesis Stasis Trigger & No Free Refuge Anchor:** Eternals' curse is an engine-level simulation rule; Lakhesis triggers `cella_cronostasi.eye` as a desperate move; Refuge has no free NPC sanity recovery. | Locked | Ending 4 (*Unmasking*) logic, Ending 5 (`cella_cronostasi.eye`) trigger, Hub Refuge rules. |
+| **ADR-031** | **Narrative Seal:** Infant Klotho's biological limits (no speech/tuning/Chronokinesis), *Wormhole* spell & The Eye's social vs. physical instability misunderstanding, Oneirophage child's desperate sacrifice from life-support, and 3 mandatory emotional vignettes for the Beloved Person. | Locked | Dialogue & event flags in Acts I–III (`Daily Detail`, `The Crack`, `The Last Promise`). |
+| **ADR-032** | **Random Eternal Origin (*Memory Leak*), Unchosen Kinesis via Psychological Questionnaire & Single-Band Surgical Extraction:** Eternals are random simulation memory leaks; early combat uses conventional weapons until Questionnaire-assigned Kinesis awakens in Act I; Extraction requires irreversible single-band surgical tuning (blocked for *The Shell*, who can still awaken Kinesis). | Locked | Character creation pipeline (`OriginData` + Questionnaire affinity solver) and early-Act I weapon-only combat phase. |
