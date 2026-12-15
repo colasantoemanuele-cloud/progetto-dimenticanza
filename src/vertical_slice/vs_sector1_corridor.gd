@@ -1,0 +1,222 @@
+class_name VsSector1Corridor
+extends Node2D
+
+## Week 08 Playable Vertical Slice — Sector 1 Conduit Corridor (640x360).
+## 2D Normal Maps + LightOccluders + Mycopathy Spores + Fog Shader + MnemonicEtcher + Visible MapEnemy -> Combat.
+
+const REFUGE_SCENE_PATH: String = "res://scenes/vertical_slice/vs_hub_refuge.tscn"
+const COMBAT_SCENE: PackedScene = preload("res://scenes/combat/combat_scene.tscn")
+
+signal combat_overlay_opened(combat_scene: CombatScene)
+signal combat_overlay_closed(final_state: CombatManager.CombatState)
+
+@onready var player: PlayerController = $Player
+@onready var player_sprite: Sprite2D = $Player/Sprite2D
+@onready var etcher: MnemonicEtcher = $MnemonicEtcher
+@onready var etcher_sprite: Sprite2D = $MnemonicEtcher/Sprite2D
+@onready var etcher_light: PointLight2D = $MnemonicEtcher/EtcherLight
+@onready var map_enemy: MapEnemy = $MapEnemy
+@onready var enemy_sprite: Sprite2D = $MapEnemy/Sprite2D
+@onready var door_to_refuge: Area2D = $DoorToRefuge
+@onready var combat_layer: CanvasLayer = $CombatOverlayLayer
+@onready var glitch_rect: ColorRect = $GlitchLayer/GlitchRect
+@onready var fade_rect: ColorRect = $FadeLayer/FadeRect
+@onready var obols_label: Label = $HudLayer/TopBar/ObolsLabel
+@onready var status_label: Label = $HudLayer/StatusLabel
+@onready var prompt_label: Label = $HudLayer/PromptLabel
+
+var _active_combat_scene: CombatScene = null
+var _pulse_time: float = 0.0
+var _transitioning: bool = false
+
+
+func _ready() -> void:
+	VerticalSliceBootstrap.ensure_initialized()
+	_setup_visual_textures()
+
+	player.add_to_group("player")
+	player.interacted_with.connect(_on_player_interacted)
+	player.step_taken.connect(_on_player_step)
+	door_to_refuge.add_to_group("interactable")
+	etcher.etcher_used.connect(_on_etcher_used)
+	map_enemy.encounter_triggered.connect(_on_enemy_encounter_triggered)
+
+	if not MindViceManager.mind_vice_updated.is_connected(_on_mind_vice_updated):
+		MindViceManager.mind_vice_updated.connect(_on_mind_vice_updated)
+	if not GameState.obols_changed.is_connected(_on_obols_changed):
+		GameState.obols_changed.connect(_on_obols_changed)
+
+	AudioManager.play_music_state(&"exploration")
+	_refresh_hud_and_shaders()
+	_fade_in()
+
+
+func _setup_visual_textures() -> void:
+	player_sprite.texture = VerticalSliceBootstrap.make_canvas_texture(
+		"res://assets/art/sprites/player_sheet.png",
+		"res://assets/art/sprites/player_sheet_n.png"
+	)
+	etcher_sprite.texture = VerticalSliceBootstrap.make_canvas_texture(
+		"res://assets/art/sprites/mnemonic_etcher.png",
+		"res://assets/art/sprites/mnemonic_etcher_n.png"
+	)
+	enemy_sprite.texture = VerticalSliceBootstrap.make_canvas_texture(
+		"res://assets/art/sprites/rat_mutant_map.png",
+		"res://assets/art/sprites/rat_mutant_map_n.png"
+	)
+	var tiles_ct: CanvasTexture = VerticalSliceBootstrap.make_canvas_texture(
+		"res://assets/art/tiles/sector1_tileset.png",
+		"res://assets/art/tiles/sector1_tileset_n.png"
+	)
+	var floor_sprite: Sprite2D = get_node_or_null("FloorTiles") as Sprite2D
+	if floor_sprite != null:
+		floor_sprite.texture = tiles_ct
+	var wall_sprite: Sprite2D = get_node_or_null("TopWallTiles") as Sprite2D
+	if wall_sprite != null:
+		wall_sprite.texture = tiles_ct
+
+
+func _process(delta: float) -> void:
+	_pulse_time += delta
+	if etcher_light != null:
+		etcher_light.energy = 1.25 + sin(_pulse_time * 3.1) * 0.18
+	_update_context_prompt()
+
+
+func _update_context_prompt() -> void:
+	if prompt_label == null:
+		return
+	if is_in_combat() or _transitioning:
+		prompt_label.visible = false
+		return
+	var target: Node = player.get_nearest_interactable()
+	if target == etcher:
+		prompt_label.text = LocalizationManager.translate_key("UI_ETCHER_PROMPT")
+		prompt_label.visible = true
+	elif target == door_to_refuge:
+		prompt_label.text = LocalizationManager.translate_key("UI_DOOR_TO_REFUGE")
+		prompt_label.visible = true
+	else:
+		prompt_label.visible = false
+
+
+func _on_player_step() -> void:
+	AudioManager.play_sfx(&"step", 0.09)
+
+
+func _on_player_interacted(target: Node) -> void:
+	if is_in_combat() or _transitioning:
+		return
+	if target == etcher:
+		use_mnemonic_etcher()
+	elif target == door_to_refuge:
+		_return_to_refuge()
+
+
+func use_mnemonic_etcher() -> bool:
+	var ok: bool = etcher.interact(player.global_position, scene_file_path)
+	if ok:
+		AudioManager.play_sfx(&"etcher_save", 0.03)
+	return ok
+
+
+func _on_etcher_used(_etcher_id: StringName, _slot_id: int) -> void:
+	if status_label != null:
+		status_label.text = LocalizationManager.translate_key("UI_ETCHER_SAVED")
+	_refresh_hud_and_shaders()
+
+
+func _on_enemy_encounter_triggered(enemy_id: StringName, enemy_data: EnemyData) -> void:
+	start_combat_overlay(enemy_id, enemy_data)
+
+
+func start_combat_overlay(enemy_id: StringName, enemy_data: EnemyData) -> CombatScene:
+	if _active_combat_scene != null:
+		return _active_combat_scene
+
+	player.set_movement_enabled(false)
+	map_enemy.set_active(false)
+
+	var instance: CombatScene = COMBAT_SCENE.instantiate() as CombatScene
+	instance.auto_start_demo = false
+	instance.default_enemy = enemy_data
+	combat_layer.add_child(instance)
+	instance.start_encounter(enemy_data)
+
+	_active_combat_scene = instance
+	instance.get_combat_manager().combat_ended.connect(_on_combat_ended.bind(enemy_id))
+	combat_overlay_opened.emit(instance)
+	return instance
+
+
+func _on_combat_ended(final_state: CombatManager.CombatState, enemy_id: StringName) -> void:
+	if final_state == CombatManager.CombatState.VICTORY:
+		MetaSaveManager.mark_enemy_defeated(enemy_id)
+		map_enemy.mark_defeated()
+	elif final_state == CombatManager.CombatState.DEFEAT:
+		MetaSaveManager.record_death()
+		map_enemy.reset_encounter_lock()
+	else:
+		map_enemy.reset_encounter_lock()
+
+	close_combat_overlay()
+	AudioManager.play_music_state(&"exploration")
+	_refresh_hud_and_shaders()
+	combat_overlay_closed.emit(final_state)
+
+
+func close_combat_overlay() -> void:
+	if _active_combat_scene != null and is_instance_valid(_active_combat_scene):
+		combat_layer.remove_child(_active_combat_scene)
+		_active_combat_scene.queue_free()
+	_active_combat_scene = null
+	player.set_movement_enabled(true)
+
+
+func is_in_combat() -> bool:
+	return _active_combat_scene != null and is_instance_valid(_active_combat_scene)
+
+
+func _return_to_refuge() -> void:
+	if _transitioning:
+		return
+	_transitioning = true
+	player.set_movement_enabled(false)
+	AudioManager.play_sfx(&"ui_click", 0.05)
+
+	if fade_rect != null and DisplayServer.get_name() != "headless":
+		var tw: Tween = create_tween()
+		tw.tween_property(fade_rect, "color:a", 1.0, 0.28)
+		await tw.finished
+	get_tree().change_scene_to_file(REFUGE_SCENE_PATH)
+
+
+func _fade_in() -> void:
+	if fade_rect == null:
+		return
+	if DisplayServer.get_name() == "headless":
+		fade_rect.color.a = 0.0
+		return
+	fade_rect.color.a = 1.0
+	var tw: Tween = create_tween()
+	tw.tween_property(fade_rect, "color:a", 0.0, 0.35)
+
+
+func _on_mind_vice_updated(_l: float, _luc: float, _f: float, _t: MindViceManager.ThresholdState) -> void:
+	_refresh_hud_and_shaders()
+
+
+func _on_obols_changed(_amount: int) -> void:
+	_refresh_hud_and_shaders()
+
+
+func _refresh_hud_and_shaders() -> void:
+	if obols_label != null:
+		obols_label.text = "OBOLS: %d" % GameState.obols
+	if status_label != null and status_label.text.is_empty():
+		status_label.text = LocalizationManager.translate_key("UI_HUD_CORRIDOR")
+
+	var intensity: float = VerticalSliceBootstrap.compute_glitch_intensity()
+	AudioManager.set_mind_vice_distortion(intensity)
+	if glitch_rect != null and glitch_rect.material is ShaderMaterial:
+		(glitch_rect.material as ShaderMaterial).set_shader_parameter("intensity", intensity)

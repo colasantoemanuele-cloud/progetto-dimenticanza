@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CoreMemoryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/core_memory_data.gd" id="1_cm"]
+
+[resource]
+script = ExtResource("1_cm")
+memory_id = &"mem_beloved_anchor"
+title_key = "Elena's Tarnished Brass Locket"
+description_key = "The warmth of her voice beside the gaslamp in the Refuge."
+resonance_tag = 1
+is_beloved_anchor = true
+is_burned = false
+forgetfulness_weight = 25.0

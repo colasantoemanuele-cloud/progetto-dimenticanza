@@ -1,21 +1,36 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/combat/combat_scene.gd" id="1_scene"]
 [ext_resource type="Script" path="res://src/combat/combat_manager.gd" id="2_mgr"]
 [ext_resource type="PackedScene" path="res://scenes/ui/mind_vice_bar.tscn" id="3_mvb"]
 [ext_resource type="Resource" path="res://data/enemies/test_rat_mutant.tres" id="4_rat"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rat_mutant_combat.png" id="5_rat_img"]
+[ext_resource type="Shader" path="res://assets/shaders/mind_vice_glitch.gdshader" id="6_glitch"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.11, 0.09, 0.11, 1)
+bg_color = Color(0.06, 0.05, 0.08, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.45, 0.39, 0.34, 1)
+border_color = Color(0.56, 0.45, 0.24, 1)
 content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_monster"]
+bg_color = Color(0.08, 0.06, 0.10, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.48, 0.14, 0.18, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_glitch"]
+shader = ExtResource("6_glitch")
+shader_parameter/intensity = 0.0
+shader_parameter/vignette_strength = 0.35
 
 [node name="CombatScene" type="Control"]
 layout_mode = 3
@@ -34,7 +49,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.06, 0.05, 0.06, 1)
+color = Color(0.04, 0.035, 0.06, 1)
 
 [node name="CombatManager" type="Node" parent="."]
 script = ExtResource("2_mgr")
@@ -85,63 +100,83 @@ layout_mode = 0
 offset_left = 6.0
 offset_top = 40.0
 offset_right = 634.0
-offset_bottom = 204.0
+offset_bottom = 206.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="ArenaVBox" type="VBoxContainer" parent="ArenaPanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="EnemyHeaderLabel" type="Label" parent="ArenaPanel/ArenaVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.82, 0.72, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.92, 0.82, 0.68, 1)
+theme_override_font_sizes/font_size = 9
 text = "Sewer Rat-Mutant | BRAIN: INTACT"
 horizontal_alignment = 1
 
-[node name="HeadRow" type="HBoxContainer" parent="ArenaPanel/ArenaVBox"]
+[node name="ArenaBody" type="HBoxContainer" parent="ArenaPanel/ArenaVBox"]
 layout_mode = 2
-alignment = 1
+size_flags_vertical = 3
+theme_override_constants/separation = 8
 
-[node name="HeadButton" type="Button" parent="ArenaPanel/ArenaVBox/HeadRow"]
-custom_minimum_size = Vector2(240, 48)
+[node name="MonsterFrame" type="PanelContainer" parent="ArenaPanel/ArenaVBox/ArenaBody"]
+custom_minimum_size = Vector2(142, 138)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_monster")
+
+[node name="MonsterSpriteRect" type="TextureRect" parent="ArenaPanel/ArenaVBox/ArenaBody/MonsterFrame"]
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("5_rat_img")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LimbsGrid" type="GridContainer" parent="ArenaPanel/ArenaVBox/ArenaBody"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="HeadButton" type="Button" parent="ArenaPanel/ArenaVBox/ArenaBody/LimbsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_font_sizes/font_size = 8
 text = "Cranium (Brain)"
 
-[node name="LimbsRow" type="HBoxContainer" parent="ArenaPanel/ArenaVBox"]
+[node name="UpperLimbsButton" type="Button" parent="ArenaPanel/ArenaVBox/ArenaBody/LimbsGrid"]
 layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="UpperLimbsButton" type="Button" parent="ArenaPanel/ArenaVBox/LimbsRow"]
-custom_minimum_size = Vector2(196, 56)
-layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_font_sizes/font_size = 8
 text = "Foreclaws"
 
-[node name="TorsoButton" type="Button" parent="ArenaPanel/ArenaVBox/LimbsRow"]
-custom_minimum_size = Vector2(196, 56)
+[node name="TorsoButton" type="Button" parent="ArenaPanel/ArenaVBox/ArenaBody/LimbsGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_font_sizes/font_size = 8
 text = "Bloated Torso"
 
-[node name="LowerLimbsButton" type="Button" parent="ArenaPanel/ArenaVBox/LimbsRow"]
-custom_minimum_size = Vector2(196, 56)
+[node name="LowerLimbsButton" type="Button" parent="ArenaPanel/ArenaVBox/ArenaBody/LimbsGrid"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_font_sizes/font_size = 8
 text = "Hind Legs"
 
 [node name="BottomDeck" type="HBoxContainer" parent="."]
 layout_mode = 0
 offset_left = 6.0
-offset_top = 208.0
+offset_top = 210.0
 offset_right = 634.0
 offset_bottom = 354.0
 theme_override_constants/separation = 6
 
 [node name="ActionPanel" type="PanelContainer" parent="BottomDeck"]
-custom_minimum_size = Vector2(382, 146)
+custom_minimum_size = Vector2(382, 144)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
@@ -153,7 +188,7 @@ theme_override_constants/separation = 4
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 theme_override_font_sizes/font_size = 8
-text = "Active Kinesis: Pyrokinesis [PASSION]"
+text = "Active Kinesis: Hematokinesis [AFFECTION]"
 
 [node name="ActionGrid" type="GridContainer" parent="BottomDeck/ActionPanel/ActionVBox"]
 layout_mode = 2
@@ -215,7 +250,7 @@ text = "Distance [1 AP]"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.98, 0.45, 0.45, 1)
+theme_override_colors/font_color = Color(0.98, 0.42, 0.42, 1)
 theme_override_font_sizes/font_size = 8
 text = "OVERCAST [0 AP]"
 
@@ -234,17 +269,17 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="LogText" type="RichTextLabel" parent="BottomDeck/LogPanel"]
 layout_mode = 2
-theme_override_colors/default_color = Color(0.84, 0.80, 0.74, 1)
+theme_override_colors/default_color = Color(0.88, 0.84, 0.76, 1)
 theme_override_font_sizes/normal_font_size = 8
 scroll_following = true
 
 [node name="OvercastModal" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 100.0
-offset_top = 60.0
-offset_right = 540.0
-offset_bottom = 295.0
+offset_left = 96.0
+offset_top = 58.0
+offset_right = 544.0
+offset_bottom = 296.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="ModalVBox" type="VBoxContainer" parent="OvercastModal"]
@@ -253,9 +288,9 @@ theme_override_constants/separation = 4
 
 [node name="ModalTitle" type="Label" parent="OvercastModal/ModalVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.45, 0.45, 1)
+theme_override_colors/font_color = Color(0.95, 0.42, 0.42, 1)
 theme_override_font_sizes/font_size = 9
-text = "OVERCAST [0 AP] — SELECT CORE MEMORY TO BURN FOREVER"
+text = "OVERCAST [0 AP] — SACRIFICE A CORE MEMORY FOREVER"
 horizontal_alignment = 1
 
 [node name="MemoryList" type="VBoxContainer" parent="OvercastModal/ModalVBox"]
@@ -271,10 +306,10 @@ text = "Cancel"
 [node name="ResultBanner" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 160.0
-offset_top = 125.0
-offset_right = 480.0
-offset_bottom = 215.0
+offset_left = 156.0
+offset_top = 122.0
+offset_right = 484.0
+offset_bottom = 212.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="ResultVBox" type="VBoxContainer" parent="ResultBanner"]
@@ -292,4 +327,16 @@ horizontal_alignment = 1
 [node name="RestartButton" type="Button" parent="ResultBanner/ResultVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Restart Playtest Encounter"
+text = "Continue / Restart"
+
+[node name="GlitchLayer" type="CanvasLayer" parent="."]
+layer = 15
+
+[node name="GlitchRect" type="ColorRect" parent="GlitchLayer"]
+material = SubResource("ShaderMaterial_glitch")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://ccnv2coikttff"
+path="res://.godot/imported/vs_beloved_test.dialogue-84d7d1329d27ae25f2c45c085963f9c7.tres"
+
+[deps]
+
+source_file="res://dialogue/vs_beloved_test.dialogue"
+dest_files=["res://.godot/imported/vs_beloved_test.dialogue-84d7d1329d27ae25f2c45c085963f9c7.tres"]
+
+[params]
+
+defaults=true

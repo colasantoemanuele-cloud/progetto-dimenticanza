@@ -14,11 +14,13 @@ const DEFAULT_ENEMY_PATH: String = "res://data/enemies/test_rat_mutant.tres"
 @onready var _dist_label: Label = $TopBar/StatsBox/DistLabel
 @onready var _break_label: Label = $TopBar/StatsBox/BreakLabel
 @onready var _enemy_header_label: Label = $ArenaPanel/ArenaVBox/EnemyHeaderLabel
+@onready var _enemy_portrait_rect: TextureRect = get_node_or_null("ArenaPanel/ArenaVBox/ArenaBody/MonsterFrame/MonsterSpriteRect") as TextureRect
+@onready var _glitch_rect: ColorRect = get_node_or_null("GlitchLayer/GlitchRect") as ColorRect
 
-@onready var _head_btn: Button = $ArenaPanel/ArenaVBox/HeadRow/HeadButton
-@onready var _upper_btn: Button = $ArenaPanel/ArenaVBox/LimbsRow/UpperLimbsButton
-@onready var _torso_btn: Button = $ArenaPanel/ArenaVBox/LimbsRow/TorsoButton
-@onready var _lower_btn: Button = $ArenaPanel/ArenaVBox/LimbsRow/LowerLimbsButton
+@onready var _head_btn: Button = $ArenaPanel/ArenaVBox/ArenaBody/LimbsGrid/HeadButton
+@onready var _upper_btn: Button = $ArenaPanel/ArenaVBox/ArenaBody/LimbsGrid/UpperLimbsButton
+@onready var _torso_btn: Button = $ArenaPanel/ArenaVBox/ArenaBody/LimbsGrid/TorsoButton
+@onready var _lower_btn: Button = $ArenaPanel/ArenaVBox/ArenaBody/LimbsGrid/LowerLimbsButton
 
 @onready var _kinesis_toggle_btn: Button = $BottomDeck/ActionPanel/ActionVBox/KinesisToggleButton
 @onready var _strike_btn: Button = $BottomDeck/ActionPanel/ActionVBox/ActionGrid/StrikeButton
@@ -97,6 +99,12 @@ func start_encounter(enemy: EnemyData) -> void:
 	_overcast_modal.visible = false
 	_result_banner.visible = false
 	_selected_slot = GameEnums.AnatomicalSlot.TORSO
+	if _enemy_portrait_rect != null:
+		_enemy_portrait_rect.texture = VerticalSliceBootstrap.make_canvas_texture(
+			"res://assets/art/sprites/rat_mutant_combat.png",
+			"res://assets/art/sprites/rat_mutant_combat_n.png"
+		)
+	AudioManager.play_music_state(&"combat")
 	combat_manager.start_combat(enemy)
 	_refresh_all_ui()
 
@@ -288,19 +296,23 @@ func _on_ap_changed(_cur: int, _max_ap: int) -> void:
 
 
 func _on_part_damaged(_slot: GameEnums.AnatomicalSlot, _dmg: int, _rem: int, _max_hp: int) -> void:
+	AudioManager.play_sfx(&"hit_flesh", 0.08)
 	_refresh_all_ui()
 
 
 func _on_part_destroyed(_slot: GameEnums.AnatomicalSlot) -> void:
+	AudioManager.play_sfx(&"part_break", 0.05)
 	_ensure_valid_selected_slot()
 	_refresh_all_ui()
 
 
 func _on_break_refund_triggered(_slot: GameEnums.AnatomicalSlot, _reason: String) -> void:
+	AudioManager.play_sfx(&"part_break", 0.04)
 	_refresh_all_ui()
 
 
 func _on_overcast_executed(_mem_id: StringName, _kin_id: StringName, _is_resonant: bool) -> void:
+	AudioManager.play_sfx(&"overcast_burn", 0.03)
 	_refresh_all_ui()
 
 
@@ -335,6 +347,11 @@ func _on_combat_ended(final_state: CombatManager.CombatState) -> void:
 func _refresh_all_ui() -> void:
 	if not is_node_ready():
 		return
+
+	var glitch_intensity: float = VerticalSliceBootstrap.compute_glitch_intensity()
+	AudioManager.set_mind_vice_distortion(glitch_intensity)
+	if _glitch_rect != null and _glitch_rect.material is ShaderMaterial:
+		(_glitch_rect.material as ShaderMaterial).set_shader_parameter("intensity", glitch_intensity)
 
 	_hp_label.text = "HP:%d/%d" % [combat_manager.player_hp, combat_manager.player_max_hp]
 	_ap_label.text = "AP:%d/%d" % [combat_manager.current_ap, CombatManager.MAX_AP_PER_TURN]
