@@ -1,0 +1,118 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://src/exploration/graybox_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/exploration/player_controller.gd" id="2_player"]
+[ext_resource type="Script" path="res://src/exploration/mnemonic_etcher.gd" id="3_etcher"]
+[ext_resource type="Script" path="res://src/exploration/map_enemy.gd" id="4_enemy"]
+[ext_resource type="Resource" path="res://data/enemies/test_rat_mutant.tres" id="5_rat"]
+
+[sub_resource type="RectangleShape2D" id="Rect_WallH"]
+size = Vector2(640, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_WallV"]
+size = Vector2(24, 360)
+
+[sub_resource type="RectangleShape2D" id="Rect_Player"]
+size = Vector2(14, 14)
+
+[sub_resource type="CircleShape2D" id="Circle_Interact"]
+radius = 22.0
+
+[sub_resource type="RectangleShape2D" id="Rect_Etcher"]
+size = Vector2(22, 22)
+
+[node name="GrayboxRoom" type="Node2D"]
+script = ExtResource("1_room")
+
+[node name="Floor" type="ColorRect" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.10, 0.09, 0.11, 1)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="TopWall" type="CollisionShape2D" parent="Walls"]
+position = Vector2(320, 12)
+shape = SubResource("Rect_WallH")
+
+[node name="BottomWall" type="CollisionShape2D" parent="Walls"]
+position = Vector2(320, 348)
+shape = SubResource("Rect_WallH")
+
+[node name="LeftWall" type="CollisionShape2D" parent="Walls"]
+position = Vector2(12, 180)
+shape = SubResource("Rect_WallV")
+
+[node name="RightWall" type="CollisionShape2D" parent="Walls"]
+position = Vector2(628, 180)
+shape = SubResource("Rect_WallV")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(110, 180)
+script = ExtResource("2_player")
+
+[node name="BodyRect" type="ColorRect" parent="Player"]
+offset_left = -8.0
+offset_top = -12.0
+offset_right = 8.0
+offset_bottom = 8.0
+color = Color(0.75, 0.68, 0.52, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("Rect_Player")
+
+[node name="InteractionArea" type="Area2D" parent="Player"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player/InteractionArea"]
+shape = SubResource("Circle_Interact")
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+limit_left = 0
+limit_top = 0
+limit_right = 640
+limit_bottom = 360
+
+[node name="MnemonicEtcher" type="Area2D" parent="."]
+position = Vector2(220, 140)
+script = ExtResource("3_etcher")
+
+[node name="ChairRect" type="ColorRect" parent="MnemonicEtcher"]
+offset_left = -10.0
+offset_top = -10.0
+offset_right = 10.0
+offset_bottom = 10.0
+color = Color(0.72, 0.56, 0.25, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MnemonicEtcher"]
+shape = SubResource("Rect_Etcher")
+
+[node name="MapEnemy" type="CharacterBody2D" parent="."]
+position = Vector2(460, 180)
+script = ExtResource("4_enemy")
+enemy_id = &"graybox_rat_01"
+enemy_data = ExtResource("5_rat")
+patrol_points = Array[Vector2]([Vector2(420, 180), Vector2(540, 180)])
+
+[node name="EnemyRect" type="ColorRect" parent="MapEnemy"]
+offset_left = -9.0
+offset_top = -9.0
+offset_right = 9.0
+offset_bottom = 9.0
+color = Color(0.68, 0.16, 0.20, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MapEnemy"]
+shape = SubResource("Rect_Player")
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+
+[node name="StatusLabel" type="Label" parent="HudLayer"]
+offset_left = 8.0
+offset_top = 6.0
+offset_right = 632.0
+offset_bottom = 22.0
+theme_override_colors/font_color = Color(0.90, 0.85, 0.76, 1)
+theme_override_font_sizes/font_size = 8
+text = "SECTOR 1 GRAYBOX"
+
+[node name="CombatOverlayLayer" type="CanvasLayer" parent="."]
+layer = 10
