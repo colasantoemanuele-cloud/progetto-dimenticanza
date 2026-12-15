@@ -57,7 +57,9 @@ const AIM_SLOT_ORDER: Array[GameEnums.AnatomicalSlot] = [
 @onready var _sub_title_label: Label = $SubMenuPanel/SubVBox/SubHeaderRow/SubTitleLabel
 @onready var _sub_switch_btn: Button = $SubMenuPanel/SubVBox/SubHeaderRow/SubSwitchButton
 @onready var _sub_close_btn: Button = $SubMenuPanel/SubVBox/SubHeaderRow/SubCloseButton
-@onready var _sub_items_list: VBoxContainer = $SubMenuPanel/SubVBox/SubItemsList
+@onready var _sub_scroll: ScrollContainer = $SubMenuPanel/SubVBox/SubScroll
+@onready var _sub_items_list: VBoxContainer = $SubMenuPanel/SubVBox/SubScroll/SubItemsList
+@onready var _sub_footer_row: HBoxContainer = $SubMenuPanel/SubVBox/SubFooterRow
 
 @onready var _command_dock: PanelContainer = $CommandDock
 @onready var _cat_physical_btn: Button = $CommandDock/DockRow/PhysicalButton
@@ -90,6 +92,10 @@ var _aim_mode: bool = false
 var _focused_slot: GameEnums.AnatomicalSlot = GameEnums.AnatomicalSlot.TORSO
 var _pending_action: Dictionary = {}
 var _log_history: Array[String] = []
+var _sacrifice_kin: KinesisData = null
+var _sacrifice_spell: KinesisSpellData = null
+var _sacrifice_use_hybrid: bool = true
+var _sacrifice_selected_ids: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -184,13 +190,34 @@ func get_top_bar_status_text() -> String:
 	return "%s | %s" % [_dist_label.text, _mind_badge.text]
 
 
+func get_sub_scroll_container() -> ScrollContainer:
+	return _sub_scroll
+
+
+func get_displayed_kinesis_spell_names() -> Array[String]:
+	var out: Array[String] = []
+	var kin: KinesisData = _get_active_kinesis()
+	if kin == null:
+		return out
+	for sp: KinesisSpellData in GameState.get_active_combat_spells_for_kinesis(kin):
+		if sp != null:
+			out.append(LocalizationManager.translate_key(sp.name_key))
+	return out
+
+
 func start_encounter(enemy: EnemyData) -> void:
 	_log_history.clear()
 	_active_category = &""
+	_active_kinesis_index = 0
 	_aim_mode = false
 	_pending_action.clear()
+	_sacrifice_kin = null
+	_sacrifice_spell = null
+	_sacrifice_selected_ids.clear()
 	_focused_slot = GameEnums.AnatomicalSlot.TORSO
 	_sub_panel.visible = false
+	if _sub_footer_row != null:
+		_sub_footer_row.visible = false
 	_overcast_modal.visible = false
 	_result_banner.visible = false
 	_incap_panel.visible = false
@@ -318,6 +345,11 @@ func _on_extract_category_pressed() -> void:
 
 func _close_sub_menu() -> void:
 	_sub_panel.visible = false
+	if _sub_footer_row != null:
+		_sub_footer_row.visible = false
+	_sacrifice_kin = null
+	_sacrifice_spell = null
+	_sacrifice_selected_ids.clear()
 	_active_category = &""
 
 
@@ -331,9 +363,22 @@ func _on_kinesis_switch_pressed() -> void:
 	_refresh_all_ui()
 
 
-func _populate_sub_menu(category: StringName) -> void:
-	for child: Node in _sub_items_list.get_children():
+func _clear_container(container: Node) -> void:
+	if container == null:
+		return
+	for child: Node in container.get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).visible = false
 		child.queue_free()
+
+
+func _populate_sub_menu(category: StringName) -> void:
+	_clear_container(_sub_items_list)
+	if _sub_footer_row != null:
+		_clear_container(_sub_footer_row)
+		_sub_footer_row.visible = false
+	if _sub_scroll != null:
+		_sub_scroll.scroll_vertical = 0
 
 	_sub_switch_btn.visible = false
 	var ap: int = combat_manager.current_ap
@@ -367,25 +412,53 @@ func _populate_sub_menu(category: StringName) -> void:
 			if kin == null:
 				_sub_title_label.text = "KINESIS — NONE"
 				return
-			_sub_title_label.text = "%s [%s]  |  Buf:%d  Exo:%d" % [
-				kin.name_key,
-				_tag_label(kin.resonance_tag),
-				GameState.get_experience(kin.resonance_tag),
-				GameState.get_exo_memory(kin.resonance_tag),
-			]
+			var is_intake_econ: bool = bool(GameState.get_narrative_flag(&"clinical_intake_completed", false)) and MemoryChainManager != null
+			var matching_exo: int = GameState.get_exo_memory(kin.resonance_tag)
+			if is_intake_econ:
+				_sub_title_label.text = "%s [%s]  |  Op:%d  Exo:%d  Par:%d" % [
+					kin.name_key,
+					_tag_label(kin.resonance_tag),
+					MemoryChainManager.get_intact_operational_count(),
+					matching_exo,
+					MemoryChainManager.parasite_memories,
+				]
+			else:
+				_sub_title_label.text = "%s [%s]  |  Buf:%d  Exo:%d" % [
+					kin.name_key,
+					_tag_label(kin.resonance_tag),
+					GameState.get_experience(kin.resonance_tag),
+					matching_exo,
+				]
 			if GameState.unlocked_kinesis.size() > 1:
 				_sub_switch_btn.visible = true
 				_sub_switch_btn.text = "Switch"
 
-			if not kin.spells.is_empty():
-				for sp: KinesisSpellData in kin.spells:
+			var active_spells: Array[KinesisSpellData] = GameState.get_active_combat_spells_for_kinesis(kin)
+			if not active_spells.is_empty():
+				var is_inex: bool = (GameState.extraction_band == GameEnums.ExtractionBand.NONE)
+				var intact_op_count: int = MemoryChainManager.get_intact_operational_count() if MemoryChainManager != null else 0
+				for sp: KinesisSpellData in active_spells:
 					if sp == null:
 						continue
 					var sp_name: String = LocalizationManager.translate_key(sp.name_key)
 					var sp_desc: String = LocalizationManager.translate_key(sp.description_key)
+					var tier_tag: String = "[VIA] " if sp.spell_tier == GameEnums.SpellTier.EXTRACTION_PATH else ""
 					var cor_str: String = " | +%d Cor" % int(sp.corruption_cost) if sp.corruption_cost > 0.0 else ""
-					var label: String = "%s [%d AP | Buf %d%s] — %s" % [sp_name, sp.ap_cost, sp.buffer_cost, cor_str, sp_desc]
-					var disabled: bool = (ap < sp.ap_cost)
+					var cost_str: String = "Buf %d" % sp.buffer_cost
+					var can_pay: bool = true
+					if is_intake_econ:
+						var pure_req: int = MemoryChainManager.get_required_operational_count(sp.ap_cost, false, is_inex)
+						if is_inex:
+							cost_str = "%d Op" % pure_req
+							can_pay = (intact_op_count >= pure_req)
+						elif matching_exo >= 1:
+							cost_str = "1 Op+1 Exo / %d Op Puri" % pure_req
+							can_pay = (intact_op_count >= 1) or (MemoryChainManager.parasite_memories >= 1)
+						else:
+							cost_str = "Solo Miei: %d Op (0 Exo)" % pure_req
+							can_pay = (intact_op_count >= pure_req)
+					var label: String = "%s%s [%d AP | %s%s] — %s" % [tier_tag, sp_name, sp.ap_cost, cost_str, cor_str, sp_desc]
+					var disabled: bool = (ap < sp.ap_cost) or not can_pay
 					_add_sub_action_btn(label, disabled, _on_spell_selected.bind(kin, sp))
 			else:
 				_add_sub_action_btn(
@@ -446,6 +519,7 @@ func _add_sub_action_btn(text: String, is_disabled: bool, callback: Callable) ->
 	btn.add_theme_font_size_override("font_size", 15)
 	btn.add_theme_color_override("font_color", COLOR_MUTED if is_disabled else COLOR_IVORY)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	btn.text = text
 	btn.disabled = is_disabled
 	btn.pressed.connect(callback)
@@ -461,46 +535,157 @@ func _on_spell_selected(kin: KinesisData, spell: KinesisSpellData) -> void:
 
 
 func _open_operational_sacrifice_picker(kin: KinesisData, spell: KinesisSpellData) -> void:
-	for child: Node in _sub_items_list.get_children():
-		child.queue_free()
+	_sacrifice_kin = kin
+	_sacrifice_spell = spell
+	_sacrifice_selected_ids.clear()
+	var is_inex: bool = (GameState.extraction_band == GameEnums.ExtractionBand.NONE)
+	var has_exo: bool = GameState.get_exo_memory(kin.resonance_tag) >= 1
+	_sacrifice_use_hybrid = (not is_inex and has_exo)
+	if _sub_scroll != null:
+		_sub_scroll.scroll_vertical = 0
+	_refresh_sacrifice_picker(&"", true)
+	_sub_panel.visible = true
+
+
+func _refresh_sacrifice_picker(focus_memory_id: StringName = &"", focus_first: bool = false) -> void:
+	if _sacrifice_kin == null or _sacrifice_spell == null or MemoryChainManager == null:
+		return
+	var saved_scroll_y: int = _sub_scroll.scroll_vertical if _sub_scroll != null else 0
+	_clear_container(_sub_items_list)
+	if _sub_footer_row != null:
+		_clear_container(_sub_footer_row)
+		_sub_footer_row.visible = true
+
 	_sub_switch_btn.visible = false
 	var is_inex: bool = (GameState.extraction_band == GameEnums.ExtractionBand.NONE)
-	var needed: int = clampi(spell.ap_cost, 1, 2) if is_inex else 1
-	_sub_title_label.text = "SACRIFICA %d RICORDO OPERATIVO PER %s (IRREVERSIBILE -> ???)" % [needed, spell.name_key]
+	var has_exo: bool = GameState.get_exo_memory(_sacrifice_kin.resonance_tag) >= 1
+	if is_inex or not has_exo:
+		_sacrifice_use_hybrid = false
 
-	if not is_inex and MemoryChainManager.parasite_memories > 0:
-		_add_sub_action_btn(
-			"[USA RICORDO PARASSITA] (-4%% Sense of Self, +3%% Cor — Preserva Operativi; Disp: %d)" % MemoryChainManager.parasite_memories,
-			false,
-			func() -> void: _proceed_with_spell_cast(kin, spell, [], true)
-		)
+	var needed: int = MemoryChainManager.get_required_operational_count(
+		_sacrifice_spell.ap_cost,
+		_sacrifice_use_hybrid,
+		is_inex
+	)
+	# Trim extra selections if player switched from Pure (2/3) to Hybrid (1)
+	while _sacrifice_selected_ids.size() > needed:
+		_sacrifice_selected_ids.pop_back()
 
+	var mode_label: String = "INESTRATTORE" if is_inex else ("IBRIDO: 1 Op + 1 Exo" if _sacrifice_use_hybrid else "SOLO MIEI: %d Op (0 Exo)" % needed)
+	_sub_title_label.text = "SACRIFICA %d RICORDI OPERATIVI PER %s [%s] — IRREVERSIBILE (???)" % [
+		needed,
+		_sacrifice_spell.name_key,
+		mode_label,
+	]
+
+	# Populate ALL intact Operational Memories inside SubScroll (no truncation, full scroll & keyboard focus)
 	var intact: Array[OperationalMemoryData] = MemoryChainManager.get_intact_operational_memories()
-	var max_show: int = mini(intact.size(), 10)
-	for i: int in range(max_show):
-		var op: OperationalMemoryData = intact[i]
-		var ids: Array[StringName] = [op.memory_id]
-		if needed == 2 and i + 1 < intact.size():
-			ids.append(intact[i + 1].memory_id)
-		elif needed == 2 and i > 0:
-			ids.append(intact[0].memory_id)
-		var label_txt: String = "BRUCIA: %s%s" % [
-			op.title_key,
-			" (+ %s)" % intact[mini(i + 1, intact.size() - 1)].title_key if needed == 2 and ids.size() == 2 else ""
-		]
-		_add_sub_action_btn(label_txt, ids.size() < needed, func() -> void: _proceed_with_spell_cast(kin, spell, ids, false))
-	_sub_panel.visible = true
+	var first_btn: Button = null
+	var target_focus_btn: Button = null
+	for op: OperationalMemoryData in intact:
+		if op == null:
+			continue
+		var is_sel: bool = op.memory_id in _sacrifice_selected_ids
+		var badge: String = "[ESP. FORTE]" if op.is_strong_experience else ("[INIZIALE]" if op.is_initial_baggage else "[SCOPERTO]")
+		var btn: Button = Button.new()
+		btn.add_theme_font_size_override("font_size", 15)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.focus_mode = Control.FOCUS_ALL
+		btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		btn.custom_minimum_size = Vector2(0, 34)
+		btn.text = "%s  %s  %s" % ["[X]" if is_sel else "[ ]", op.title_key, badge]
+		btn.add_theme_color_override("font_color", COLOR_AP_FULL if is_sel else COLOR_IVORY)
+		btn.pressed.connect(_on_toggle_sacrifice_memory.bind(op.memory_id, needed))
+		_sub_items_list.add_child(btn)
+		if first_btn == null:
+			first_btn = btn
+		if not focus_memory_id.is_empty() and op.memory_id == focus_memory_id:
+			target_focus_btn = btn
+
+	# Pinned Footer Row: Payment Mode toggles + Selection Counter + Confirm Button
+	if _sub_footer_row != null:
+		if not is_inex and has_exo:
+			var pure_needed: int = MemoryChainManager.get_required_operational_count(_sacrifice_spell.ap_cost, false, false)
+			var hyb_btn: Button = Button.new()
+			hyb_btn.text = "IBRIDO (1 Op + 1 Exo)"
+			hyb_btn.modulate = Color(1.0, 0.92, 0.65, 1.0) if _sacrifice_use_hybrid else Color(0.7, 0.7, 0.7, 1.0)
+			hyb_btn.pressed.connect(_on_set_sacrifice_mode.bind(true))
+			_sub_footer_row.add_child(hyb_btn)
+
+			var pure_btn: Button = Button.new()
+			pure_btn.text = "SOLO MIEI (%d Op)" % pure_needed
+			pure_btn.modulate = Color(1.0, 0.92, 0.65, 1.0) if not _sacrifice_use_hybrid else Color(0.7, 0.7, 0.7, 1.0)
+			pure_btn.disabled = (intact.size() < pure_needed)
+			pure_btn.pressed.connect(_on_set_sacrifice_mode.bind(false))
+			_sub_footer_row.add_child(pure_btn)
+
+			if MemoryChainManager.parasite_memories > 0:
+				var par_btn: Button = Button.new()
+				par_btn.text = "PARASSITA + 1 Exo (%d)" % MemoryChainManager.parasite_memories
+				par_btn.pressed.connect(_proceed_with_spell_cast.bind(_sacrifice_kin, _sacrifice_spell, [] as Array[StringName], true, true))
+				_sub_footer_row.add_child(par_btn)
+
+		var count_lbl: Label = Label.new()
+		count_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count_lbl.add_theme_font_size_override("font_size", 15)
+		count_lbl.add_theme_color_override("font_color", COLOR_EMERALD if _sacrifice_selected_ids.size() == needed else COLOR_BRASS)
+		count_lbl.text = "Selezionati: %d / %d" % [_sacrifice_selected_ids.size(), needed]
+		_sub_footer_row.add_child(count_lbl)
+
+		var confirm_btn: Button = Button.new()
+		confirm_btn.text = "CONFERMA SACRIFICIO"
+		confirm_btn.custom_minimum_size = Vector2(210, 36)
+		confirm_btn.disabled = (_sacrifice_selected_ids.size() != needed)
+		confirm_btn.pressed.connect(_on_confirm_sacrifice_pressed)
+		_sub_footer_row.add_child(confirm_btn)
+
+	if _sub_scroll != null and not focus_first:
+		_sub_scroll.scroll_vertical = saved_scroll_y
+	if is_inside_tree():
+		if target_focus_btn != null:
+			target_focus_btn.grab_focus()
+		elif focus_first and first_btn != null:
+			first_btn.grab_focus()
+
+
+func _on_set_sacrifice_mode(use_hybrid: bool) -> void:
+	_sacrifice_use_hybrid = use_hybrid
+	_refresh_sacrifice_picker(&"", false)
+
+
+func _on_toggle_sacrifice_memory(memory_id: StringName, max_needed: int) -> void:
+	var idx: int = _sacrifice_selected_ids.find(memory_id)
+	if idx >= 0:
+		_sacrifice_selected_ids.remove_at(idx)
+	elif _sacrifice_selected_ids.size() < max_needed:
+		_sacrifice_selected_ids.append(memory_id)
+	elif max_needed == 1:
+		_sacrifice_selected_ids = [memory_id]
+	AudioManager.play_sfx(&"ui_click", 0.04)
+	_refresh_sacrifice_picker(memory_id, false)
+
+
+func _on_confirm_sacrifice_pressed() -> void:
+	if _sacrifice_kin == null or _sacrifice_spell == null:
+		return
+	var kin: KinesisData = _sacrifice_kin
+	var sp: KinesisSpellData = _sacrifice_spell
+	var chosen: Array[StringName] = _sacrifice_selected_ids.duplicate()
+	var use_hyb: bool = _sacrifice_use_hybrid
+	_proceed_with_spell_cast(kin, sp, chosen, false, use_hyb)
 
 
 func _proceed_with_spell_cast(
 	kin: KinesisData,
 	spell: KinesisSpellData,
 	op_ids: Array[StringName],
-	use_parasite: bool
+	use_parasite: bool,
+	prefer_hybrid_exo: bool = true
 ) -> void:
 	_close_sub_menu()
 	if not spell.requires_target:
-		combat_manager.perform_kinesis_spell(kin, spell, _focused_slot, op_ids, use_parasite)
+		combat_manager.perform_kinesis_spell(kin, spell, _focused_slot, op_ids, use_parasite, prefer_hybrid_exo)
 		AudioManager.play_sfx(&"ui_click", 0.05)
 		_refresh_all_ui()
 		return
@@ -512,6 +697,7 @@ func _proceed_with_spell_cast(
 		"sure_hit": spell.is_sure_hit,
 		"op_ids": op_ids,
 		"use_parasite": use_parasite,
+		"prefer_hybrid_exo": prefer_hybrid_exo,
 	})
 
 
@@ -641,7 +827,8 @@ func _confirm_aim_on_slot(slot: GameEnums.AnatomicalSlot) -> void:
 				payload["spell"] as KinesisSpellData,
 				slot,
 				op_ids_typed,
-				bool(payload.get("use_parasite", false))
+				bool(payload.get("use_parasite", false)),
+				bool(payload.get("prefer_hybrid_exo", true))
 			)
 		&"legacy_kinesis":
 			combat_manager.perform_kinesis(
@@ -807,12 +994,16 @@ func _on_incap_leave_pressed() -> void:
 
 
 func _on_restart_pressed() -> void:
-	MindViceManager.reset_for_new_run()
-	GameState.reset_state()
-	VerticalSliceBootstrap.ensure_initialized()
 	var enemy_res: EnemyData = default_enemy
 	if enemy_res == null:
 		enemy_res = load(DEFAULT_ENEMY_PATH) as EnemyData
+	if bool(GameState.get_narrative_flag(&"clinical_intake_completed", false)):
+		if enemy_res != null:
+			start_encounter(enemy_res)
+		return
+	MindViceManager.reset_for_new_run()
+	GameState.reset_state()
+	VerticalSliceBootstrap.ensure_initialized()
 	if enemy_res != null:
 		start_encounter(enemy_res)
 

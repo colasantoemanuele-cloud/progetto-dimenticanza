@@ -250,53 +250,53 @@ static func _build_starter_armor() -> ArmorData:
 	return a
 
 
-## Builds a Macro-Kinesis School Resource with its 3 Base Spells from CATALOG_KINESIS.md Section 1.
+## Loads the authentic SSOT Macro-Kinesis School Resource from data/kinesis/schools/school_<slug>.tres
+## (3 Base Spells + 5 Extraction-Path Spells + 15 Specializations from CATALOG_KINESIS.md).
 static func build_macro_school_base_kinesis(school: GameEnums.MacroKinesisSchool) -> KinesisData:
+	var slug: String = GameEnums.get_school_display_name(school).to_lower()
+	var tres_path: String = "res://data/kinesis/schools/school_%s.tres" % slug
+	if ResourceLoader.exists(tres_path):
+		var loaded: KinesisData = ResourceLoader.load(tres_path) as KinesisData
+		if loaded != null:
+			var dup_kin: KinesisData = loaded.duplicate(false) as KinesisData
+			var base_copy: Array[KinesisSpellData] = []
+			for sp: KinesisSpellData in loaded.spells:
+				if sp != null:
+					base_copy.append(sp.duplicate(true) as KinesisSpellData)
+			var path_copy: Array[KinesisSpellData] = []
+			for sp: KinesisSpellData in loaded.extraction_path_spells:
+				if sp != null:
+					path_copy.append(sp.duplicate(true) as KinesisSpellData)
+			dup_kin.spells = base_copy
+			dup_kin.extraction_path_spells = path_copy
+			return dup_kin
+
 	var kin: KinesisData = KinesisData.new()
 	kin.macro_school = school
 	kin.resonance_tag = GameEnums.get_tag_for_school(school)
 	kin.name_key = GameEnums.get_school_display_name(school)
-	kin.kinesis_id = StringName("school_%s" % kin.name_key.to_lower())
+	kin.kinesis_id = StringName("school_%s" % slug)
 	kin.ap_cost_minor = 1
 	kin.ap_cost_heavy = 2
 	kin.buffer_cost = 8
 	kin.base_damage = 14
-
-	var s1: KinesisSpellData = KinesisSpellData.new()
-	var s2: KinesisSpellData = KinesisSpellData.new()
-	var s3: KinesisSpellData = KinesisSpellData.new()
-	for sp: KinesisSpellData in [s1, s2, s3]:
-		sp.macro_school = school
-		sp.spell_tier = GameEnums.SpellTier.BASE
-
-	match school:
-		GameEnums.MacroKinesisSchool.BIOKINESIS:
-			s1.spell_id = &"bio_blood_lance"; s1.name_key = "Lancia Ematica"; s1.ap_cost = 1; s1.base_damage = 13; s1.applies_bleed = true; s1.world_tags = [&"suture_flesh"]
-			s2.spell_id = &"bio_dislocation"; s2.name_key = "Lussazione"; s2.ap_cost = 2; s2.base_damage = 14; s2.sever_multiplier = 1.5; s2.world_tags = [&"squeeze_vent"]
-			s3.spell_id = &"bio_visceral_siphon"; s3.name_key = "Sifone Viscerale"; s3.ap_cost = 1; s3.base_damage = 10; s3.heals_self = 14; s3.corruption_cost = 4.0; s3.world_tags = [&"analyze_blood"]
-		GameEnums.MacroKinesisSchool.ATMOKINESIS:
-			s1.spell_id = &"atmo_thermal_pulse"; s1.name_key = "Impulso Termico"; s1.ap_cost = 1; s1.base_damage = 12; s1.world_tags = [&"power_circuit"]
-			s2.spell_id = &"atmo_barometric_wave"; s2.name_key = "Onda Barometrica"; s2.ap_cost = 2; s2.base_damage = 16; s2.world_tags = [&"clear_spores", &"breach_wall"]
-			s3.spell_id = &"atmo_pressurized_veil"; s3.name_key = "Velo Pressurizzato"; s3.ap_cost = 1; s3.base_damage = 0; s3.self_armor_bonus = 4; s3.requires_target = false; s3.world_tags = [&"resist_miasma"]
-		GameEnums.MacroKinesisSchool.SPACEKINESIS:
-			s1.spell_id = &"space_vector_yank"; s1.name_key = "Strappo Vettoriale"; s1.ap_cost = 1; s1.base_damage = 11; s1.world_tags = [&"pull_distant"]
-			s2.spell_id = &"space_monomolecular_plane"; s2.name_key = "Piano Monomolecolare"; s2.ap_cost = 2; s2.base_damage = 15; s2.sever_multiplier = 1.75; s2.world_tags = [&"cut_metal"]
-			s3.spell_id = &"space_gravitational_vice"; s3.name_key = "Morsa Gravitazionale"; s3.ap_cost = 1; s3.base_damage = 10; s3.world_tags = [&"press_plate", &"drop_rigging"]
-		GameEnums.MacroKinesisSchool.CHRONOKINESIS:
-			s1.spell_id = &"chrono_senescence"; s1.name_key = "Senescenza"; s1.ap_cost = 1; s1.base_damage = 11; s1.world_tags = [&"corrode_lock"]
-			s2.spell_id = &"chrono_local_stasis"; s2.name_key = "Stasi Locale"; s2.ap_cost = 2; s2.base_damage = 8; s2.is_sure_hit = true; s2.world_tags = [&"freeze_corpse", &"halt_trap"]
-			s3.spell_id = &"chrono_split_second"; s3.name_key = "Frazione di Secondo"; s3.ap_cost = 1; s3.base_damage = 0; s3.requires_target = false; s3.world_tags = [&"slow_patrol"]
-		GameEnums.MacroKinesisSchool.MATERIOKINESIS:
-			s1.spell_id = &"materio_suture_wire"; s1.name_key = "Filo di Sutura"; s1.ap_cost = 1; s1.base_damage = 11; s1.world_tags = [&"pick_lock", &"repair_valve"]
-			s2.spell_id = &"materio_vitreous_laceration"; s2.name_key = "Lacerazione Vitrea"; s2.ap_cost = 2; s2.base_damage = 17; s2.world_tags = [&"shatter_case"]
-			s3.spell_id = &"materio_brass_temper"; s3.name_key = "Tempra d'Ottone"; s3.ap_cost = 1; s3.base_damage = 0; s3.self_armor_bonus = 5; s3.requires_target = false; s3.world_tags = [&"weld_door"]
-		GameEnums.MacroKinesisSchool.VOIDKINESIS:
-			s1.spell_id = &"void_silent_cut"; s1.name_key = "Taglio Silente"; s1.ap_cost = 1; s1.base_damage = 12; s1.world_tags = [&"silence_zone"]
-			s2.spell_id = &"void_motor_amnesia"; s2.name_key = "Amnesia Motoria"; s2.ap_cost = 2; s2.base_damage = 10; s2.world_tags = [&"erase_suspicion"]
-			s3.spell_id = &"void_gaze"; s3.name_key = "Sguardo del Vuoto"; s3.ap_cost = 1; s3.base_damage = 13; s3.corruption_cost = 4.0; s3.world_tags = [&"reveal_void"]
-
-	kin.spells = [s1, s2, s3]
 	return kin
+
+
+## Returns the active combat/world grimoire for a KinesisData: its 3 Base Spells plus
+## the matching Tier-1 Extraction-Path Spell for the protagonist's ExtractionBand (if present).
+func get_active_combat_spells_for_kinesis(kin: KinesisData) -> Array[KinesisSpellData]:
+	var out: Array[KinesisSpellData] = []
+	if kin == null:
+		return out
+	for sp: KinesisSpellData in kin.spells:
+		if sp != null:
+			out.append(sp)
+	for psp: KinesisSpellData in kin.extraction_path_spells:
+		if psp != null and psp.required_band == extraction_band:
+			out.append(psp)
+			break
+	return out
 
 
 func _has_snc_blocking_implant() -> bool:

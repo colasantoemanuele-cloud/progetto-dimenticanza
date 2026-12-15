@@ -105,8 +105,7 @@ func _build_clinical_dossier_ui() -> void:
 		btn.text = "%s\n%s" % [orig.name_key, orig.subtitle_key]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(0, 56)
-		var idx_copy: int = i
-		btn.pressed.connect(func() -> void: select_origin_index(idx_copy))
+		btn.pressed.connect(select_origin_index.bind(i))
 		col1.add_child(btn)
 		_origin_buttons.append(btn)
 
@@ -119,8 +118,7 @@ func _build_clinical_dossier_ui() -> void:
 		btn.text = "%s  [%s]" % [GameEnums.get_school_display_name(school), tag_name]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(0, 44)
-		var school_copy: GameEnums.MacroKinesisSchool = school
-		btn.pressed.connect(func() -> void: select_macro_school(school_copy))
+		btn.pressed.connect(select_macro_school.bind(school))
 		col2.add_child(btn)
 		_school_buttons.append(btn)
 
@@ -277,8 +275,7 @@ func _refresh_ui() -> void:
 				var vbtn: Button = Button.new()
 				vbtn.text = String(gid).replace("graft_", "").replace("_", " ").capitalize()
 				vbtn.modulate = Color(1.0, 0.92, 0.68, 1.0) if gi == selected_graft_subindex else Color(0.72, 0.72, 0.72, 1.0)
-				var gi_copy: int = gi
-				vbtn.pressed.connect(func() -> void: select_kit_option(true, gi_copy))
+				vbtn.pressed.connect(select_kit_option.bind(true, gi))
 				_graft_variant_box.add_child(vbtn)
 
 	if _summary_label != null:

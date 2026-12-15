@@ -247,7 +247,7 @@ func trigger_world_interactable_with_active_kinesis(wi: WorldInteractable) -> Di
 		return { "ok": false, "reason": "NO_KINESIS" }
 	var kin: KinesisData = GameState.unlocked_kinesis[0]
 	var last_res: Dictionary = { "ok": false, "reason": "NO_MATCHING_WORLD_TAG" }
-	for sp: KinesisSpellData in kin.spells:
+	for sp: KinesisSpellData in GameState.get_active_combat_spells_for_kinesis(kin):
 		var rank: int = GameState.anatomy_system.get_spell_rank(sp.spell_id)
 		var res: Dictionary = wi.try_apply_kinesis_spell(sp, rank)
 		if bool(res.get("ok", false)):

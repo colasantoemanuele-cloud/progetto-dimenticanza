@@ -1061,7 +1061,7 @@ func _refresh_kinesis_page() -> void:
 			17,
 			COLOR_BRASS
 		))
-		for sp: KinesisSpellData in kin.spells:
+		for sp: KinesisSpellData in GameState.get_active_combat_spells_for_kinesis(kin):
 			if sp == null:
 				continue
 			var rank: int = sys.get_spell_rank(sp.spell_id) if sys != null else 1

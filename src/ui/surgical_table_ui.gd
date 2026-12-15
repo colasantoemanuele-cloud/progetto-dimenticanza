@@ -373,7 +373,7 @@ func _render_spells_tab() -> void:
 	for kin: KinesisData in GameState.unlocked_kinesis:
 		if kin == null:
 			continue
-		for sp: KinesisSpellData in kin.spells:
+		for sp: KinesisSpellData in GameState.get_active_combat_spells_for_kinesis(kin):
 			if sp == null:
 				continue
 			var r: int = sys.get_spell_rank(sp.spell_id)
