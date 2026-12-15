@@ -60,7 +60,7 @@ func test_all_seven_resources_save_and_load_roundtrip() -> void:
 	var kin: KinesisData = KinesisData.new()
 	kin.kinesis_id = &"pyro_flare"
 	kin.name_key = "KINESIS_PYRO"
-	kin.kinesis_type = GameEnums.KinesisType.PYROKINESIS
+	kin.macro_school = GameEnums.MacroKinesisSchool.ATMOKINESIS
 	kin.resonance_tag = GameEnums.ResonanceTag.PASSION
 	kin.ap_cost_minor = 1
 	kin.ap_cost_heavy = 2
@@ -70,7 +70,7 @@ func test_all_seven_resources_save_and_load_roundtrip() -> void:
 	kin.valid_distances = [GameEnums.CombatDistance.MELEE, GameEnums.CombatDistance.MID]
 	var loaded_kin: KinesisData = _roundtrip_resource(kin, "kinesis.tres") as KinesisData
 	assert_not_null(loaded_kin)
-	assert_eq(loaded_kin.kinesis_type, GameEnums.KinesisType.PYROKINESIS)
+	assert_eq(loaded_kin.macro_school, GameEnums.MacroKinesisSchool.ATMOKINESIS)
 	assert_true(loaded_kin.can_incinerate_corpse)
 	assert_eq(loaded_kin.valid_distances.size(), 2)
 
@@ -99,7 +99,7 @@ func test_all_seven_resources_save_and_load_roundtrip() -> void:
 	enemy.parts = [part]
 	enemy.base_distance = GameEnums.CombatDistance.MELEE
 	enemy.obol_reward = 15
-	enemy.exo_memory_tag = GameEnums.ResonanceTag.STILLNESS
+	enemy.exo_memory_tag = GameEnums.ResonanceTag.TIME
 	enemy.exo_memory_yield = 8
 	enemy.is_boss = false
 	var loaded_enemy: EnemyData = _roundtrip_resource(enemy, "enemy.tres") as EnemyData
@@ -143,7 +143,7 @@ func test_all_seven_resources_save_and_load_roundtrip() -> void:
 	var hub: HubLocationData = HubLocationData.new()
 	hub.location_id = &"hub_baths"
 	hub.name_key = "HUB_QUIET_BATHS"
-	hub.granted_tags = [GameEnums.ResonanceTag.STILLNESS, GameEnums.ResonanceTag.SPACE]
+	hub.granted_tags = [GameEnums.ResonanceTag.TIME, GameEnums.ResonanceTag.SPACE]
 	hub.obol_cost = 12
 	hub.saturation_cost = 1
 	hub.corruption_delta = 0.0
@@ -170,13 +170,13 @@ func test_adr006_mortal_snc_limits_enforced() -> void:
 	# Max 2 unlocked Kinesis: 1st and 2nd succeed, 3rd returns false.
 	var k1: KinesisData = KinesisData.new()
 	k1.kinesis_id = &"k_tele"
-	k1.kinesis_type = GameEnums.KinesisType.TELEKINESIS
+	k1.macro_school = GameEnums.MacroKinesisSchool.SPACEKINESIS
 	var k2: KinesisData = KinesisData.new()
-	k2.kinesis_id = &"k_cryo"
-	k2.kinesis_type = GameEnums.KinesisType.CRYOKINESIS
+	k2.kinesis_id = &"k_chrono"
+	k2.macro_school = GameEnums.MacroKinesisSchool.CHRONOKINESIS
 	var k3: KinesisData = KinesisData.new()
-	k3.kinesis_id = &"k_geno"
-	k3.kinesis_type = GameEnums.KinesisType.GENOKINESIS
+	k3.kinesis_id = &"k_void"
+	k3.macro_school = GameEnums.MacroKinesisSchool.VOIDKINESIS
 
 	assert_true(GameState.unlock_kinesis(k1), "1st Kinesis must unlock.")
 	assert_true(GameState.unlock_kinesis(k2), "2nd Kinesis must unlock.")
@@ -201,7 +201,7 @@ func test_adr032_the_shell_blocks_extraction_but_allows_kinesis() -> void:
 
 	var k1: KinesisData = KinesisData.new()
 	k1.kinesis_id = &"k_electro"
-	k1.kinesis_type = GameEnums.KinesisType.ELECTROKINESIS
+	k1.macro_school = GameEnums.MacroKinesisSchool.ATMOKINESIS
 	assert_true(
 		GameState.unlock_kinesis(k1),
 		"The Shell must still be allowed to awaken Kinesis (ADR-032)."

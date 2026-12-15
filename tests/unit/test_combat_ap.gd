@@ -462,7 +462,7 @@ func test_adr027_and_adr009_overcast_zero_ap_sure_hit_resonant_vs_dissonant() ->
 	var mem_dissonant: CoreMemoryData = CoreMemoryData.new()
 	mem_dissonant.memory_id = &"mem_dis"
 	mem_dissonant.title_key = "Cold Memory"
-	mem_dissonant.resonance_tag = GameEnums.ResonanceTag.STILLNESS
+	mem_dissonant.resonance_tag = GameEnums.ResonanceTag.TIME
 	mem_dissonant.forgetfulness_weight = 10.0
 
 	GameState.core_memories = [mem_resonant, mem_dissonant]

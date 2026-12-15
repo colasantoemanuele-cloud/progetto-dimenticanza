@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="OriginData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/origin_data.gd" id="1_od"]
+
+[resource]
+script = ExtResource("1_od")
+origin_id = &"origin_inextractor"
+name_key = "Il Paziente Zero"
+subtitle_key = "Inestrattore — Nessuna Banda"
+description_key = "Impossibilitato a estrarre memorie altrui. Lancia Cinesi bruciando i propri Ricordi Operativi, immune ai Ricordi Parassiti."
+beloved_name_key = "Elena"
+extraction_band = 0
+can_snc_tune = false
+starting_obols = 25
+starter_weapon_id = &"weapon_heavy_brass_wrench"
+starter_weapon_name = "Chiave Pesante d'Ottone"
+option_a_graft_ids = Array[StringName]([&"graft_brass_diaphragm_eye"])
+option_a_label = "Ottica a Diaframma d'Ottone [CYBER]"
+option_a_description = "Innesto oculare cibernetico: +8% precisione su arti piccoli e HEAD (+7 Dissociazione)."
+option_b_tool_id = &"tool_anatomical_caliper_loupe"
+option_b_label = "Calibro Anatomico & Lente da Orafo (0 Innesti)"
+option_b_description = "+6% precisione su colpi mirati e mostra integrità esatta degli arti nemici. Run Umana Pura."
+starting_dissociation = 0.0

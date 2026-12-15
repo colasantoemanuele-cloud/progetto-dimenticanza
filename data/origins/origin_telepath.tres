@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="OriginData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/origin_data.gd" id="1_od"]
+
+[resource]
+script = ExtResource("1_od")
+origin_id = &"origin_telepath"
+name_key = "L'Ascoltatore di Corridoio"
+subtitle_key = "Telepate — Banda Beta-Gamma"
+description_key = "Intercetta pensieri coscienti e micro-bugie da menti umane sveglie pagando lo sforzo con sovraccarico sinaptico."
+beloved_name_key = "Elena"
+extraction_band = 1
+can_snc_tune = true
+starting_obols = 20
+starter_weapon_id = &"weapon_brass_stiletto"
+starter_weapon_name = "Stiletto d'Ottone"
+option_a_graft_ids = Array[StringName]([&"graft_silver_cornea"])
+option_a_label = "Cornea a Filamenti d'Argento [SINAPTICO]"
+option_a_description = "Innesto oculare sinaptico: legge bugie e micro-espressioni durante i dialoghi."
+option_b_tool_id = &"tool_brass_acoustic_stethoscope"
+option_b_label = "Stetoscopio Acustico d'Ottone (0 Innesti)"
+option_b_description = "Sente pattuglie oltre le porte, capta bugie nei dialoghi e facilita lo scasso meccanico. Run Umana Pura."
+starting_dissociation = 0.0

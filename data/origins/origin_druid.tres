@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="OriginData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/origin_data.gd" id="1_od"]
+
+[resource]
+script = ExtResource("1_od")
+origin_id = &"origin_druid"
+name_key = "Il Raccoglitore di Spore"
+subtitle_key = "Druido — Banda Limbica Pre-Verbale"
+description_key = "Sintonizzato sugli istinti animali e sulle reti micotiche. Più scende nella Corruzione, più il linguaggio cede al predatore."
+beloved_name_key = "Elena"
+extraction_band = 4
+can_snc_tune = true
+starting_obols = 20
+starter_weapon_id = &"weapon_harvest_sickle"
+starter_weapon_name = "Falcetto da Raccolta"
+option_a_graft_ids = Array[StringName]([&"graft_hound_mucosa"])
+option_a_label = "Mucosa Segugio [BIO]"
+option_a_description = "Innesto olfattivo biologico: fiuta tracce di sangue e trappole chimiche oltre le porte."
+option_b_tool_id = &"tool_filter_mask_pheromone_vial"
+option_b_label = "Maschera Filtrante + Fiala di Feromoni (0 Innesti)"
+option_b_description = "Dimezza danni da spore/gas e calma o distrae bestie vive senza mutare la carne. Run Umana Pura."
+starting_dissociation = 0.0
