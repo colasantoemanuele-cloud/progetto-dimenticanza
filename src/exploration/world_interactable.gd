@@ -1,11 +1,12 @@
 class_name WorldInteractable
 extends Area2D
 
-## World-space environmental horror interactable backed by InteractableData (W08-C).
-## Evaluates required_flag for multi-step GOOD_MAJOR chains, tracks one_shot state in GameState,
-## and applies GOOD / NEUTRAL / BAD_IMMEDIATE / BAD_DELAYED consequences cleanly.
+## World-space environmental horror interactable backed by InteractableData (W08-C / Week 09B).
+## Supports GOOD_MINOR, GOOD_MAJOR, NEUTRAL, BAD_IMMEDIATE, BAD_DELAYED outcomes,
+## dynamic lore Operational Memory unlocks, and immersive-sim KinesisSpellData world_tags reactivity.
 
 signal interacted(interactable_id: StringName, outcome_type: GameEnums.InteractionOutcomeType, result_text: String)
+signal kinesis_applied(interactable_id: StringName, spell_id: StringName, matched_tag: StringName, outcome_type: GameEnums.InteractionOutcomeType)
 
 @export var data: InteractableData = null
 
@@ -38,6 +39,8 @@ func get_prompt_text() -> String:
 	if data == null:
 		return LocalizationManager.translate_key("UI_INTERACT_PROMPT")
 	var title: String = LocalizationManager.translate_key(data.title_key)
+	if MemoryChainManager != null and MemoryChainManager.is_domain_forgotten(&"lore_tela_rules"):
+		title = MemoryChainManager.AMNESIA_MASK
 	return "[E] %s" % title
 
 
@@ -54,7 +57,6 @@ func interact() -> Dictionary:
 
 	var title: String = LocalizationManager.translate_key(data.title_key)
 
-	# 1. One-shot already consumed check
 	if is_consumed():
 		var consumed_msg: String = LocalizationManager.translate_key(
 			data.consumed_text_key if not data.consumed_text_key.is_empty() else data.inspect_text_key
@@ -69,7 +71,6 @@ func interact() -> Dictionary:
 			"text": consumed_msg,
 		}
 
-	# 2. Multi-step required_flag gate (e.g. Sealed Reliquary requiring Brass Valve Key)
 	if is_locked():
 		var locked_msg: String = LocalizationManager.translate_key(
 			data.locked_text_key if not data.locked_text_key.is_empty() else data.inspect_text_key
@@ -84,7 +85,6 @@ func interact() -> Dictionary:
 			"text": locked_msg,
 		}
 
-	# 3. Execute outcome according to taxonomy
 	if data.one_shot:
 		GameState.set_narrative_flag(_consumed_flag_key(), true)
 
@@ -115,6 +115,18 @@ func interact() -> Dictionary:
 	if not data.delayed_npc_hostility_flag.is_empty():
 		GameState.set_narrative_flag(data.delayed_npc_hostility_flag, true)
 
+	# Unlock a lore Operational Memory for major discoveries or explicit lore interactables (Week 09B)
+	var unlocked_lore: bool = false
+	if MemoryChainManager != null and (
+		data.outcome_type == GameEnums.InteractionOutcomeType.GOOD_MAJOR
+		or String(data.interactable_id).begins_with("lore_")
+	):
+		unlocked_lore = MemoryChainManager.try_unlock_for_lore(
+			data.interactable_id,
+			title,
+			LocalizationManager.translate_key(data.inspect_text_key)
+		)
+
 	match data.outcome_type:
 		GameEnums.InteractionOutcomeType.BAD_IMMEDIATE:
 			AudioManager.play_sfx(&"hit_flesh", 0.06)
@@ -133,4 +145,117 @@ func interact() -> Dictionary:
 		"outcome": data.outcome_type,
 		"title": title,
 		"text": text,
+		"unlocked_lore_memory": unlocked_lore,
+	}
+
+
+## Immersive-sim out-of-combat Kinesis interaction via world_tags & Rank 1->3 (CATALOG_KINESIS.md, Week 09B).
+func try_apply_kinesis_spell(
+	spell: KinesisSpellData,
+	rank: int = 1,
+	chosen_op_memory_id: StringName = &""
+) -> Dictionary:
+	if data == null or spell == null:
+		return { "ok": false, "reason": "INVALID_TARGET_OR_SPELL" }
+
+	if not GameState.is_kinesis_awakened:
+		return { "ok": false, "reason": "KINESIS_NOT_AWAKENED" }
+
+	if is_consumed():
+		return { "ok": false, "reason": "ALREADY_CONSUMED" }
+
+	# Find matching world_tag in InteractableData.reactive_world_tags
+	var matched_tag: StringName = &""
+	var reaction: Dictionary = {}
+	for wtag: StringName in spell.world_tags:
+		if data.reactive_world_tags.has(wtag):
+			matched_tag = wtag
+			reaction = data.reactive_world_tags[wtag] as Dictionary
+			break
+		if data.reactive_world_tags.has(String(wtag)):
+			matched_tag = wtag
+			reaction = data.reactive_world_tags[String(wtag)] as Dictionary
+			break
+
+	if matched_tag.is_empty():
+		return { "ok": false, "reason": "NO_MATCHING_WORLD_TAG" }
+
+	var min_rank: int = int(reaction.get("min_rank", 1))
+	var eff_rank: int = clampi(rank, 1, 3)
+	if eff_rank < min_rank:
+		return { "ok": false, "reason": "INSUFFICIENT_SPELL_RANK", "required_rank": min_rank }
+
+	# Apply out-of-combat casting cost (Rank 2 halves cost; Rank 3 silent / zero extra side-effects)
+	var rank_stats: Dictionary = spell.get_effective_stats_for_rank(eff_rank)
+	var world_mult: float = float(rank_stats["world_cost_multiplier"])
+	var is_silent: bool = bool(rank_stats["silent_world_use"])
+
+	var burned_memory: bool = false
+	if not chosen_op_memory_id.is_empty() and MemoryChainManager != null:
+		if not MemoryChainManager.burn_operational_memory(chosen_op_memory_id):
+			return { "ok": false, "reason": "INVALID_OPERATIONAL_MEMORY" }
+		burned_memory = true
+	else:
+		# Out-of-combat Synaptic Stress / Corruption cost scaled by Rank
+		var stress_cost: float = round(float(maxi(4, spell.buffer_cost)) * world_mult)
+		if eff_rank >= 3:
+			stress_cost = round(stress_cost * 0.5)
+		MindViceManager.add_synaptic_stress(stress_cost)
+		if spell.corruption_cost > 0.0 and eff_rank < 3:
+			MindViceManager.add_corruption(spell.corruption_cost * world_mult)
+
+	# Execute data-driven reaction outcome
+	var outcome: GameEnums.InteractionOutcomeType = int(
+		reaction.get("outcome_type", int(data.outcome_type))
+	) as GameEnums.InteractionOutcomeType
+
+	if data.one_shot or bool(reaction.get("consumes_interactable", true)):
+		GameState.set_narrative_flag(_consumed_flag_key(), true)
+
+	var flag_to_set: StringName = StringName(String(reaction.get("sets_flag", String(data.sets_flag))))
+	if not flag_to_set.is_empty():
+		GameState.set_narrative_flag(flag_to_set, true)
+
+	var grant_obols: int = int(reaction.get("grants_obols", data.grants_obols))
+	if grant_obols > 0:
+		GameState.add_obols(grant_obols)
+
+	var grant_item: StringName = StringName(String(reaction.get("grants_item_id", String(data.grants_item_id))))
+	if not grant_item.is_empty():
+		GameState.add_consumable(grant_item, 1)
+
+	var dmg_hp: int = int(reaction.get("damage_hp", 0))
+	if dmg_hp > 0:
+		GameState.player_hp = maxi(1, GameState.player_hp - dmg_hp)
+
+	var delay_flag: StringName = StringName(String(reaction.get("delayed_npc_hostility_flag", "")))
+	if not delay_flag.is_empty() and not is_silent:
+		GameState.set_narrative_flag(delay_flag, true)
+
+	var lore_id: StringName = StringName(String(reaction.get("grants_lore_memory_id", "")))
+	var unlocked_lore: bool = false
+	if not lore_id.is_empty() and MemoryChainManager != null:
+		unlocked_lore = MemoryChainManager.try_unlock_for_lore(
+			lore_id,
+			LocalizationManager.translate_key(String(reaction.get("lore_title_key", data.title_key)))
+		)
+	elif outcome == GameEnums.InteractionOutcomeType.GOOD_MAJOR and MemoryChainManager != null:
+		unlocked_lore = MemoryChainManager.try_unlock_for_lore(
+			StringName("lore_%s" % String(data.interactable_id)),
+			LocalizationManager.translate_key(data.title_key)
+		)
+
+	var result_key: String = String(reaction.get("outcome_text_key", data.inspect_text_key))
+	var result_text: String = LocalizationManager.translate_key(result_key)
+	AudioManager.play_sfx(&"etcher_save" if outcome == GameEnums.InteractionOutcomeType.GOOD_MAJOR else &"ui_click", 0.05)
+
+	kinesis_applied.emit(data.interactable_id, spell.spell_id, matched_tag, outcome)
+	return {
+		"ok": true,
+		"matched_tag": matched_tag,
+		"outcome": outcome,
+		"text": result_text,
+		"silent": is_silent,
+		"burned_memory": burned_memory,
+		"unlocked_lore_memory": unlocked_lore,
 	}

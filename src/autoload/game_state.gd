@@ -17,6 +17,7 @@ signal implant_equipped(implant_id: StringName)
 signal narrative_flag_changed(flag_key: StringName, value: Variant)
 signal anatomy_changed()
 signal clinical_intake_completed(origin_id: StringName, macro_school: GameEnums.MacroKinesisSchool, used_option_a: bool)
+signal kinesis_awakened(macro_school: GameEnums.MacroKinesisSchool)
 
 var obols: int = 0
 var player_max_hp: int = 100
@@ -28,6 +29,7 @@ var exo_memories: Dictionary = {}
 var origin_data: OriginData = null
 var extraction_band: GameEnums.ExtractionBand = GameEnums.ExtractionBand.NONE
 var selected_macro_school: GameEnums.MacroKinesisSchool = GameEnums.MacroKinesisSchool.BIOKINESIS
+var is_kinesis_awakened: bool = false
 var latent_kinesis: KinesisData = null
 var unlocked_kinesis: Array[KinesisData] = []
 var equipped_implants: Array[ImplantData] = []
@@ -69,6 +71,7 @@ func reset_state() -> void:
 	origin_data = null
 	extraction_band = GameEnums.ExtractionBand.NONE
 	selected_macro_school = GameEnums.MacroKinesisSchool.BIOKINESIS
+	is_kinesis_awakened = false
 	latent_kinesis = null
 	unlocked_kinesis.clear()
 	equipped_implants.clear()
@@ -152,9 +155,10 @@ func initialize_from_clinical_intake(
 		tool_item.operational_memory_id = &"op_starter_kit"
 		inventory_system.add_tool(origin.option_b_tool_id, 1, tool_item)
 
-	# 3. Macro-Kinesis School + its 3 Base Spells (CATALOG_KINESIS.md Section 1)
+	# 3. Macro-Kinesis School + its 3 Base Spells (sealed until GameState.awaken_kinesis() — Week 09B prologue!)
 	var starter_kinesis: KinesisData = build_macro_school_base_kinesis(macro_school)
-	unlock_kinesis(starter_kinesis)
+	unlock_kinesis(starter_kinesis, false)
+	is_kinesis_awakened = false
 
 	# 4. 30 Initial Operational Memories + 6 Core Memories (MemoryChainManager)
 	var beloved_name: String = origin.beloved_name_key if not origin.beloved_name_key.is_empty() else "Elena"
@@ -167,6 +171,7 @@ func initialize_from_clinical_intake(
 
 	set_narrative_flag(&"clinical_intake_completed", true)
 	set_narrative_flag(&"pure_human_start", not use_option_a_graft)
+	set_narrative_flag(&"kinesis_awakened", false)
 
 	clinical_intake_completed.emit(origin.origin_id, macro_school, use_option_a_graft)
 	return {
@@ -175,6 +180,7 @@ func initialize_from_clinical_intake(
 		"extraction_band": extraction_band,
 		"macro_school": macro_school,
 		"resonance_tag": GameEnums.get_tag_for_school(macro_school),
+		"is_kinesis_awakened": is_kinesis_awakened,
 		"used_option_a_graft": use_option_a_graft,
 		"installed_graft_count": anatomy_system.get_installed_graft_count(),
 		"operational_memories_count": MemoryChainManager.get_intact_operational_count(),
@@ -182,6 +188,18 @@ func initialize_from_clinical_intake(
 		"starter_weapon_id": starter_weapon.item_id,
 		"chosen_kit_id": chosen_kit_id,
 	}
+
+
+## Unseals the chosen Macro-Kinesis School after the physical-only prologue event (ADR-032 / Week 09B).
+func awaken_kinesis() -> bool:
+	if is_kinesis_awakened:
+		return false
+	if unlocked_kinesis.is_empty():
+		unlock_kinesis(build_macro_school_base_kinesis(selected_macro_school), false)
+	is_kinesis_awakened = true
+	set_narrative_flag(&"kinesis_awakened", true)
+	kinesis_awakened.emit(selected_macro_school)
+	return true
 
 
 static func _build_starter_weapon(weapon_id: StringName, weapon_name: String) -> WeaponData:
@@ -306,7 +324,7 @@ func set_extraction_band(band: GameEnums.ExtractionBand) -> bool:
 	return true
 
 
-func unlock_kinesis(kinesis: KinesisData) -> bool:
+func unlock_kinesis(kinesis: KinesisData, auto_awaken: bool = true) -> bool:
 	if kinesis == null:
 		return false
 	if unlocked_kinesis.size() >= MAX_UNLOCKED_KINESIS:
@@ -315,6 +333,8 @@ func unlock_kinesis(kinesis: KinesisData) -> bool:
 		if existing != null and existing.kinesis_id == kinesis.kinesis_id:
 			return false
 	unlocked_kinesis.append(kinesis)
+	if auto_awaken:
+		is_kinesis_awakened = true
 	kinesis_unlocked.emit(kinesis.kinesis_id)
 	return true
 

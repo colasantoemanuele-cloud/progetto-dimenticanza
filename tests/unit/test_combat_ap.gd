@@ -5,6 +5,7 @@ var _combat: CombatManager = null
 
 func before_each() -> void:
 	GameState.reset_state()
+	GameState.is_kinesis_awakened = true
 	MindViceManager.reset_for_new_run()
 	LocalizationManager.set_locale("en")
 	_combat = CombatManager.new()
@@ -262,6 +263,7 @@ func test_w08d_torso_zero_with_intact_head_opens_mortally_wounded_extraction_win
 
 	# 2. Necromancer (POST_MORTEM): Finish Off converts to FRESH_CORPSE & keeps window open for guaranteed Post-Mortem Extract!
 	GameState.reset_state()
+	GameState.is_kinesis_awakened = true
 	GameState.set_extraction_band(GameEnums.ExtractionBand.POST_MORTEM)
 	_combat.start_combat(_make_test_enemy())
 	assert_true(_combat.perform_kinesis_spell(kin, heavy_sure, GameEnums.AnatomicalSlot.TORSO))
@@ -306,6 +308,7 @@ func test_w08d_dynamic_extraction_probability_active_vs_helpless() -> void:
 
 	# 2. Mutilating legs + arms scales odds upward, clamped at 0.85 max in active combat
 	GameState.reset_state()
+	GameState.is_kinesis_awakened = true
 	MindViceManager.reset_for_new_run()
 	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
 	_combat.start_combat(_make_test_enemy())

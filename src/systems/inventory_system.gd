@@ -60,6 +60,8 @@ func equip_weapon(weapon: WeaponData) -> void:
 		return
 	register_item_definition(weapon)
 	equipped_weapon = weapon
+	if MemoryChainManager != null:
+		MemoryChainManager.try_unlock_for_item(weapon)
 
 
 func equip_armor(armor: ArmorData) -> void:
@@ -67,6 +69,8 @@ func equip_armor(armor: ArmorData) -> void:
 		return
 	register_item_definition(armor)
 	equipped_armor = armor
+	if MemoryChainManager != null:
+		MemoryChainManager.try_unlock_for_item(armor)
 
 
 func equip_relic(relic: RelicData) -> bool:
@@ -79,6 +83,8 @@ func equip_relic(relic: RelicData) -> bool:
 		return false
 	register_item_definition(relic)
 	equipped_relics.append(relic)
+	if MemoryChainManager != null:
+		MemoryChainManager.try_unlock_for_item(relic)
 	return true
 
 
@@ -148,6 +154,8 @@ func add_consumable(item_id: StringName, amount: int = 1, definition: Consumable
 		return
 	if definition != null:
 		register_item_definition(definition)
+		if MemoryChainManager != null:
+			MemoryChainManager.try_unlock_for_item(definition)
 	consumables[item_id] = int(consumables.get(item_id, 0)) + amount
 
 
@@ -194,9 +202,11 @@ func get_surgical_material_count(material_id: StringName) -> int:
 	return int(surgical_materials.get(material_id, 0))
 
 
-func add_harvested_graft(graft_id: StringName) -> void:
+func add_harvested_graft(graft_id: StringName, graft_name: String = "") -> void:
 	if not graft_id.is_empty():
 		harvested_grafts.append(graft_id)
+		if MemoryChainManager != null:
+			MemoryChainManager.try_unlock_for_graft(graft_id, graft_name)
 
 
 func get_display_name(item: ItemData) -> String:
@@ -283,3 +293,122 @@ func consume_registered_item(item_id: StringName) -> Dictionary:
 		"overdose_triggered": overdose,
 		"ap_bonus_next_turn": data.ap_bonus_next_turn,
 	}
+
+
+func serialize_state() -> Dictionary:
+	var relic_list: Array[Dictionary] = []
+	for r: RelicData in equipped_relics:
+		if r == null:
+			continue
+		relic_list.append({
+			"item_id": String(r.item_id),
+			"name_key": r.name_key,
+			"requires_zero_grafts": r.requires_zero_grafts,
+			"max_hp_bonus": r.max_hp_bonus,
+			"damage_reduction_bonus": r.damage_reduction_bonus,
+			"accuracy_bonus": r.accuracy_bonus,
+			"extraction_yield_bonus": r.extraction_yield_bonus,
+			"self_erosion_reduction": r.self_erosion_reduction,
+			"excision_clean_threshold_override": r.excision_clean_threshold_override,
+		})
+
+	var grafts_out: Array[String] = []
+	for g: StringName in harvested_grafts:
+		grafts_out.append(String(g))
+
+	return {
+		"equipped_weapon": {
+			"item_id": String(equipped_weapon.item_id),
+			"name_key": equipped_weapon.name_key,
+			"base_damage": equipped_weapon.base_damage,
+			"sever_multiplier": equipped_weapon.sever_multiplier,
+			"accuracy_modifier": equipped_weapon.accuracy_modifier,
+			"ap_cost": equipped_weapon.ap_cost,
+			"is_two_handed": equipped_weapon.is_two_handed,
+			"armor_penetration": equipped_weapon.armor_penetration,
+			"can_incinerate_corpse": equipped_weapon.can_incinerate_corpse,
+		} if equipped_weapon != null else {},
+		"equipped_armor": {
+			"item_id": String(equipped_armor.item_id),
+			"name_key": equipped_armor.name_key,
+			"damage_reduction": equipped_armor.damage_reduction,
+			"evasion_modifier": equipped_armor.evasion_modifier,
+		} if equipped_armor != null else {},
+		"equipped_relics": relic_list,
+		"consumables": _stringify_counts(consumables),
+		"tools": _stringify_counts(tools),
+		"ammo": _stringify_counts(ammo),
+		"surgical_materials": _stringify_counts(surgical_materials),
+		"harvested_grafts": grafts_out,
+		"hepatic_toxicity": hepatic_toxicity,
+		"stomach_load": stomach_load,
+		"lung_contamination": lung_contamination,
+	}
+
+
+func deserialize_state(payload: Dictionary) -> void:
+	reset_defaults()
+	var w_dict: Dictionary = payload.get("equipped_weapon", {}) as Dictionary
+	if not w_dict.is_empty():
+		var w: WeaponData = WeaponData.new()
+		w.item_id = StringName(String(w_dict.get("item_id", "")))
+		w.name_key = String(w_dict.get("name_key", ""))
+		w.base_damage = int(w_dict.get("base_damage", 10))
+		w.sever_multiplier = float(w_dict.get("sever_multiplier", 1.0))
+		w.accuracy_modifier = float(w_dict.get("accuracy_modifier", 0.0))
+		w.ap_cost = int(w_dict.get("ap_cost", 1))
+		w.is_two_handed = bool(w_dict.get("is_two_handed", false))
+		w.armor_penetration = float(w_dict.get("armor_penetration", 0.0))
+		w.can_incinerate_corpse = bool(w_dict.get("can_incinerate_corpse", false))
+		equipped_weapon = w
+		register_item_definition(w)
+
+	var a_dict: Dictionary = payload.get("equipped_armor", {}) as Dictionary
+	if not a_dict.is_empty():
+		var a: ArmorData = ArmorData.new()
+		a.item_id = StringName(String(a_dict.get("item_id", "")))
+		a.name_key = String(a_dict.get("name_key", ""))
+		a.damage_reduction = int(a_dict.get("damage_reduction", 1))
+		a.evasion_modifier = float(a_dict.get("evasion_modifier", 0.0))
+		equipped_armor = a
+		register_item_definition(a)
+
+	for r_var: Variant in (payload.get("equipped_relics", []) as Array):
+		if not (r_var is Dictionary):
+			continue
+		var rd: Dictionary = r_var as Dictionary
+		var r: RelicData = RelicData.new()
+		r.item_id = StringName(String(rd.get("item_id", "")))
+		r.name_key = String(rd.get("name_key", ""))
+		r.requires_zero_grafts = bool(rd.get("requires_zero_grafts", false))
+		r.max_hp_bonus = int(rd.get("max_hp_bonus", 0))
+		r.damage_reduction_bonus = int(rd.get("damage_reduction_bonus", 0))
+		r.accuracy_bonus = float(rd.get("accuracy_bonus", 0.0))
+		r.extraction_yield_bonus = float(rd.get("extraction_yield_bonus", 0.0))
+		r.self_erosion_reduction = float(rd.get("self_erosion_reduction", 0.0))
+		r.excision_clean_threshold_override = float(rd.get("excision_clean_threshold_override", 0.0))
+		equipped_relics.append(r)
+		register_item_definition(r)
+
+	_restore_counts(payload.get("consumables", {}) as Dictionary, consumables)
+	_restore_counts(payload.get("tools", {}) as Dictionary, tools)
+	_restore_counts(payload.get("ammo", {}) as Dictionary, ammo)
+	_restore_counts(payload.get("surgical_materials", {}) as Dictionary, surgical_materials)
+	for g_var: Variant in (payload.get("harvested_grafts", []) as Array):
+		harvested_grafts.append(StringName(String(g_var)))
+
+	hepatic_toxicity = float(payload.get("hepatic_toxicity", 0.0))
+	stomach_load = float(payload.get("stomach_load", 0.0))
+	lung_contamination = float(payload.get("lung_contamination", 0.0))
+
+
+static func _stringify_counts(src: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for k: Variant in src.keys():
+		out[String(k)] = int(src[k])
+	return out
+
+
+static func _restore_counts(src: Dictionary, dst: Dictionary) -> void:
+	for k: Variant in src.keys():
+		dst[StringName(String(k))] = int(src[k])

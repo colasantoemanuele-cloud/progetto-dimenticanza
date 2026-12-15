@@ -1,11 +1,12 @@
 extends Node
 
-## Dual-Layer Persistence & Meta-Telemetry singleton (ADR-001, ADR-002, ADR-028).
+## Dual-Layer Persistence & Meta-Telemetry singleton (ADR-001, ADR-002, ADR-028, Week 09B JSON v2).
 ## Strictly confined to user:// sandbox (Steam-Safe Mandate).
 
 const DEFAULT_STORAGE_ROOT: String = "user://"
 const SAVES_SUBDIR: String = "saves"
 const TELEMETRY_FILENAME: String = "eye_telemetry.dat"
+const SAVE_SCHEMA_VERSION: int = 2
 
 signal game_saved(slot_id: int, file_path: String)
 signal game_loaded(slot_id: int, data: Dictionary)
@@ -36,7 +37,6 @@ func _notification(what: int) -> void:
 		mark_clean_shutdown()
 
 
-## Confines all file I/O strictly inside user://. Returns false for any path outside user://.
 func set_storage_root(new_root: String) -> bool:
 	var trimmed: String = new_root.strip_edges()
 	if not trimmed.begins_with("user://"):
@@ -89,6 +89,15 @@ func record_death() -> void:
 	eye_telemetry_updated.emit(eye_telemetry.duplicate(true))
 
 
+func add_instability(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_load_telemetry_from_disk()
+	eye_telemetry["false_vacuum_instability"] = float(eye_telemetry.get("false_vacuum_instability", 0.0)) + delta
+	_save_telemetry_to_disk()
+	eye_telemetry_updated.emit(eye_telemetry.duplicate(true))
+
+
 func mark_enemy_defeated(enemy_id: StringName) -> void:
 	var key: String = String(enemy_id)
 	if not key.is_empty() and not (key in defeated_enemies):
@@ -129,10 +138,11 @@ func save_game(slot_id: int = 1, player_pos: Vector2 = Vector2.ZERO, scene_path:
 			"is_beloved_anchor": mem.is_beloved_anchor,
 			"is_burned": mem.is_burned,
 			"forgetfulness_weight": mem.forgetfulness_weight,
+			"narrative_amputation_id": String(mem.narrative_amputation_id),
 		})
 
 	var payload: Dictionary = {
-		"version": 1,
+		"version": SAVE_SCHEMA_VERSION,
 		"slot_id": maxi(1, slot_id),
 		"scene_path": current_scene_path,
 		"player_position": { "x": player_pos.x, "y": player_pos.y },
@@ -140,7 +150,12 @@ func save_game(slot_id: int = 1, player_pos: Vector2 = Vector2.ZERO, scene_path:
 		"unlocked_etchers": unlocked_etchers.duplicate(),
 		"game_state": {
 			"obols": GameState.obols,
+			"player_hp": GameState.player_hp,
+			"player_max_hp": GameState.player_max_hp,
+			"origin_id": String(GameState.origin_data.origin_id) if GameState.origin_data != null else "",
 			"extraction_band": int(GameState.extraction_band),
+			"selected_macro_school": int(GameState.selected_macro_school),
+			"is_kinesis_awakened": GameState.is_kinesis_awakened,
 			"experience_buffer": _stringify_int_dict(GameState.experience_buffer),
 			"exo_memories": _stringify_int_dict(GameState.exo_memories),
 			"core_memories": core_mem_records,
@@ -149,10 +164,14 @@ func save_game(slot_id: int = 1, player_pos: Vector2 = Vector2.ZERO, scene_path:
 		},
 		"mind_vice": {
 			"cap_dimenticanza": MindViceManager.cap_dimenticanza,
+			"corruption_floor": MindViceManager.corruption_floor,
 			"livello_corruzione": MindViceManager.livello_corruzione,
 			"dissociazione_somatica": MindViceManager.dissociazione_somatica,
 			"stress_sinaptico": MindViceManager.stress_sinaptico,
 		},
+		"memory_chain": MemoryChainManager.serialize_state() if MemoryChainManager != null else {},
+		"inventory": GameState.inventory_system.serialize_state() if GameState.inventory_system != null else {},
+		"anatomy": GameState.anatomy_system.serialize_state() if GameState.anatomy_system != null else {},
 	}
 
 	var path: String = get_save_file_path(slot_id)
@@ -188,13 +207,24 @@ func load_game(slot_id: int = 1) -> Dictionary:
 		return {}
 	var data: Dictionary = parsed as Dictionary
 
-	# Restore GameState
+	# 1. Restore GameState
 	var gs: Dictionary = data.get("game_state", {}) as Dictionary
 	GameState.reset_state()
 	GameState.obols = int(gs.get("obols", 0))
+	GameState.player_max_hp = int(gs.get("player_max_hp", 100))
+	GameState.player_hp = clampi(int(gs.get("player_hp", GameState.player_max_hp)), 1, GameState.player_max_hp)
 	var saved_band: int = int(gs.get("extraction_band", 0))
 	if saved_band != int(GameEnums.ExtractionBand.NONE):
 		GameState.set_extraction_band(saved_band as GameEnums.ExtractionBand)
+	GameState.selected_macro_school = int(gs.get("selected_macro_school", 0)) as GameEnums.MacroKinesisSchool
+	GameState.is_kinesis_awakened = bool(gs.get("is_kinesis_awakened", false))
+	var saved_origin_id: String = String(gs.get("origin_id", ""))
+	if not saved_origin_id.is_empty():
+		var origin_path: String = "res://data/origins/%s.tres" % saved_origin_id
+		if ResourceLoader.exists(origin_path):
+			GameState.origin_data = ResourceLoader.load(origin_path) as OriginData
+	if gs.has("selected_macro_school"):
+		GameState.unlock_kinesis(GameState.build_macro_school_base_kinesis(GameState.selected_macro_school), false)
 	GameState.klotho_carried = bool(gs.get("klotho_carried", false))
 
 	var exp_dict: Dictionary = gs.get("experience_buffer", {}) as Dictionary
@@ -220,21 +250,42 @@ func load_game(slot_id: int = 1) -> Dictionary:
 		mem.resonance_tag = int(entry.get("resonance_tag", 0)) as GameEnums.ResonanceTag
 		mem.is_beloved_anchor = bool(entry.get("is_beloved_anchor", false))
 		mem.is_burned = bool(entry.get("is_burned", false))
-		mem.forgetfulness_weight = float(entry.get("forgetfulness_weight", 10.0))
+		mem.forgetfulness_weight = float(entry.get("forgetfulness_weight", 15.0))
+		mem.narrative_amputation_id = StringName(String(entry.get("narrative_amputation_id", "")))
 		GameState.core_memories.append(mem)
 
-	# Restore MindViceManager (preserving ADR-001 irreversible oblivion cap)
+	# 2. Restore MindViceManager (preserving ADR-001 irreversible oblivion cap + Threshold Scars)
 	var mv: Dictionary = data.get("mind_vice", {}) as Dictionary
 	var saved_oblivion: float = float(mv.get("cap_dimenticanza", 0.0))
 	var effective_oblivion: float = maxf(MindViceManager.cap_dimenticanza, saved_oblivion)
 	MindViceManager.reset_for_new_run()
 	if effective_oblivion > 0.0:
 		MindViceManager.add_forgetfulness(effective_oblivion)
+	var saved_floor: float = float(mv.get("corruption_floor", 0.0))
+	if saved_floor > 0.0:
+		MindViceManager.corruption_floor = saved_floor
 	MindViceManager.add_corruption(float(mv.get("livello_corruzione", 0.0)))
 	MindViceManager.add_somatic_dissociation(float(mv.get("dissociazione_somatica", 0.0)))
 	MindViceManager.add_synaptic_stress(float(mv.get("stress_sinaptico", 0.0)))
 
-	# Restore exploration tracking
+	# 3. Restore JSON v2 subsystems (MemoryChainManager, InventorySystem, BodyAnatomySystem)
+	if MemoryChainManager != null and data.has("memory_chain"):
+		var mc: Dictionary = data.get("memory_chain", {}) as Dictionary
+		if not mc.is_empty():
+			MemoryChainManager.deserialize_state(mc)
+
+	if GameState.inventory_system != null and data.has("inventory"):
+		var inv: Dictionary = data.get("inventory", {}) as Dictionary
+		if not inv.is_empty():
+			GameState.inventory_system.deserialize_state(inv)
+			GameState.consumables = GameState.inventory_system.consumables.duplicate()
+
+	if GameState.anatomy_system != null and data.has("anatomy"):
+		var anat: Dictionary = data.get("anatomy", {}) as Dictionary
+		if not anat.is_empty():
+			GameState.anatomy_system.deserialize_state(anat)
+
+	# 4. Restore exploration tracking
 	current_scene_path = String(data.get("scene_path", ""))
 	var pos_dict: Dictionary = data.get("player_position", {}) as Dictionary
 	last_saved_player_position = Vector2(float(pos_dict.get("x", 0.0)), float(pos_dict.get("y", 0.0)))
@@ -247,7 +298,7 @@ func load_game(slot_id: int = 1) -> Dictionary:
 	for etcher_entry: Variant in (data.get("unlocked_etchers", []) as Array):
 		unlocked_etchers.append(String(etcher_entry))
 
-	# Layer 2 telemetry update (persists independently across reloads!)
+	# 5. Layer 2 telemetry update (persists independently across reloads!)
 	_load_telemetry_from_disk()
 	eye_telemetry["total_reloads"] = int(eye_telemetry.get("total_reloads", 0)) + 1
 	eye_telemetry["false_vacuum_instability"] = float(eye_telemetry.get("false_vacuum_instability", 0.0)) + 0.05

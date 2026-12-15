@@ -1,12 +1,15 @@
 extends Node
 
-## Dynamic BBCode dialogue & UI degradation middleware (ADR-001, ADR-009, ADR-013, ADR-020, ADR-032).
+## Dynamic BBCode dialogue & UI degradation middleware (ADR-001, ADR-009, ADR-013, ADR-020, CATALOG_CORRUPTION_LOBES.md).
 ## Strict gnostic bio-punk gothic tone — zero gamer jargon.
+## Aligned to 4 Clinical Corruption thresholds (25/50/75%), MemoryChainManager "???" masking,
+## and Inextractor clinical redaction blocks (██████).
 
 const FORGOTTEN_TOKEN: String = "[color=#a63232]???[/color]"
 const GLYPH_CORRUPTION: String = "░▒▓█"
-const CORRUPTION_MILD_THRESHOLD: float = 35.0
-const CORRUPTION_SEVERE_THRESHOLD: float = 65.0
+const REDACT_BLOCK: String = "██████"
+const CORRUPTION_MILD_THRESHOLD: float = 50.0
+const CORRUPTION_SEVERE_THRESHOLD: float = 75.0
 
 const ONEIROPHAGE_REWRITES: Dictionary = {
 	"corridor": "waking ward",
@@ -22,10 +25,16 @@ const ONEIROPHAGE_REWRITES: Dictionary = {
 }
 
 const DRUID_PRIMAL_TAGS: Array[String] = [
-	"[THREAT]",
 	"[PREY]",
-	"[FLEE]",
+	"[CARNE CALDA]",
 	"[BLEED]",
+	"[MARCIO]",
+]
+
+const INEXTRACTOR_EMOTIVE_WORDS: Array[String] = [
+	"love", "amore", "fear", "paura", "pain", "dolore", "hope", "speranza",
+	"beloved", "amata", "amato", "remember", "ricordi", "promise", "promessa",
+	"mercy", "pieta", "pietà", "cry", "pianto", "warmth", "calore", "heart", "cuore",
 ]
 
 
@@ -33,6 +42,9 @@ func is_speaker_forgotten(speaker_id: String) -> bool:
 	var key: String = speaker_id.strip_edges().to_lower()
 	if key.is_empty():
 		return false
+
+	if MemoryChainManager != null and MemoryChainManager.is_entity_forgotten(StringName(key)):
+		return true
 
 	for mem: CoreMemoryData in GameState.core_memories:
 		if mem == null or not mem.is_burned:
@@ -64,6 +76,11 @@ func filter_line(raw_text: String, context: Dictionary = {}) -> String:
 	var text: String = LocalizationManager.translate_key(raw_text)
 	var speaker_id: String = String(context.get("speaker_id", ""))
 	var speaker_name: String = String(context.get("speaker_name", ""))
+	var entity_id: StringName = StringName(String(context.get("entity_id", "")))
+
+	# 0. Operational Memory Amnesia ("???" masking via MemoryChainManager)
+	if not entity_id.is_empty() and MemoryChainManager != null and MemoryChainManager.is_entity_forgotten(entity_id):
+		text = FORGOTTEN_TOKEN
 
 	# 1. [AFFECTION] Oblivion: erase forgotten Beloved name references into ???
 	if is_speaker_forgotten("beloved") or (not speaker_id.is_empty() and is_speaker_forgotten(speaker_id)):
@@ -76,16 +93,16 @@ func filter_line(raw_text: String, context: Dictionary = {}) -> String:
 	if is_knowledge_degraded():
 		text = _apply_knowledge_glyphs(text)
 
-	# 3. Extraction Band Corruption Filters (active >= 35.0 mild, >= 65.0 severe;
-	# ADR-033: Druid Broca/Wernicke atrophy below 65% integrity also amplifies pre-verbal degradation!)
+	# 3. Extraction Band Corruption Filters (active >= 50% Fascia 1, >= 75% Fascia 2;
+	# Druid Broca/Wernicke atrophy below 70% integrity also triggers pre-verbal degradation)
 	var cor: float = MindViceManager.livello_corruzione
 	var lang_integrity: float = GameState.anatomy_system.get_language_integrity() if GameState.anatomy_system != null else 100.0
 	var druid_atrophy_active: bool = (
 		GameState.extraction_band == GameEnums.ExtractionBand.LIMBIC_PREVERBAL
-		and lang_integrity < 65.0
+		and lang_integrity < 70.0
 	)
 	if cor >= CORRUPTION_MILD_THRESHOLD or druid_atrophy_active:
-		var is_severe: bool = cor >= CORRUPTION_SEVERE_THRESHOLD or (druid_atrophy_active and lang_integrity < 42.0)
+		var is_severe: bool = cor >= CORRUPTION_SEVERE_THRESHOLD or (druid_atrophy_active and lang_integrity < 55.0)
 		match GameState.extraction_band:
 			GameEnums.ExtractionBand.BETA_GAMMA:
 				text = _apply_telepath_corruption(text, is_severe)
@@ -95,6 +112,8 @@ func filter_line(raw_text: String, context: Dictionary = {}) -> String:
 				text = _apply_necromancer_corruption(text, is_severe)
 			GameEnums.ExtractionBand.LIMBIC_PREVERBAL:
 				text = _apply_druid_corruption(text, is_severe)
+			GameEnums.ExtractionBand.NONE:
+				text = _apply_inextractor_corruption(text, is_severe)
 			_:
 				pass
 
@@ -120,7 +139,7 @@ func _apply_knowledge_glyphs(input_text: String) -> String:
 
 func _apply_telepath_corruption(input_text: String, is_severe: bool) -> String:
 	if is_severe:
-		return "%s [i][color=#8d869e](they are hiding something... their pulse lies beneath the words)[/color][/i]" % input_text
+		return "%s [i][color=#8d869e][ti sta mentendo — their pulse lies beneath the words][/color][/i]" % input_text
 	return "%s [i][color=#8d869e](they are hiding something...)[/color][/i]" % input_text
 
 
@@ -137,8 +156,8 @@ func _apply_oneirophage_corruption(input_text: String, is_severe: bool) -> Strin
 
 func _apply_necromancer_corruption(input_text: String, is_severe: bool) -> String:
 	if is_severe:
-		return "%s [color=#6e7b74]...cold marble echoes beneath the sternum...[/color] [color=#a63232][phantom incision throbs][/color]" % input_text
-	return "%s [color=#6e7b74]...a cold echo answers from behind the ribs...[/color]" % input_text
+		return "%s [color=#6e7b74]...CAMPIONE — CADAVERE AMBULANTE...[/color] [color=#a63232][phantom incision throbs][/color]" % input_text
+	return "%s [color=#6e7b74]...cold marble and formalin echo behind the ribs...[/color]" % input_text
 
 
 func _apply_druid_corruption(input_text: String, is_severe: bool) -> String:
@@ -153,3 +172,22 @@ func _apply_druid_corruption(input_text: String, is_severe: bool) -> String:
 		else:
 			out.append(w)
 	return " ".join(out)
+
+
+## Inextractor (NONE) Clinical Redaction Filter (CATALOG_CORRUPTION_LOBES.md Section 3):
+## Strips emotive language into ██████ blocks and clinical component labels.
+func _apply_inextractor_corruption(input_text: String, is_severe: bool) -> String:
+	var redacted: String = input_text
+	var any_redacted: bool = false
+	for word: String in INEXTRACTOR_EMOTIVE_WORDS:
+		if redacted.to_lower().contains(word):
+			redacted = redacted.replacen(word, REDACT_BLOCK)
+			any_redacted = true
+	if is_severe:
+		if not any_redacted:
+			var words: PackedStringArray = redacted.split(" ", false)
+			if words.size() >= 2:
+				words[words.size() - 1] = REDACT_BLOCK
+				redacted = " ".join(words)
+		return "[color=#a8a8a8][REGISTRO CLINICO] %s [COMPONENTE #03: SOSTITUIBILE][/color]" % redacted
+	return "[color=#b5b5b5][UNITA' OSTILE / DATO] %s[/color]" % redacted

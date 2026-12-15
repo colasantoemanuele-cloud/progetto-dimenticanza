@@ -1378,3 +1378,108 @@ func get_body_horror_intensity() -> float:
 	var dissoc_ratio: float = MindViceManager.dissociazione_somatica / 100.0
 	var self_loss: float = (100.0 - sense_of_self) / 100.0
 	return clampf(maxf(cor_ratio, maxf(dissoc_ratio * 0.8, self_loss)), 0.0, 1.0)
+
+
+func serialize_state() -> Dictionary:
+	var mods_list: Array[Dictionary] = []
+	for slot_var: Variant in installed_mods.keys():
+		var slot_id: StringName = slot_var as StringName
+		var mod: BodyModificationData = installed_mods[slot_id] as BodyModificationData
+		if mod == null or mod.is_baseline_human or mod.sub_region == &"segment_full_mirror":
+			continue
+		var ptags: Array[String] = []
+		for pt: StringName in mod.passive_tags:
+			ptags.append(String(pt))
+		mods_list.append({
+			"mod_id": String(mod.mod_id),
+			"name_key": mod.name_key,
+			"description_key": mod.description_key,
+			"graft_type": int(mod.graft_type),
+			"layer": int(mod.layer),
+			"sub_region": String(mod.sub_region),
+			"slot_id": String(slot_id),
+			"is_regional_capable": mod.is_regional_capable,
+			"is_full_layer": mod.is_full_layer,
+			"segment": int(mod.segment),
+			"target_lobe": mod.target_lobe,
+			"tier": mod.tier,
+			"max_hp_bonus": mod.max_hp_bonus,
+			"accuracy_bonus": mod.accuracy_bonus,
+			"evasion_bonus": mod.evasion_bonus,
+			"sever_bonus": mod.sever_bonus,
+			"damage_reduction": mod.damage_reduction,
+			"corruption_cost": mod.corruption_cost,
+			"dissociation_cost": mod.dissociation_cost,
+			"passive_tags": ptags,
+		})
+
+	var lobe_levels: Dictionary = {}
+	for lt: BrainLobeData.BrainLobeType in LOBE_ORDER:
+		var lobe: BrainLobeData = get_lobe(lt)
+		if lobe != null:
+			lobe_levels[str(int(lt))] = lobe.upgrade_level
+
+	var ranks_out: Dictionary = {}
+	for sid: Variant in spell_ranks.keys():
+		ranks_out[String(sid)] = int(spell_ranks[sid])
+
+	return {
+		"installed_grafts": mods_list,
+		"lobe_levels": lobe_levels,
+		"spell_ranks": ranks_out,
+		"extraction_graft_tier": extraction_graft_tier,
+		"assimilated_exo_memories": assimilated_exo_memories,
+		"permanent_self_erosion": permanent_self_erosion,
+	}
+
+
+func deserialize_state(payload: Dictionary) -> void:
+	reset_defaults()
+	extraction_graft_tier = clampi(int(payload.get("extraction_graft_tier", 1)), 1, 3)
+	assimilated_exo_memories = float(payload.get("assimilated_exo_memories", 0.0))
+	permanent_self_erosion = float(payload.get("permanent_self_erosion", 0.0))
+
+	var lobe_levels: Dictionary = payload.get("lobe_levels", {}) as Dictionary
+	for k: Variant in lobe_levels.keys():
+		var lt: BrainLobeData.BrainLobeType = int(k) as BrainLobeData.BrainLobeType
+		var lobe: BrainLobeData = get_lobe(lt)
+		if lobe != null:
+			lobe.upgrade_level = clampi(int(lobe_levels[k]), 0, 3)
+
+	var ranks_in: Dictionary = payload.get("spell_ranks", {}) as Dictionary
+	for k: Variant in ranks_in.keys():
+		spell_ranks[StringName(String(k))] = clampi(int(ranks_in[k]), 1, 3)
+
+	for m_var: Variant in (payload.get("installed_grafts", []) as Array):
+		if not (m_var is Dictionary):
+			continue
+		var md: Dictionary = m_var as Dictionary
+		var mod: BodyModificationData = BodyModificationData.new()
+		mod.mod_id = StringName(String(md.get("mod_id", "")))
+		mod.name_key = String(md.get("name_key", ""))
+		mod.description_key = String(md.get("description_key", ""))
+		mod.graft_type = int(md.get("graft_type", 0)) as GameEnums.GraftType
+		mod.is_baseline_human = false
+		mod.layer = int(md.get("layer", 0)) as BodyModificationData.BodyLayer
+		mod.sub_region = StringName(String(md.get("sub_region", "")))
+		mod.slot_id = StringName(String(md.get("slot_id", "")))
+		mod.is_regional_capable = bool(md.get("is_regional_capable", false))
+		mod.is_full_layer = bool(md.get("is_full_layer", false))
+		mod.segment = int(md.get("segment", 0)) as GameEnums.AnatomicalSlot
+		mod.target_lobe = int(md.get("target_lobe", -1))
+		mod.tier = int(md.get("tier", 1))
+		mod.max_hp_bonus = int(md.get("max_hp_bonus", 0))
+		mod.accuracy_bonus = float(md.get("accuracy_bonus", 0.0))
+		mod.evasion_bonus = float(md.get("evasion_bonus", 0.0))
+		mod.sever_bonus = float(md.get("sever_bonus", 0.0))
+		mod.damage_reduction = int(md.get("damage_reduction", 0))
+		mod.corruption_cost = float(md.get("corruption_cost", 0.0))
+		mod.dissociation_cost = float(md.get("dissociation_cost", 0.0))
+		for pt_var: Variant in (md.get("passive_tags", []) as Array):
+			mod.passive_tags.append(StringName(String(pt_var)))
+		if mod.is_regional_capable and not mod.is_full_layer and mod.sub_region == &"segment":
+			install_regional_graft(mod, mod.segment, false, false)
+		else:
+			install_or_replace_mod(mod, false, false)
+
+	sync_lobe_corruption_from_mind_vice(MindViceManager.livello_corruzione, GameState.extraction_band)

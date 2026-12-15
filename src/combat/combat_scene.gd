@@ -605,6 +605,13 @@ func _confirm_aim_on_slot(slot: GameEnums.AnatomicalSlot) -> void:
 				payload["kinesis"] as KinesisData,
 				slot
 			)
+		&"vicarious_overcast":
+			combat_manager.perform_vicarious_overcast(
+				payload["kinesis"] as KinesisData,
+				slot
+			)
+		&"forced_extract":
+			combat_manager.perform_extract(ExtractionSystem.ExtractionMode.FORCED_TUNING)
 	_refresh_all_ui()
 
 
@@ -630,9 +637,9 @@ func _refresh_aim_tooltip(slot: GameEnums.AnatomicalSlot) -> void:
 		extra_note = " [BAND MATCH]" if bool(ex_check["allowed"]) else " [BLOCKED]"
 	elif not part.is_destroyed:
 		var base_acc: float = float(_pending_action.get("base_acc", CombatManager.LIGHT_ATTACK_ACCURACY))
-		var is_sure: bool = bool(_pending_action.get("sure_hit", false)) or (act_type == &"overcast")
-		var acc_key: String = combat_manager.get_qualitative_accuracy_key(slot, base_acc, is_sure)
-		extra_note = " %s" % LocalizationManager.translate_key(acc_key)
+		var is_sure: bool = bool(_pending_action.get("sure_hit", false)) or (act_type == &"overcast") or (act_type == &"vicarious_overcast")
+		var acc_txt: String = combat_manager.get_observed_accuracy_label(slot, base_acc, is_sure)
+		extra_note = " %s" % acc_txt
 
 	_aim_tooltip_label.text = "%s — %s%s" % [obs_name, obs_state, extra_note]
 	_aim_tooltip_panel.visible = true
@@ -657,6 +664,10 @@ func _populate_overcast_modal() -> void:
 		child.queue_free()
 
 	var kin: KinesisData = _get_active_kinesis()
+	var ego_dissolved: bool = (
+		GameState.anatomy_system != null
+		and GameState.anatomy_system.get_sense_of_self_stage() == GameEnums.SenseOfSelfStage.EGO_DISSOLVED
+	)
 	for mem: CoreMemoryData in GameState.core_memories:
 		if mem == null:
 			continue
@@ -668,12 +679,37 @@ func _populate_overcast_modal() -> void:
 			btn.text = "[ERASED] ??? [%s]" % tag_str
 			btn.add_theme_color_override("font_color", COLOR_CRIMSON)
 			btn.disabled = true
+		elif ego_dissolved:
+			btn.text = "SACRIFICE '%s' [%s] — [MEMORY SOURCE: ???]" % [mem.title_key, tag_str]
+			btn.add_theme_color_override("font_color", COLOR_IVORY)
+			btn.pressed.connect(_on_overcast_memory_chosen.bind(mem))
 		else:
 			var resonance_note: String = "RESONANT" if (kin != null and kin.resonance_tag == mem.resonance_tag) else "DISSONANT (+Cor/Stress)"
 			btn.text = "SACRIFICE '%s' [%s] — %s" % [mem.title_key, tag_str, resonance_note]
 			btn.add_theme_color_override("font_color", COLOR_IVORY)
 			btn.pressed.connect(_on_overcast_memory_chosen.bind(mem))
 		_overcast_list.add_child(btn)
+
+	# Vicarious Overcast option (40 Assimilated Exo-Memories — ADR-034)
+	if GameState.anatomy_system != null and GameState.anatomy_system.assimilated_exo_memories >= MemoryChainManager.VICARIOUS_OVERCAST_COST:
+		var vbtn: Button = Button.new()
+		vbtn.add_theme_font_size_override("font_size", 15)
+		vbtn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if ego_dissolved:
+			vbtn.text = "SACRIFICE 'Echoed Anchor' [???] — [MEMORY SOURCE: ???]"
+		else:
+			vbtn.text = "VICARIOUS OVERCAST (40 Assimilated Exo) — -12% Sense of Self, +10% Cor"
+		vbtn.add_theme_color_override("font_color", Color(0.76, 0.56, 0.92, 1.0))
+		vbtn.pressed.connect(_on_vicarious_overcast_chosen)
+		_overcast_list.add_child(vbtn)
+
+
+func _on_vicarious_overcast_chosen() -> void:
+	_overcast_modal.visible = false
+	var kin: KinesisData = _get_active_kinesis()
+	if kin == null:
+		return
+	_enter_aim_mode({ "type": &"vicarious_overcast", "kinesis": kin, "sure_hit": true })
 
 
 func _on_overcast_memory_chosen(memory: CoreMemoryData) -> void:
@@ -852,7 +888,8 @@ func _on_combat_ended(final_state: CombatManager.CombatState) -> void:
 	_result_banner.visible = true
 	match final_state:
 		CombatManager.CombatState.VICTORY:
-			_result_label.text = "VICTORY — TARGET NEUTRALIZED (OBOLS: %d)" % GameState.obols
+			var obols_str: String = MemoryChainManager.mask_domain_value(&"currency_oboli", str(GameState.obols)) if MemoryChainManager != null else str(GameState.obols)
+			_result_label.text = "VICTORY — TARGET NEUTRALIZED (OBOLS: %s)" % obols_str
 		CombatManager.CombatState.SPARED_INCAPACITATED:
 			_result_label.text = "TARGET LEFT AGONIZING — CONDUIT CLEAR"
 		CombatManager.CombatState.FLED:
@@ -892,7 +929,7 @@ func _refresh_all_ui() -> void:
 		_:
 			_mind_badge.add_theme_color_override("font_color", COLOR_CRIMSON)
 
-	var enemy_name: String = combat_manager.enemy_data.name_key if combat_manager.enemy_data != null else ""
+	var enemy_name: String = combat_manager.get_observed_enemy_name()
 	var stance_suffix: String = ""
 	if combat_manager.state == CombatManager.CombatState.MORTALLY_WOUNDED:
 		stance_suffix = " [FRESH CORPSE]" if combat_manager.enemy_is_fresh_corpse else " [MORTALLY WOUNDED]"
@@ -904,13 +941,14 @@ func _refresh_all_ui() -> void:
 		stance_suffix = " [STAGGERED]"
 	_enemy_title_label.text = "%s%s" % [enemy_name, stance_suffix]
 
-	# Localized Dock Labels
-	_cat_physical_btn.text = LocalizationManager.translate_key("COMBAT_CAT_PHYSICAL")
-	_cat_kinesis_btn.text = LocalizationManager.translate_key("COMBAT_CAT_KINESIS")
-	_cat_extract_btn.text = LocalizationManager.translate_key("COMBAT_CAT_EXTRACT")
-	_cat_items_btn.text = LocalizationManager.translate_key("COMBAT_CAT_ITEMS")
-	_cat_tactics_btn.text = LocalizationManager.translate_key("COMBAT_CAT_TACTICS")
-	_cat_overcast_btn.text = LocalizationManager.translate_key("COMBAT_CAT_OVERCAST")
+	# Localized Dock Labels + UICorruptionDirector horror overlays (>=50% / >=75%)
+	var is_awakened: bool = GameState.is_kinesis_awakened
+	_cat_physical_btn.text = UICorruptionDirector.decorate_command_label("physical", LocalizationManager.translate_key("COMBAT_CAT_PHYSICAL"))
+	_cat_kinesis_btn.text = LocalizationManager.translate_key("COMBAT_CAT_KINESIS") if is_awakened else "%s [SEALED]" % LocalizationManager.translate_key("COMBAT_CAT_KINESIS")
+	_cat_extract_btn.text = UICorruptionDirector.decorate_command_label("extract", LocalizationManager.translate_key("COMBAT_CAT_EXTRACT"))
+	_cat_items_btn.text = UICorruptionDirector.decorate_command_label("items", LocalizationManager.translate_key("COMBAT_CAT_ITEMS"))
+	_cat_tactics_btn.text = UICorruptionDirector.decorate_command_label("tactics", LocalizationManager.translate_key("COMBAT_CAT_TACTICS"))
+	_cat_overcast_btn.text = UICorruptionDirector.decorate_command_label("overcast", LocalizationManager.translate_key("COMBAT_CAT_OVERCAST")) if is_awakened else "OVERCAST [SEALED]"
 	_cat_end_turn_btn.text = LocalizationManager.translate_key("COMBAT_CAT_END_TURN")
 
 	var is_mortal_window: bool = (combat_manager.state == CombatManager.CombatState.MORTALLY_WOUNDED)
@@ -948,7 +986,7 @@ func _refresh_all_ui() -> void:
 	var is_player_turn: bool = (combat_manager.state == CombatManager.CombatState.PLAYER_TURN) and not _is_input_locked()
 	var kin: KinesisData = _get_active_kinesis()
 	_cat_physical_btn.disabled = not (is_player_turn and ap >= 1)
-	_cat_kinesis_btn.disabled = not (is_player_turn and ap >= 1 and kin != null)
+	_cat_kinesis_btn.disabled = not (is_player_turn and ap >= 1 and kin != null and is_awakened)
 	# Keep EXTRACT selectable when AP >= 1 so player can inspect Extractor Banner requirements even if blocked!
 	_cat_extract_btn.disabled = not (is_player_turn and ap >= 1 and combat_manager.enemy_data != null)
 	_cat_items_btn.disabled = not (is_player_turn and ap >= 1)
@@ -960,8 +998,12 @@ func _refresh_all_ui() -> void:
 		if mem != null and not mem.is_burned:
 			has_unburned = true
 			break
-	# Overcast is 0 AP — always available while unburned Core Memories remain!
-	_cat_overcast_btn.disabled = not (is_player_turn and kin != null and has_unburned)
+	var has_vicarious: bool = (
+		GameState.anatomy_system != null
+		and GameState.anatomy_system.assimilated_exo_memories >= MemoryChainManager.VICARIOUS_OVERCAST_COST
+	)
+	# Overcast is 0 AP — available only after Awakening while unburned Core or 40 Assimilated Exo remain!
+	_cat_overcast_btn.disabled = not (is_player_turn and kin != null and is_awakened and (has_unburned or has_vicarious))
 
 	if _aim_tooltip_panel.visible:
 		_refresh_aim_tooltip(_focused_slot)

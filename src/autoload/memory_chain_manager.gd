@@ -22,6 +22,7 @@ signal vicarious_overcast_executed(units_burned: float)
 ## Ordered list of all Operational Memories (30 initial + runtime discoveries).
 var operational_memories: Array[OperationalMemoryData] = []
 var _op_index: Dictionary = {}
+var _entity_to_memory: Dictionary = {}
 var _forgotten_entities: Dictionary = {}
 var _forgotten_domains: Dictionary = {}
 var parasite_memories: int = 0
@@ -47,6 +48,7 @@ func initialize_new_run_memories(
 ) -> void:
 	operational_memories.clear()
 	_op_index.clear()
+	_entity_to_memory.clear()
 	_forgotten_entities.clear()
 	_forgotten_domains.clear()
 	parasite_memories = 0
@@ -201,6 +203,8 @@ func _register_initial_op(
 	m.is_burned = false
 	operational_memories.append(m)
 	_op_index[mem_id] = m
+	for eid: StringName in entities:
+		_entity_to_memory[eid] = mem_id
 
 
 func build_default_core_memories(beloved_name: String = "Elena") -> Array[CoreMemoryData]:
@@ -276,6 +280,40 @@ func build_default_core_memories(beloved_name: String = "Elena") -> Array[CoreMe
 	return out
 
 
+## Dynamic acquisition of a new Operational Memory (items, bestiary, lore, strong experiences).
+## Invariant: each concept unlocks AT MOST ONCE per run; burned memories can NEVER be re-learned.
+func unlock_operational_memory(
+	memory_id: StringName,
+	title_key: String,
+	category: GameEnums.OperationalMemoryCategory = GameEnums.OperationalMemoryCategory.DISCOVERY_EXPERIENCE,
+	masked_entities: Array[StringName] = [],
+	masked_domains: Array[StringName] = [],
+	is_strong_experience: bool = false,
+	description_key: String = ""
+) -> bool:
+	if memory_id.is_empty() or _op_index.has(memory_id):
+		return false
+	for eid: StringName in masked_entities:
+		if _entity_to_memory.has(eid) or _forgotten_entities.has(eid):
+			return false
+	var m: OperationalMemoryData = OperationalMemoryData.new()
+	m.memory_id = memory_id
+	m.title_key = title_key
+	m.description_key = description_key if not description_key.is_empty() else title_key
+	m.category = category
+	m.masked_entity_ids = masked_entities.duplicate()
+	m.masked_ui_domains = masked_domains.duplicate()
+	m.is_initial_baggage = false
+	m.is_strong_experience = is_strong_experience
+	m.is_burned = false
+	operational_memories.append(m)
+	_op_index[memory_id] = m
+	for eid: StringName in masked_entities:
+		_entity_to_memory[eid] = memory_id
+	operational_memory_granted.emit(memory_id)
+	return true
+
+
 func grant_discovery_memory(
 	memory_id: StringName,
 	title_key: String,
@@ -284,22 +322,154 @@ func grant_discovery_memory(
 	masked_domains: Array[StringName] = [],
 	is_strong_experience: bool = false
 ) -> bool:
-	if memory_id.is_empty() or _op_index.has(memory_id):
+	return unlock_operational_memory(
+		memory_id, title_key, category, masked_entities, masked_domains, is_strong_experience
+	)
+
+
+## Registers a Strong Experience / Trauma Operational Memory (safe fuel that erases no UI/item knowledge).
+func register_strong_experience(experience_id: StringName, title_key: String, description_key: String = "") -> bool:
+	var mem_id: StringName = experience_id if String(experience_id).begins_with("op_exp_") else StringName("op_exp_%s" % String(experience_id))
+	return unlock_operational_memory(
+		mem_id,
+		title_key,
+		GameEnums.OperationalMemoryCategory.DISCOVERY_EXPERIENCE,
+		[],
+		[],
+		true,
+		description_key
+	)
+
+
+func try_unlock_for_item(item: ItemData) -> bool:
+	if item == null or item.item_id.is_empty():
 		return false
-	var m: OperationalMemoryData = OperationalMemoryData.new()
-	m.memory_id = memory_id
-	m.title_key = title_key
-	m.description_key = title_key
-	m.category = category
-	m.masked_entity_ids = masked_entities
-	m.masked_ui_domains = masked_domains
-	m.is_initial_baggage = false
-	m.is_strong_experience = is_strong_experience
-	m.is_burned = false
-	operational_memories.append(m)
-	_op_index[memory_id] = m
-	operational_memory_granted.emit(memory_id)
-	return true
+	if not item.operational_memory_id.is_empty() and _op_index.has(item.operational_memory_id):
+		return false
+	if _entity_to_memory.has(item.item_id) or _forgotten_entities.has(item.item_id):
+		return false
+	var cat: GameEnums.OperationalMemoryCategory = GameEnums.OperationalMemoryCategory.WEAPONS_EQUIP
+	if item is ConsumableData:
+		cat = GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY
+	var mem_id: StringName = item.operational_memory_id if not item.operational_memory_id.is_empty() else StringName("op_item_%s" % String(item.item_id))
+	return unlock_operational_memory(
+		mem_id,
+		item.name_key if not item.name_key.is_empty() else String(item.item_id),
+		cat,
+		[item.item_id],
+		[]
+	)
+
+
+func try_unlock_for_graft(graft_id: StringName, graft_name: String = "") -> bool:
+	if graft_id.is_empty():
+		return false
+	if _entity_to_memory.has(graft_id) or _forgotten_entities.has(graft_id):
+		return false
+	var mem_id: StringName = StringName("op_graft_%s" % String(graft_id))
+	return unlock_operational_memory(
+		mem_id,
+		graft_name if not graft_name.is_empty() else String(graft_id),
+		GameEnums.OperationalMemoryCategory.WEAPONS_EQUIP,
+		[graft_id],
+		[]
+	)
+
+
+func try_unlock_for_enemy(enemy: EnemyData) -> bool:
+	if enemy == null or enemy.enemy_id.is_empty():
+		return false
+	if not enemy.operational_memory_id.is_empty() and _op_index.has(enemy.operational_memory_id):
+		return false
+	if _entity_to_memory.has(enemy.enemy_id) or _forgotten_entities.has(enemy.enemy_id):
+		return false
+	var mem_id: StringName = enemy.operational_memory_id if not enemy.operational_memory_id.is_empty() else StringName("op_enemy_%s" % String(enemy.enemy_id))
+	return unlock_operational_memory(
+		mem_id,
+		enemy.name_key if not enemy.name_key.is_empty() else String(enemy.enemy_id),
+		GameEnums.OperationalMemoryCategory.BESTIARY,
+		[enemy.enemy_id],
+		[]
+	)
+
+
+func try_unlock_for_lore(lore_id: StringName, title_key: String, description_key: String = "") -> bool:
+	if lore_id.is_empty():
+		return false
+	var mem_id: StringName = lore_id if String(lore_id).begins_with("op_lore_") else StringName("op_lore_%s" % String(lore_id))
+	return unlock_operational_memory(
+		mem_id,
+		title_key,
+		GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[lore_id],
+		[lore_id],
+		false,
+		description_key
+	)
+
+
+func serialize_state() -> Dictionary:
+	var records: Array[Dictionary] = []
+	for m: OperationalMemoryData in operational_memories:
+		if m == null:
+			continue
+		var ents: Array[String] = []
+		for e: StringName in m.masked_entity_ids:
+			ents.append(String(e))
+		var doms: Array[String] = []
+		for d: StringName in m.masked_ui_domains:
+			doms.append(String(d))
+		records.append({
+			"memory_id": String(m.memory_id),
+			"title_key": m.title_key,
+			"description_key": m.description_key,
+			"category": int(m.category),
+			"masked_entity_ids": ents,
+			"masked_ui_domains": doms,
+			"is_initial_baggage": m.is_initial_baggage,
+			"is_strong_experience": m.is_strong_experience,
+			"is_burned": m.is_burned,
+		})
+	return {
+		"operational_memories": records,
+		"parasite_memories": parasite_memories,
+	}
+
+
+func deserialize_state(payload: Dictionary) -> void:
+	operational_memories.clear()
+	_op_index.clear()
+	_entity_to_memory.clear()
+	_forgotten_entities.clear()
+	_forgotten_domains.clear()
+	parasite_memories = int(payload.get("parasite_memories", 0))
+
+	var records: Array = payload.get("operational_memories", []) as Array
+	for r_var: Variant in records:
+		if not (r_var is Dictionary):
+			continue
+		var r: Dictionary = r_var as Dictionary
+		var m: OperationalMemoryData = OperationalMemoryData.new()
+		m.memory_id = StringName(String(r.get("memory_id", "")))
+		m.title_key = String(r.get("title_key", ""))
+		m.description_key = String(r.get("description_key", ""))
+		m.category = int(r.get("category", 0)) as GameEnums.OperationalMemoryCategory
+		m.is_initial_baggage = bool(r.get("is_initial_baggage", false))
+		m.is_strong_experience = bool(r.get("is_strong_experience", false))
+		m.is_burned = bool(r.get("is_burned", false))
+		for e_var: Variant in (r.get("masked_entity_ids", []) as Array):
+			var eid: StringName = StringName(String(e_var))
+			m.masked_entity_ids.append(eid)
+			_entity_to_memory[eid] = m.memory_id
+			if m.is_burned:
+				_forgotten_entities[eid] = true
+		for d_var: Variant in (r.get("masked_ui_domains", []) as Array):
+			var did: StringName = StringName(String(d_var))
+			m.masked_ui_domains.append(did)
+			if m.is_burned:
+				_forgotten_domains[did] = true
+		operational_memories.append(m)
+		_op_index[m.memory_id] = m
 
 
 func get_operational_memory(memory_id: StringName) -> OperationalMemoryData:
