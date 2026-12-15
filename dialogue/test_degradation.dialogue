@@ -1,0 +1,11 @@
+~ start
+if DialogueFilter.is_speaker_forgotten("beloved"):
+	beloved: TEST_BELOVED_FORGOTTEN
+	- TEST_CHOICE_HOLLOW
+		beloved: VS_BELOVED_FORGOTTEN_REPLY
+	=> END
+else:
+	beloved: TEST_BELOVED_GREET
+	- TEST_CHOICE_STAY
+		beloved: VS_BELOVED_INTACT_REPLY
+	=> END

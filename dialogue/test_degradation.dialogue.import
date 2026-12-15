@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://byrdgocolw48y"
+path="res://.godot/imported/test_degradation.dialogue-e83b4c63b39d857cb6df2ec489239e39.tres"
+
+[deps]
+
+source_file="res://dialogue/test_degradation.dialogue"
+dest_files=["res://.godot/imported/test_degradation.dialogue-e83b4c63b39d857cb6df2ec489239e39.tres"]
+
+[params]
+
+defaults=true
