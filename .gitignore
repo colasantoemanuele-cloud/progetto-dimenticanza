@@ -1,12 +1,8 @@
-# Godot 4+ specific ignores
+# Godot 4+ specific ignores (keep .import files tracked)
 .godot/
-
-# Godot-specific ignores
 *.translation
 export_presets.cfg
 builds/
-
-# Imported translations (automatically generated from CSV files)
 *.import.tmp
 
 # Mono-specific ignores (safety)
@@ -19,10 +15,20 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+tools/.venv/
 
-# OS & Editor artifacts
+# Secrets, Credentials & Local Saves
+.env
+.env.*
+*.key
+*.pem
+*.dat
+*.save
+
+# OS, Temporary & Editor artifacts
 .DS_Store
 Thumbs.db
+*.tmp
 *.swp
 *.swo
 *~
