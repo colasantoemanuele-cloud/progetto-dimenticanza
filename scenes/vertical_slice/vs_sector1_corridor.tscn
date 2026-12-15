@@ -1,18 +1,22 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://src/vertical_slice/vs_sector1_corridor.gd" id="1_corridor"]
 [ext_resource type="Script" path="res://src/exploration/player_controller.gd" id="2_player"]
 [ext_resource type="Script" path="res://src/exploration/mnemonic_etcher.gd" id="3_etcher"]
 [ext_resource type="Script" path="res://src/exploration/map_enemy.gd" id="4_enemy"]
-[ext_resource type="Resource" path="res://data/enemies/test_rat_mutant.tres" id="5_rat"]
-[ext_resource type="Texture2D" path="res://assets/art/tiles/sector1_tileset.png" id="6_tiles"]
-[ext_resource type="Texture2D" path="res://assets/art/sprites/player_sheet.png" id="7_player"]
-[ext_resource type="Texture2D" path="res://assets/art/sprites/mnemonic_etcher.png" id="8_etcher_img"]
-[ext_resource type="Texture2D" path="res://assets/art/sprites/rat_mutant_map.png" id="9_rat_img"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/light_radial.png" id="10_light"]
-[ext_resource type="PackedScene" path="res://scenes/ui/status_menu.tscn" id="11_status"]
-[ext_resource type="Shader" path="res://assets/shaders/fog_drift.gdshader" id="12_fog"]
-[ext_resource type="Shader" path="res://assets/shaders/mind_vice_glitch.gdshader" id="13_glitch"]
+[ext_resource type="Script" path="res://src/exploration/world_interactable.gd" id="5_interact"]
+[ext_resource type="Resource" path="res://data/enemies/test_rat_mutant.tres" id="6_rat"]
+[ext_resource type="Texture2D" path="res://assets/art/props/sector1_props.png" id="7_props"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/player_sheet.png" id="8_player"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/mnemonic_etcher.png" id="9_etcher_img"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rat_mutant_map.png" id="10_rat_img"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/light_radial.png" id="11_light"]
+[ext_resource type="PackedScene" path="res://scenes/ui/status_menu.tscn" id="12_status"]
+[ext_resource type="Shader" path="res://assets/shaders/fog_drift.gdshader" id="13_fog"]
+[ext_resource type="Shader" path="res://assets/shaders/mind_vice_glitch.gdshader" id="14_glitch"]
+[ext_resource type="Resource" path="res://data/interactables/corridor_corpse_key.tres" id="15_corpse"]
+[ext_resource type="Resource" path="res://data/interactables/corridor_graffiti.tres" id="16_graffiti"]
+[ext_resource type="Resource" path="res://data/interactables/corridor_myco_vial.tres" id="17_vial"]
 
 [sub_resource type="Environment" id="Env_Corridor"]
 background_mode = 3
@@ -22,28 +26,43 @@ glow_strength = 0.68
 glow_bloom = 0.12
 
 [sub_resource type="RectangleShape2D" id="Rect_WallH"]
-size = Vector2(640, 56)
+size = Vector2(640, 62)
 
 [sub_resource type="RectangleShape2D" id="Rect_WallV"]
 size = Vector2(36, 360)
 
 [sub_resource type="RectangleShape2D" id="Rect_Pillar"]
-size = Vector2(24, 24)
+size = Vector2(24, 34)
 
 [sub_resource type="OccluderPolygon2D" id="Occ_Pillar"]
-polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
+polygon = PackedVector2Array(-11, -16, 11, -16, 11, 16, -11, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_Table"]
+size = Vector2(40, 20)
+
+[sub_resource type="OccluderPolygon2D" id="Occ_Table"]
+polygon = PackedVector2Array(-19, -9, 19, -9, 19, 9, -19, 9)
+
+[sub_resource type="RectangleShape2D" id="Rect_Vat"]
+size = Vector2(22, 32)
+
+[sub_resource type="OccluderPolygon2D" id="Occ_Vat"]
+polygon = PackedVector2Array(-10, -14, 10, -14, 10, 14, -10, 14)
 
 [sub_resource type="RectangleShape2D" id="Rect_Player"]
 size = Vector2(14, 14)
 
 [sub_resource type="CircleShape2D" id="Circle_Interact"]
-radius = 28.0
+radius = 30.0
 
 [sub_resource type="RectangleShape2D" id="Rect_Etcher"]
 size = Vector2(34, 34)
 
 [sub_resource type="RectangleShape2D" id="Rect_Door"]
-size = Vector2(40, 38)
+size = Vector2(44, 42)
+
+[sub_resource type="RectangleShape2D" id="Rect_IntArea"]
+size = Vector2(38, 34)
 
 [sub_resource type="ParticleProcessMaterial" id="Spore_Mat"]
 particle_flag_disable_z = true
@@ -56,14 +75,26 @@ initial_velocity_max = 12.0
 gravity = Vector3(0, -1, 0)
 color = Color(0.45, 0.78, 0.61, 0.42)
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_Inspect"]
+bg_color = Color(0.063, 0.059, 0.094, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.612, 0.494, 0.267, 1)
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fog"]
-shader = ExtResource("12_fog")
+shader = ExtResource("13_fog")
 shader_parameter/opacity = 0.14
 shader_parameter/drift_speed = Vector2(0.018, -0.007)
 shader_parameter/fog_color = Color(0.20, 0.42, 0.34, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_glitch"]
-shader = ExtResource("13_glitch")
+shader = ExtResource("14_glitch")
 shader_parameter/intensity = 0.0
 shader_parameter/vignette_strength = 0.26
 
@@ -76,30 +107,16 @@ environment = SubResource("Env_Corridor")
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(0.239, 0.259, 0.329, 1)
 
-[node name="FloorTiles" type="Sprite2D" parent="."]
-texture_filter = 1
-texture_repeat = 2
-position = Vector2(320, 200)
-texture = ExtResource("6_tiles")
-region_enabled = true
-region_rect = Rect2(0, 0, 640, 320)
-
-[node name="TopWallTiles" type="Sprite2D" parent="."]
-texture_filter = 1
-texture_repeat = 2
-position = Vector2(320, 32)
-texture = ExtResource("6_tiles")
-region_enabled = true
-region_rect = Rect2(64, 0, 640, 64)
+[node name="TileGridRoot" type="Node2D" parent="."]
 
 [node name="Walls" type="StaticBody2D" parent="."]
 
 [node name="TopWall" type="CollisionShape2D" parent="Walls"]
-position = Vector2(320, 36)
+position = Vector2(320, 32)
 shape = SubResource("Rect_WallH")
 
 [node name="BottomWall" type="CollisionShape2D" parent="Walls"]
-position = Vector2(320, 352)
+position = Vector2(320, 350)
 shape = SubResource("Rect_WallH")
 
 [node name="LeftWall" type="CollisionShape2D" parent="Walls"]
@@ -110,15 +127,28 @@ shape = SubResource("Rect_WallV")
 position = Vector2(622, 180)
 shape = SubResource("Rect_WallV")
 
-[node name="PillarMid" type="StaticBody2D" parent="."]
-position = Vector2(310, 148)
+[node name="HangingChainsA" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(272, 58)
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(112, 64, 32, 48)
 
-[node name="PillarVisual" type="ColorRect" parent="PillarMid"]
-offset_left = -12.0
-offset_top = -12.0
-offset_right = 12.0
-offset_bottom = 12.0
-color = Color(0.22, 0.21, 0.29, 1)
+[node name="HangingChainsB" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(494, 58)
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(112, 64, 32, 48)
+
+[node name="PillarMid" type="StaticBody2D" parent="."]
+position = Vector2(310, 152)
+
+[node name="Sprite2D" type="Sprite2D" parent="PillarMid"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(144, 64, 32, 48)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PillarMid"]
 shape = SubResource("Rect_Pillar")
@@ -126,22 +156,121 @@ shape = SubResource("Rect_Pillar")
 [node name="LightOccluder2D" type="LightOccluder2D" parent="PillarMid"]
 occluder = SubResource("Occ_Pillar")
 
+[node name="SurgicalTableCorridor" type="StaticBody2D" parent="."]
+position = Vector2(430, 108)
+
+[node name="Sprite2D" type="Sprite2D" parent="SurgicalTableCorridor"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(48, 0, 48, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SurgicalTableCorridor"]
+shape = SubResource("Rect_Table")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="SurgicalTableCorridor"]
+occluder = SubResource("Occ_Table")
+
+[node name="SpecimenVatEast" type="StaticBody2D" parent="."]
+position = Vector2(552, 104)
+
+[node name="Sprite2D" type="Sprite2D" parent="SpecimenVatEast"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(96, 0, 32, 48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SpecimenVatEast"]
+shape = SubResource("Rect_Vat")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="SpecimenVatEast"]
+occluder = SubResource("Occ_Vat")
+
+[node name="SpecimenVatSouth" type="StaticBody2D" parent="."]
+position = Vector2(126, 282)
+
+[node name="Sprite2D" type="Sprite2D" parent="SpecimenVatSouth"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(96, 0, 32, 48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SpecimenVatSouth"]
+shape = SubResource("Rect_Vat")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="SpecimenVatSouth"]
+occluder = SubResource("Occ_Vat")
+
+[node name="GaslampCorridor" type="StaticBody2D" parent="."]
+position = Vector2(168, 128)
+
+[node name="Sprite2D" type="Sprite2D" parent="GaslampCorridor"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(176, 64, 32, 48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GaslampCorridor"]
+position = Vector2(0, 12)
+shape = SubResource("Rect_Player")
+
+[node name="InteractableCorpseKey" type="Area2D" parent="."]
+position = Vector2(348, 92)
+script = ExtResource("5_interact")
+data = ExtResource("15_corpse")
+
+[node name="Sprite2D" type="Sprite2D" parent="InteractableCorpseKey"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(0, 64, 48, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableCorpseKey"]
+shape = SubResource("Rect_IntArea")
+
+[node name="InteractableGraffiti" type="Area2D" parent="."]
+position = Vector2(124, 78)
+script = ExtResource("5_interact")
+data = ExtResource("16_graffiti")
+
+[node name="Sprite2D" type="Sprite2D" parent="InteractableGraffiti"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(80, 64, 32, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableGraffiti"]
+shape = SubResource("Rect_IntArea")
+
+[node name="InteractableMycoVial" type="Area2D" parent="."]
+position = Vector2(292, 278)
+script = ExtResource("5_interact")
+data = ExtResource("17_vial")
+
+[node name="Sprite2D" type="Sprite2D" parent="InteractableMycoVial"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(48, 64, 32, 32)
+
+[node name="VialGlowLight" type="PointLight2D" parent="InteractableMycoVial"]
+color = Color(0.42, 0.88, 0.64, 1)
+energy = 0.85
+texture = ExtResource("11_light")
+texture_scale = 0.72
+height = 42.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableMycoVial"]
+shape = SubResource("Rect_IntArea")
+
 [node name="DoorToRefuge" type="Area2D" parent="."]
-position = Vector2(52, 200)
+position = Vector2(48, 200)
 
-[node name="DoorFrame" type="ColorRect" parent="DoorToRefuge"]
-offset_left = -14.0
-offset_top = -22.0
-offset_right = 14.0
-offset_bottom = 22.0
-color = Color(0.38, 0.30, 0.18, 1)
-
-[node name="DoorArch" type="ColorRect" parent="DoorToRefuge"]
-offset_left = -10.0
-offset_top = -18.0
-offset_right = 10.0
-offset_bottom = 20.0
-color = Color(0.11, 0.08, 0.06, 1)
+[node name="PortalSprite" type="Sprite2D" parent="DoorToRefuge"]
+texture_filter = 1
+texture = ExtResource("7_props")
+region_enabled = true
+region_rect = Rect2(0, 0, 48, 48)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DoorToRefuge"]
 shape = SubResource("Rect_Door")
@@ -150,7 +279,7 @@ shape = SubResource("Rect_Door")
 position = Vector2(56, 200)
 color = Color(0.98, 0.78, 0.44, 1)
 energy = 1.15
-texture = ExtResource("10_light")
+texture = ExtResource("11_light")
 texture_scale = 1.1
 height = 42.0
 
@@ -158,7 +287,7 @@ height = 42.0
 position = Vector2(345, 210)
 color = Color(0.76, 0.72, 0.60, 1)
 energy = 0.78
-texture = ExtResource("10_light")
+texture = ExtResource("11_light")
 texture_scale = 1.25
 height = 42.0
 
@@ -169,7 +298,7 @@ energy = 1.35
 shadow_enabled = true
 shadow_color = Color(0.03, 0.06, 0.05, 0.72)
 shadow_filter = 0
-texture = ExtResource("10_light")
+texture = ExtResource("11_light")
 texture_scale = 1.55
 height = 42.0
 
@@ -180,13 +309,13 @@ lifetime = 5.0
 process_material = SubResource("Spore_Mat")
 
 [node name="MnemonicEtcher" type="Area2D" parent="."]
-position = Vector2(210, 152)
+position = Vector2(214, 148)
 script = ExtResource("3_etcher")
 etcher_id = &"vs_sector1_etcher"
 
 [node name="Sprite2D" type="Sprite2D" parent="MnemonicEtcher"]
 texture_filter = 1
-texture = ExtResource("8_etcher_img")
+texture = ExtResource("9_etcher_img")
 
 [node name="EtcherLight" type="PointLight2D" parent="MnemonicEtcher"]
 position = Vector2(0, -10)
@@ -194,7 +323,7 @@ color = Color(0.98, 0.76, 0.42, 1)
 energy = 1.35
 shadow_enabled = true
 shadow_filter = 0
-texture = ExtResource("10_light")
+texture = ExtResource("11_light")
 texture_scale = 1.25
 height = 42.0
 
@@ -202,15 +331,15 @@ height = 42.0
 shape = SubResource("Rect_Etcher")
 
 [node name="MapEnemy" type="CharacterBody2D" parent="."]
-position = Vector2(490, 210)
+position = Vector2(490, 214)
 script = ExtResource("4_enemy")
 enemy_id = &"vs_sector1_rat"
-enemy_data = ExtResource("5_rat")
-patrol_points = Array[Vector2]([Vector2(435, 210), Vector2(545, 210)])
+enemy_data = ExtResource("6_rat")
+patrol_points = Array[Vector2]([Vector2(435, 214), Vector2(545, 214)])
 
 [node name="Sprite2D" type="Sprite2D" parent="MapEnemy"]
 texture_filter = 1
-texture = ExtResource("9_rat_img")
+texture = ExtResource("10_rat_img")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MapEnemy"]
 shape = SubResource("Rect_Player")
@@ -221,7 +350,7 @@ script = ExtResource("2_player")
 
 [node name="Sprite2D" type="Sprite2D" parent="Player"]
 texture_filter = 1
-texture = ExtResource("7_player")
+texture = ExtResource("8_player")
 hframes = 3
 vframes = 4
 
@@ -240,7 +369,7 @@ energy = 1.25
 shadow_enabled = true
 shadow_color = Color(0.04, 0.035, 0.06, 0.7)
 shadow_filter = 0
-texture = ExtResource("10_light")
+texture = ExtResource("11_light")
 texture_scale = 1.65
 height = 44.0
 
@@ -267,9 +396,9 @@ layer = 5
 
 [node name="PromptLabel" type="Label" parent="HudLayer"]
 visible = false
-offset_left = 170.0
+offset_left = 140.0
 offset_top = 326.0
-offset_right = 470.0
+offset_right = 500.0
 offset_bottom = 346.0
 theme_override_colors/font_color = Color(0.95, 0.86, 0.62, 1)
 theme_override_colors/font_shadow_color = Color(0.04, 0.03, 0.06, 0.9)
@@ -293,6 +422,39 @@ theme_override_font_sizes/font_size = 8
 text = ""
 horizontal_alignment = 1
 
+[node name="InspectPanel" type="PanelContainer" parent="HudLayer"]
+visible = false
+offset_left = 44.0
+offset_top = 256.0
+offset_right = 596.0
+offset_bottom = 342.0
+theme_override_styles/panel = SubResource("StyleBox_Inspect")
+
+[node name="InspectVBox" type="VBoxContainer" parent="HudLayer/InspectPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="InspectTitleLabel" type="Label" parent="HudLayer/InspectPanel/InspectVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.78, 0.40, 1)
+theme_override_font_sizes/font_size = 9
+text = "Object"
+
+[node name="InspectBodyLabel" type="Label" parent="HudLayer/InspectPanel/InspectVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
+theme_override_font_sizes/font_size = 8
+text = ""
+autowrap_mode = 3
+
+[node name="InspectHintLabel" type="Label" parent="HudLayer/InspectPanel/InspectVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.64, 0.56, 1)
+theme_override_font_sizes/font_size = 7
+text = "[E / Esc] Close"
+horizontal_alignment = 2
+
 [node name="CombatOverlayLayer" type="CanvasLayer" parent="."]
 layer = 10
 
@@ -311,7 +473,7 @@ mouse_filter = 2
 [node name="StatusMenuLayer" type="CanvasLayer" parent="."]
 layer = 20
 
-[node name="StatusMenu" parent="StatusMenuLayer" instance=ExtResource("11_status")]
+[node name="StatusMenu" parent="StatusMenuLayer" instance=ExtResource("12_status")]
 
 [node name="FadeLayer" type="CanvasLayer" parent="."]
 layer = 30

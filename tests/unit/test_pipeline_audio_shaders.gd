@@ -9,6 +9,7 @@ const DIFFUSE_ASSETS: Array[String] = [
 	"res://assets/art/sprites/mnemonic_etcher.png",
 	"res://assets/art/sprites/rat_mutant_map.png",
 	"res://assets/art/tiles/sector1_tileset.png",
+	"res://assets/art/props/sector1_props.png",
 ]
 
 const NORMAL_ASSETS: Array[String] = [
@@ -20,6 +21,7 @@ const NORMAL_ASSETS: Array[String] = [
 	"res://assets/art/sprites/mnemonic_etcher_n.png",
 	"res://assets/art/sprites/rat_mutant_map_n.png",
 	"res://assets/art/tiles/sector1_tileset_n.png",
+	"res://assets/art/props/sector1_props_n.png",
 ]
 
 const SHADER_PATHS: Array[String] = [

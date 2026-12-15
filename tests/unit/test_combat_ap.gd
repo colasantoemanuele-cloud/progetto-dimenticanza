@@ -24,38 +24,59 @@ func _make_test_enemy() -> EnemyData:
 	head.name_key = "Head"
 	head.slot = GameEnums.AnatomicalSlot.HEAD
 	head.max_hp = 10
+	head.evasion_penalty = -0.60
 	head.is_brain_housing = true
 	head.weak_resonance_tag = GameEnums.ResonanceTag.KNOWLEDGE
-	head.available_intents = [&"CORRUPT_GAZE"]
+	head.available_intents = []
 
-	var arms: AnatomicalPartData = AnatomicalPartData.new()
-	arms.part_id = &"arms"
-	arms.name_key = "Arms"
-	arms.slot = GameEnums.AnatomicalSlot.UPPER_LIMBS
-	arms.max_hp = 10
-	arms.weak_resonance_tag = GameEnums.ResonanceTag.PASSION
-	arms.available_intents = [&"DEFEND"]  # Non-offensive intent to prove ADR-027 v2 triggers Break Refund on ANY severing!
+	var left_arm: AnatomicalPartData = AnatomicalPartData.new()
+	left_arm.part_id = &"left_arm"
+	left_arm.name_key = "Left Arm"
+	left_arm.slot = GameEnums.AnatomicalSlot.LEFT_ARM
+	left_arm.max_hp = 10
+	left_arm.evasion_penalty = -0.10
+	left_arm.weak_resonance_tag = GameEnums.ResonanceTag.PASSION
+	left_arm.available_intents = [&"SLASH"]
+
+	var right_arm: AnatomicalPartData = AnatomicalPartData.new()
+	right_arm.part_id = &"right_arm"
+	right_arm.name_key = "Right Arm"
+	right_arm.slot = GameEnums.AnatomicalSlot.RIGHT_ARM
+	right_arm.max_hp = 10
+	right_arm.evasion_penalty = -0.10
+	right_arm.available_intents = [&"SLASH"]
 
 	var torso: AnatomicalPartData = AnatomicalPartData.new()
 	torso.part_id = &"torso"
 	torso.name_key = "Torso"
 	torso.slot = GameEnums.AnatomicalSlot.TORSO
 	torso.max_hp = 80
+	torso.evasion_penalty = 0.0
 	torso.available_intents = [&"DEFEND"]
 
-	var legs: AnatomicalPartData = AnatomicalPartData.new()
-	legs.part_id = &"legs"
-	legs.name_key = "Legs"
-	legs.slot = GameEnums.AnatomicalSlot.LOWER_LIMBS
-	legs.max_hp = 10
-	legs.weak_resonance_tag = GameEnums.ResonanceTag.SPACE
-	legs.available_intents = [&"GRAB"]
+	var left_leg: AnatomicalPartData = AnatomicalPartData.new()
+	left_leg.part_id = &"left_leg"
+	left_leg.name_key = "Left Leg"
+	left_leg.slot = GameEnums.AnatomicalSlot.LEFT_LEG
+	left_leg.max_hp = 10
+	left_leg.evasion_penalty = -0.05
+	left_leg.weak_resonance_tag = GameEnums.ResonanceTag.SPACE
+	left_leg.available_intents = [&"DEFEND"]
+
+	var right_leg: AnatomicalPartData = AnatomicalPartData.new()
+	right_leg.part_id = &"right_leg"
+	right_leg.name_key = "Right Leg"
+	right_leg.slot = GameEnums.AnatomicalSlot.RIGHT_LEG
+	right_leg.max_hp = 10
+	right_leg.evasion_penalty = -0.05
+	right_leg.weak_resonance_tag = GameEnums.ResonanceTag.SPACE
+	right_leg.available_intents = [&"DEFEND"]
 
 	var enemy: EnemyData = EnemyData.new()
 	enemy.enemy_id = &"unit_dummy"
 	enemy.name_key = "Test Dummy"
 	enemy.biology_state = GameEnums.TargetBiologyState.ANIMAL
-	enemy.parts = [head, arms, torso, legs]
+	enemy.parts = [head, left_arm, right_arm, torso, left_leg, right_leg]
 	enemy.base_distance = GameEnums.CombatDistance.MID
 	enemy.obol_reward = 10
 	enemy.exo_memory_tag = GameEnums.ResonanceTag.PASSION
@@ -76,6 +97,20 @@ func _make_kinesis(id: StringName, tag: GameEnums.ResonanceTag, incinerates: boo
 	return kin
 
 
+func _make_sure_hit_spell(id: StringName, damage: int, ap_cost: int = 1, sever_mult: float = 1.0) -> KinesisSpellData:
+	var sp: KinesisSpellData = KinesisSpellData.new()
+	sp.spell_id = id
+	sp.name_key = String(id)
+	sp.ap_cost = ap_cost
+	sp.buffer_cost = 0
+	sp.base_damage = damage
+	sp.sever_multiplier = sever_mult
+	sp.base_accuracy = 1.0
+	sp.is_sure_hit = true
+	sp.requires_target = true
+	return sp
+
+
 func test_adr027_fixed_two_ap_reset_and_two_ap_action_rejection() -> void:
 	_combat.start_combat(_make_test_enemy())
 	assert_eq(_combat.current_ap, 2, "Turn must begin with 2 AP.")
@@ -94,31 +129,146 @@ func test_adr027_fixed_two_ap_reset_and_two_ap_action_rejection() -> void:
 	assert_eq(_combat.current_ap, 2, "Next turn must reset AP to 2.")
 
 
+func test_w08c_six_independent_anatomical_slots_single_limb_dismemberment() -> void:
+	_combat.start_combat(_make_test_enemy())
+	assert_eq(_combat.runtime_parts.size(), 6, "Enemy must expose 6 independent anatomical parts.")
+
+	var kin: KinesisData = _make_kinesis(&"test_kin", GameEnums.ResonanceTag.AFFECTION)
+	var sure_cut: KinesisSpellData = _make_sure_hit_spell(&"sure_cut", 14, 1, 1.0)
+
+	# Sever LEFT_ARM -> RIGHT_ARM must remain completely intact!
+	assert_true(_combat.perform_kinesis_spell(kin, sure_cut, GameEnums.AnatomicalSlot.LEFT_ARM))
+	assert_false(_combat.is_part_alive(GameEnums.AnatomicalSlot.LEFT_ARM), "LEFT_ARM must be severed.")
+	assert_true(_combat.is_part_alive(GameEnums.AnatomicalSlot.RIGHT_ARM), "RIGHT_ARM must remain intact when only LEFT_ARM is struck.")
+	assert_eq(_combat.get_part_hp(GameEnums.AnatomicalSlot.RIGHT_ARM), 10)
+
+	# Sever LEFT_LEG -> RIGHT_LEG must remain completely intact!
+	assert_true(_combat.perform_kinesis_spell(kin, sure_cut, GameEnums.AnatomicalSlot.LEFT_LEG))
+	assert_false(_combat.is_part_alive(GameEnums.AnatomicalSlot.LEFT_LEG), "LEFT_LEG must be severed.")
+	assert_true(_combat.is_part_alive(GameEnums.AnatomicalSlot.RIGHT_LEG), "RIGHT_LEG must remain intact when only LEFT_LEG is struck.")
+	assert_true(_combat.is_enemy_staggered(), "Severing 1 leg must set STAGGERED state.")
+	assert_false(_combat.is_enemy_prone(), "1 leg intact must not be PRONE yet.")
+
+
+func test_w08c_accuracy_miss_prone_head_synergy_and_enemy_miss() -> void:
+	_combat.start_combat(_make_test_enemy())
+
+	# 1. Standing HEAD hit chance is very low (~0.25) and qualitative tag is [VERY HARD]
+	var head_chance_standing: float = _combat.calculate_player_hit_chance(GameEnums.AnatomicalSlot.HEAD, CombatManager.LIGHT_ATTACK_ACCURACY, false)
+	assert_almost_eq(head_chance_standing, 0.25, 0.001, "Standing HEAD accuracy must be 0.85 - 0.60 = 0.25.")
+	assert_eq(_combat.get_qualitative_accuracy_key(GameEnums.AnatomicalSlot.HEAD, CombatManager.LIGHT_ATTACK_ACCURACY, false), "COMBAT_ACC_VERY_HARD")
+
+	# Verify deterministic misses occur when attacking standing HEAD with seeded RNG
+	var head_misses: int = 0
+	var head_hits: int = 0
+	for trial: int in range(30):
+		_combat.rng.seed = 1000 + trial
+		_combat.start_combat(_make_test_enemy())
+		_combat.perform_light_attack(GameEnums.AnatomicalSlot.HEAD)
+		if _combat.last_action_hit:
+			head_hits += 1
+		else:
+			head_misses += 1
+	assert_gt(head_misses, head_hits, "Standing HEAD shots must miss far more often than they hit.")
+
+	# 2. Severing 1 leg -> STAGGERED (+0.25 HEAD accuracy); severing 2 legs -> PRONE (+0.65 -> 0.90 [EXPOSED]!)
+	_combat.start_combat(_make_test_enemy())
+	var kin: KinesisData = _make_kinesis(&"leg_kin", GameEnums.ResonanceTag.SPACE)
+	var sure_hit: KinesisSpellData = _make_sure_hit_spell(&"leg_cut", 14, 1, 1.0)
+	assert_true(_combat.perform_kinesis_spell(kin, sure_hit, GameEnums.AnatomicalSlot.LEFT_LEG))
+	assert_almost_eq(
+		_combat.calculate_player_hit_chance(GameEnums.AnatomicalSlot.HEAD, CombatManager.LIGHT_ATTACK_ACCURACY, false),
+		0.50,
+		0.001,
+		"1 severed leg (STAGGERED) must add +0.25 HEAD accuracy."
+	)
+	assert_true(_combat.perform_kinesis_spell(kin, sure_hit, GameEnums.AnatomicalSlot.RIGHT_LEG))
+	assert_true(_combat.is_enemy_prone(), "Both legs severed must apply PRONE.")
+	var head_chance_prone: float = _combat.calculate_player_hit_chance(GameEnums.AnatomicalSlot.HEAD, CombatManager.LIGHT_ATTACK_ACCURACY, false)
+	assert_almost_eq(head_chance_prone, 0.90, 0.001, "PRONE must raise HEAD accuracy to 0.90.")
+	assert_eq(_combat.get_qualitative_accuracy_key(GameEnums.AnatomicalSlot.HEAD, CombatManager.LIGHT_ATTACK_ACCURACY, false), "COMBAT_ACC_EXPOSED")
+
+	# 3. Enemy attacks can miss (especially with GUARD + FAR distance)
+	var enemy_misses: int = 0
+	for trial: int in range(25):
+		_combat.rng.seed = 5000 + trial
+		_combat.start_combat(_make_test_enemy())
+		_combat.perform_change_distance(GameEnums.CombatDistance.FAR)
+		_combat.perform_guard()
+		var hp_before: int = _combat.player_hp
+		_combat.end_player_turn()
+		if _combat.player_hp == hp_before:
+			enemy_misses += 1
+	assert_gt(enemy_misses, 0, "Enemy attacks must be able to MISS against guarded/distant player.")
+
+
+func test_w08c_lethal_decapitation_and_incapacitated_tactical_choices() -> void:
+	# 1. Lethal Decapitation kills immediately and permanently blocks Extraction!
+	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
+	_combat.start_combat(_make_test_enemy())
+	watch_signals(_combat)
+
+	var kin: KinesisData = _make_kinesis(&"decap_kin", GameEnums.ResonanceTag.KNOWLEDGE)
+	var sure_decap: KinesisSpellData = _make_sure_hit_spell(&"sure_decap", 16, 1, 1.0)
+	assert_true(_combat.perform_kinesis_spell(kin, sure_decap, GameEnums.AnatomicalSlot.HEAD))
+	assert_eq(_combat.state, CombatManager.CombatState.VICTORY, "Destroying mortal brain-housing HEAD must immediately kill enemy.")
+	assert_signal_emitted(_combat, "enemy_decapitated")
+	assert_false(_combat.is_enemy_brain_intact(), "Decapitation must ruin brain and block Extraction.")
+	assert_false(_combat.perform_extract(), "Extraction must fail after decapitation.")
+
+	# 2. Severing BOTH offensive arms (while Head & Torso intact) triggers ENEMY_INCAPACITATED!
+	_combat.start_combat(_make_test_enemy())
+	var obols_before: int = GameState.obols
+	var sure_limb: KinesisSpellData = _make_sure_hit_spell(&"sure_limb", 14, 1, 1.0)
+	assert_true(_combat.perform_kinesis_spell(kin, sure_limb, GameEnums.AnatomicalSlot.LEFT_ARM))
+	assert_eq(_combat.state, CombatManager.CombatState.PLAYER_TURN, "1 arm remaining must keep combat active.")
+	assert_true(_combat.perform_kinesis_spell(kin, sure_limb, GameEnums.AnatomicalSlot.RIGHT_ARM))
+	assert_eq(_combat.state, CombatManager.CombatState.ENEMY_INCAPACITATED, "Severing all offensive limbs must enter ENEMY_INCAPACITATED.")
+	assert_true(_combat.is_part_alive(GameEnums.AnatomicalSlot.TORSO), "Torso must still be intact on entering ENEMY_INCAPACITATED.")
+
+	# 0 AP safe Extract while incapacitated, then Finish Off -> VICTORY preserving intact brain!
+	assert_true(_combat.perform_extract(), "0 AP Extract must work on incapacitated compatible living target.")
+	assert_false(_combat.perform_extract(), "Cannot extract twice from same incapacitated target.")
+	assert_true(_combat.perform_finish_off(), "0 AP Finish Off must end incapacitated encounter in VICTORY.")
+	assert_eq(_combat.state, CombatManager.CombatState.VICTORY)
+	assert_true(_combat.is_enemy_brain_intact(), "Finish Off must preserve intact brain.")
+	assert_eq(GameState.obols, obols_before + 10)
+
+	# 3. Verify [LEAVE IT] option from ENEMY_INCAPACITATED ends encounter cleanly as FLED
+	_combat.start_combat(_make_test_enemy())
+	assert_true(_combat.perform_kinesis_spell(kin, sure_limb, GameEnums.AnatomicalSlot.LEFT_ARM))
+	assert_true(_combat.perform_kinesis_spell(kin, sure_limb, GameEnums.AnatomicalSlot.RIGHT_ARM))
+	assert_eq(_combat.state, CombatManager.CombatState.ENEMY_INCAPACITATED)
+	assert_true(_combat.perform_leave_it(), "0 AP Leave It must spare incapacitated creature.")
+	assert_eq(_combat.state, CombatManager.CombatState.FLED)
+
+
 func test_adr027_v2_break_refund_on_limb_mutilation_and_resonance_max_once_per_turn() -> void:
 	_combat.start_combat(_make_test_enemy())
 	assert_eq(_combat.current_ap, 2)
 	assert_false(_combat.break_refund_used_this_turn)
 
 	watch_signals(_combat)
+	var kin: KinesisData = _make_kinesis(&"brk_kin", GameEnums.ResonanceTag.AFFECTION)
+	var sure_cut: KinesisSpellData = _make_sure_hit_spell(&"sure_cut", 12, 1, 1.0)
 
-	# 1st break: sever UPPER_LIMBS (10 HP, non-offensive DEFEND) with Light Attack (1 AP)
-	# Under ADR-027 v2, severing ANY anatomical part triggers Break Refund (+1 AP)!
-	assert_true(_combat.perform_light_attack(GameEnums.AnatomicalSlot.UPPER_LIMBS))
+	# 1st break: sever LEFT_LEG (non-offensive DEFEND) -> Break Refund +1 AP (2 - 1 + 1 = 2)
+	assert_true(_combat.perform_kinesis_spell(kin, sure_cut, GameEnums.AnatomicalSlot.LEFT_LEG))
 	assert_true(_combat.break_refund_used_this_turn)
-	assert_eq(_combat.current_ap, 2, "First limb severing must refund +1 AP (2 - 1 + 1 = 2).")
+	assert_eq(_combat.current_ap, 2, "First limb severing must refund +1 AP.")
 	assert_signal_emit_count(_combat, "break_refund_triggered", 1)
 
-	# 2nd break in SAME turn: sever LOWER_LIMBS -> MUST NOT refund a second +1 AP!
-	assert_true(_combat.perform_light_attack(GameEnums.AnatomicalSlot.LOWER_LIMBS))
+	# 2nd break in SAME turn: sever RIGHT_LEG -> MUST NOT refund a second +1 AP!
+	assert_true(_combat.perform_kinesis_spell(kin, sure_cut, GameEnums.AnatomicalSlot.RIGHT_LEG))
 	assert_eq(_combat.current_ap, 1, "Second break in the same turn must NOT grant another +1 AP.")
 	assert_signal_emit_count(_combat, "break_refund_triggered", 1)
 
 	# Next turn resets break_refund_used_this_turn and allows Break Refund on Resonance vulnerability
 	_combat.end_player_turn()
 	assert_false(_combat.break_refund_used_this_turn)
-	var know_kin: KinesisData = _make_kinesis(&"know_test", GameEnums.ResonanceTag.KNOWLEDGE, false)
-	GameState.add_experience(GameEnums.ResonanceTag.KNOWLEDGE, 20)
-	assert_true(_combat.perform_kinesis(know_kin, GameEnums.AnatomicalSlot.HEAD, false))
+	var passion_kin: KinesisData = _make_kinesis(&"pass_test", GameEnums.ResonanceTag.PASSION, false)
+	var sure_weak: KinesisSpellData = _make_sure_hit_spell(&"sure_weak", 4, 1, 1.0)
+	assert_true(_combat.perform_kinesis_spell(passion_kin, sure_weak, GameEnums.AnatomicalSlot.LEFT_ARM))
 	assert_true(_combat.break_refund_used_this_turn, "Resonance vulnerability hit must trigger Break Refund.")
 	assert_eq(_combat.current_ap, 2, "Resonance weakness Break Refund restores +1 AP.")
 
@@ -129,21 +279,21 @@ func test_adr027_v2_hematokinesis_four_distinct_spells() -> void:
 
 	GameState.add_experience(GameEnums.ResonanceTag.AFFECTION, 80)
 	_combat.start_combat(_make_test_enemy(), 100)
-	# Lower player HP to verify Coagulate & Crimson Siphon healing
 	_combat.player_hp = 60
 
-	# 1. Blood Lance (1 AP): piercing damage + applies bleed on TORSO
-	var blood_lance: KinesisSpellData = hemato.spells[0]
-	assert_eq(blood_lance.spell_id, &"blood_lance")
+	# Use sure-hit copies or guaranteed-hit seed to test all 4 spell payloads deterministically
+	var blood_lance: KinesisSpellData = hemato.spells[0].duplicate(true) as KinesisSpellData
+	blood_lance.is_sure_hit = true
 	var torso_before: int = _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
 	assert_true(_combat.perform_kinesis_spell(hemato, blood_lance, GameEnums.AnatomicalSlot.TORSO))
 	assert_lt(_combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO), torso_before, "Blood Lance must damage target.")
 	assert_true(_combat.is_part_bleeding(GameEnums.AnatomicalSlot.TORSO), "Blood Lance must inflict Bleed.")
 	assert_eq(_combat.current_ap, 1)
 
-	# 2. Coagulate (1 AP, self-target): heals HP + grants temporary self armor
+	# 2. Coagulate (1 AP, self-target, naturally is_sure_hit = true)
 	var coagulate: KinesisSpellData = hemato.spells[1]
 	assert_eq(coagulate.spell_id, &"coagulate")
+	assert_true(coagulate.is_sure_hit, "Coagulate must be sure-hit.")
 	assert_false(coagulate.requires_target, "Coagulate must be a self-target spell.")
 	var hp_before_coag: int = _combat.player_hp
 	assert_true(_combat.perform_kinesis_spell(hemato, coagulate))
@@ -151,21 +301,22 @@ func test_adr027_v2_hematokinesis_four_distinct_spells() -> void:
 	assert_gt(_combat.player_bonus_armor, 0, "Coagulate must grant temporary armor.")
 	assert_eq(_combat.current_ap, 0)
 
-	# Next turn -> 2 AP
 	_combat.end_player_turn()
 	assert_eq(_combat.current_ap, 2)
 
-	# 3. Arterial Rupture (2 AP): high sever multiplier destroys UPPER_LIMBS (10 HP) & triggers Break Refund!
-	var arterial: KinesisSpellData = hemato.spells[2]
+	# 3. Arterial Rupture (2 AP)
+	var arterial: KinesisSpellData = hemato.spells[2].duplicate(true) as KinesisSpellData
+	arterial.is_sure_hit = true
 	assert_eq(arterial.spell_id, &"arterial_rupture")
 	assert_eq(arterial.ap_cost, 2)
 	assert_gt(arterial.sever_multiplier, 1.3)
-	assert_true(_combat.perform_kinesis_spell(hemato, arterial, GameEnums.AnatomicalSlot.UPPER_LIMBS))
-	assert_false(_combat.is_part_alive(GameEnums.AnatomicalSlot.UPPER_LIMBS), "Arterial Rupture must sever limb.")
+	assert_true(_combat.perform_kinesis_spell(hemato, arterial, GameEnums.AnatomicalSlot.LEFT_ARM))
+	assert_false(_combat.is_part_alive(GameEnums.AnatomicalSlot.LEFT_ARM), "Arterial Rupture must sever limb.")
 	assert_eq(_combat.current_ap, 1, "Severing limb via Arterial Rupture grants +1 AP Break Refund (2 - 2 + 1 = 1).")
 
-	# 4. Crimson Siphon (1 AP): damages target, drains life, AND adds Corruption
-	var siphon: KinesisSpellData = hemato.spells[3]
+	# 4. Crimson Siphon (1 AP)
+	var siphon: KinesisSpellData = hemato.spells[3].duplicate(true) as KinesisSpellData
+	siphon.is_sure_hit = true
 	assert_eq(siphon.spell_id, &"crimson_siphon")
 	_combat.player_hp = 70
 	var cor_before: float = MindViceManager.livello_corruzione
@@ -179,20 +330,16 @@ func test_adr027_v2_hematokinesis_four_distinct_spells() -> void:
 func test_adr027_v2_descriptive_part_states_and_fractured_hallucination() -> void:
 	_combat.start_combat(_make_test_enemy())
 
-	# Full HP -> Intact (no numeric HP!)
 	var state_intact: String = _combat.get_observed_part_state(GameEnums.AnatomicalSlot.TORSO)
 	assert_eq(state_intact, "Intact")
 	assert_false(state_intact.contains("/"), "Descriptive state must never expose numeric HP.")
 
-	# Damage TORSO to ~55% -> Bruised / Bleeding
 	_combat.part_hp[GameEnums.AnatomicalSlot.TORSO] = 44
 	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.TORSO), "Bruised / Bleeding")
 
-	# Damage TORSO to ~20% -> Mangled / Hanging
 	_combat.part_hp[GameEnums.AnatomicalSlot.TORSO] = 16
 	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.TORSO), "Mangled / Hanging")
 
-	# Below 30% Lucidity (FRACTURED) -> hallucinates distorted descriptions & unstable limb names!
 	MindViceManager.add_corruption(40.0)
 	MindViceManager.add_forgetfulness(40.0)
 	assert_true(MindViceManager.is_ui_lying())
@@ -201,21 +348,21 @@ func test_adr027_v2_descriptive_part_states_and_fractured_hallucination() -> voi
 	assert_ne(halluc_state, "Mangled / Hanging", "FRACTURED state must hallucinate anatomical condition.")
 	assert_ne(halluc_name, "Torso", "FRACTURED state must hallucinate unstable limb names.")
 
-	# Severed part still resolves cleanly as Severed (and translates cleanly in IT)
-	_combat.part_hp[GameEnums.AnatomicalSlot.UPPER_LIMBS] = 0
-	_combat.get_part(GameEnums.AnatomicalSlot.UPPER_LIMBS).is_destroyed = true
-	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.UPPER_LIMBS), "Severed")
+	_combat.part_hp[GameEnums.AnatomicalSlot.LEFT_ARM] = 0
+	_combat.get_part(GameEnums.AnatomicalSlot.LEFT_ARM).is_destroyed = true
+	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.LEFT_ARM), "Severed")
 	LocalizationManager.set_locale("it")
-	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.UPPER_LIMBS), "Reciso")
+	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.LEFT_ARM), "Reciso")
 	MindViceManager.reset_for_new_run()
 	_combat.part_hp[GameEnums.AnatomicalSlot.HEAD] = _combat.get_part(GameEnums.AnatomicalSlot.HEAD).max_hp
 	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.HEAD), "Intatto")
 	LocalizationManager.set_locale("en")
 
 
-func test_adr027_and_adr009_overcast_zero_ap_resonant_vs_dissonant() -> void:
+func test_adr027_and_adr009_overcast_zero_ap_sure_hit_resonant_vs_dissonant() -> void:
 	_combat.start_combat(_make_test_enemy())
-	assert_true(_combat.perform_charged_snp_strike(GameEnums.AnatomicalSlot.TORSO))
+	assert_true(_combat.perform_guard())
+	assert_true(_combat.perform_guard())
 	assert_eq(_combat.current_ap, 0, "AP must be 0 before Overcast.")
 
 	var pyro: KinesisData = _make_kinesis(&"pyro", GameEnums.ResonanceTag.PASSION, false)
@@ -235,6 +382,7 @@ func test_adr027_and_adr009_overcast_zero_ap_resonant_vs_dissonant() -> void:
 
 	var torso_hp_before: int = _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
 	assert_true(_combat.perform_overcast(mem_resonant, pyro, GameEnums.AnatomicalSlot.TORSO))
+	assert_true(_combat.last_action_hit, "Overcast must always be Sure-Hit.")
 	var resonant_damage: int = torso_hp_before - _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
 	assert_true(mem_resonant.is_burned)
 	assert_almost_eq(MindViceManager.cap_dimenticanza, 12.0, 0.001)
@@ -251,21 +399,17 @@ func test_adr027_and_adr009_overcast_zero_ap_resonant_vs_dissonant() -> void:
 	assert_false(_combat.perform_overcast(mem_resonant, pyro, GameEnums.AnatomicalSlot.TORSO))
 
 
-func test_adr011_destroying_head_or_incineration_blocks_extraction() -> void:
+func test_adr011_incineration_blocks_extraction() -> void:
 	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
 	_combat.start_combat(_make_test_enemy())
-
 	assert_true(_combat.is_enemy_brain_intact())
 	assert_true(_combat.perform_extract(), "Extraction must succeed while brain is intact.")
 
-	assert_true(_combat.perform_light_attack(GameEnums.AnatomicalSlot.HEAD))
-	assert_false(_combat.is_enemy_brain_intact(), "Brain must be ruined once HEAD is destroyed.")
-	assert_false(_combat.perform_extract(), "EXTRACT must be denied after HEAD destruction (ADR-011).")
-
 	_combat.start_combat(_make_test_enemy())
 	var pyro_incin: KinesisData = _make_kinesis(&"pyro_incin", GameEnums.ResonanceTag.PASSION, true)
-	GameState.add_experience(GameEnums.ResonanceTag.PASSION, 40)
-	assert_true(_combat.perform_kinesis(pyro_incin, GameEnums.AnatomicalSlot.TORSO, true))
+	var sp_incin: KinesisSpellData = _make_sure_hit_spell(&"flame_incin", 12, 2, 1.0)
+	sp_incin.can_incinerate_corpse = true
+	assert_true(_combat.perform_kinesis_spell(pyro_incin, sp_incin, GameEnums.AnatomicalSlot.TORSO))
 	assert_false(_combat.is_enemy_brain_intact(), "Incineration must ruin extractable brain tissue.")
 	_combat.end_player_turn()
 	assert_false(_combat.perform_extract(), "EXTRACT must be denied on incinerated target (ADR-011).")

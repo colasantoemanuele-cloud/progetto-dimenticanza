@@ -1,7 +1,7 @@
 class_name EnemyAIController
 extends RefCounted
 
-## Telegraphed per-limb intent planner with Fractured/Collapse UI deception (ADR-010, ADR-013, ADR-027).
+## Internal per-limb intent planner with Fractured/Collapse UI deception (ADR-010, ADR-013, ADR-027, W08-C).
 
 enum PartIntent {
 	NONE,
@@ -40,7 +40,7 @@ func generate_intents(
 			continue
 
 		if part.available_intents.is_empty():
-			_real_intents[part.slot] = _default_intent_for_slot(part.slot)
+			_real_intents[part.slot] = PartIntent.NONE
 		else:
 			var idx: int = 0
 			if rng != null:
@@ -58,6 +58,17 @@ func get_real_intents() -> Dictionary:
 
 func get_real_intent_for_slot(slot: GameEnums.AnatomicalSlot) -> PartIntent:
 	return int(_real_intents.get(slot, PartIntent.NONE)) as PartIntent
+
+
+## Returns true if any living enemy part still possesses at least one offensive intent.
+func has_any_living_offensive_part(parts: Array[AnatomicalPartData], part_hp_map: Dictionary) -> bool:
+	for part: AnatomicalPartData in parts:
+		if part == null or part.is_destroyed or int(part_hp_map.get(part.slot, 0)) <= 0:
+			continue
+		for intent_name: StringName in part.available_intents:
+			if intent_from_name(intent_name) in OFFENSIVE_INTENTS:
+				return true
+	return false
 
 
 ## When Lucidity <= 30% (is_ui_lying == true), distorts at least one active displayed intent
@@ -147,11 +158,11 @@ static func intent_to_label(intent: PartIntent) -> String:
 static func _default_intent_for_slot(slot: GameEnums.AnatomicalSlot) -> PartIntent:
 	match slot:
 		GameEnums.AnatomicalSlot.HEAD:
-			return PartIntent.CORRUPT_GAZE
-		GameEnums.AnatomicalSlot.UPPER_LIMBS:
+			return PartIntent.NONE
+		GameEnums.AnatomicalSlot.LEFT_ARM, GameEnums.AnatomicalSlot.RIGHT_ARM:
 			return PartIntent.SLASH
 		GameEnums.AnatomicalSlot.TORSO:
-			return PartIntent.PSYCHIC_CHARGE
-		GameEnums.AnatomicalSlot.LOWER_LIMBS:
-			return PartIntent.GRAB
+			return PartIntent.DEFEND
+		GameEnums.AnatomicalSlot.LEFT_LEG, GameEnums.AnatomicalSlot.RIGHT_LEG:
+			return PartIntent.DEFEND
 	return PartIntent.NONE

@@ -1,32 +1,38 @@
 class_name EnemyAnatomicalRig
 extends Control
 
-## Modular dismemberable enemy rig for frontal anatomical combat (ADR-010, ADR-027 v2).
-## Renders aligned pixel layers (torso, lower limbs, upper limbs, head) + per-slot bloody stumps,
-## direct sprite hitboxes, localized limb damage flash, micro-shake, 50ms hitstop, and blood burst.
+## 6-Limb modular dismemberable enemy rig for frontal anatomical combat (ADR-010, ADR-027 v2, W08-C).
+## Independent layers: torso_base (with 100% protected tail), left_leg, right_leg, left_arm, right_arm, head
+## + organic dark-crimson contour stumps + 6 independent hitboxes + lunge/miss/collapse/distance animations.
 
 signal part_hovered(slot: GameEnums.AnatomicalSlot)
 signal part_clicked(slot: GameEnums.AnatomicalSlot)
 
 const DEFAULT_RIG_DIR: String = "res://assets/art/sprites/rigs/rat_mutant"
 
-## Normalized (0..1) visual anchor rects on the 144x144 rig for reticle & blood burst placement.
+## Normalized (0..1) visual anchor rects on the 144x144 rig for reticle, VFX & blood burst placement.
 const SLOT_RECTS_NORM: Dictionary = {
-	GameEnums.AnatomicalSlot.HEAD: Rect2(0.32, 0.04, 0.36, 0.34),
-	GameEnums.AnatomicalSlot.UPPER_LIMBS: Rect2(0.02, 0.18, 0.96, 0.56),
-	GameEnums.AnatomicalSlot.TORSO: Rect2(0.28, 0.36, 0.44, 0.40),
-	GameEnums.AnatomicalSlot.LOWER_LIMBS: Rect2(0.16, 0.68, 0.68, 0.30),
+	GameEnums.AnatomicalSlot.HEAD: Rect2(0.32, 0.03, 0.36, 0.35),
+	GameEnums.AnatomicalSlot.LEFT_ARM: Rect2(0.01, 0.18, 0.30, 0.56),
+	GameEnums.AnatomicalSlot.RIGHT_ARM: Rect2(0.69, 0.18, 0.30, 0.56),
+	GameEnums.AnatomicalSlot.TORSO: Rect2(0.31, 0.38, 0.38, 0.36),
+	GameEnums.AnatomicalSlot.LEFT_LEG: Rect2(0.14, 0.72, 0.33, 0.26),
+	GameEnums.AnatomicalSlot.RIGHT_LEG: Rect2(0.53, 0.72, 0.33, 0.26),
 }
 
 @onready var _layers_root: Control = $LayersRoot
 @onready var _torso_layer: TextureRect = $LayersRoot/TorsoLayer
-@onready var _lower_layer: TextureRect = $LayersRoot/LowerLimbsLayer
-@onready var _upper_layer: TextureRect = $LayersRoot/UpperLimbsLayer
+@onready var _left_leg_layer: TextureRect = $LayersRoot/LeftLegLayer
+@onready var _right_leg_layer: TextureRect = $LayersRoot/RightLegLayer
+@onready var _left_arm_layer: TextureRect = $LayersRoot/LeftArmLayer
+@onready var _right_arm_layer: TextureRect = $LayersRoot/RightArmLayer
 @onready var _head_layer: TextureRect = $LayersRoot/HeadLayer
 
 @onready var _stump_torso: TextureRect = $LayersRoot/StumpTorsoOverlay
-@onready var _stump_lower: TextureRect = $LayersRoot/StumpLowerOverlay
-@onready var _stump_upper: TextureRect = $LayersRoot/StumpUpperOverlay
+@onready var _stump_left_leg: TextureRect = $LayersRoot/StumpLeftLegOverlay
+@onready var _stump_right_leg: TextureRect = $LayersRoot/StumpRightLegOverlay
+@onready var _stump_left_arm: TextureRect = $LayersRoot/StumpLeftArmOverlay
+@onready var _stump_right_arm: TextureRect = $LayersRoot/StumpRightArmOverlay
 @onready var _stump_head: TextureRect = $LayersRoot/StumpHeadOverlay
 
 @onready var _blood_particles: CPUParticles2D = $BloodParticles
@@ -34,7 +40,8 @@ const SLOT_RECTS_NORM: Dictionary = {
 @onready var _hitbox_left_arm: Button = $Hitboxes/HitboxLeftArm
 @onready var _hitbox_right_arm: Button = $Hitboxes/HitboxRightArm
 @onready var _hitbox_torso: Button = $Hitboxes/HitboxTorso
-@onready var _hitbox_lower: Button = $Hitboxes/HitboxLower
+@onready var _hitbox_left_leg: Button = $Hitboxes/HitboxLeftLeg
+@onready var _hitbox_right_leg: Button = $Hitboxes/HitboxRightLeg
 
 var _aim_mode_active: bool = false
 var _focused_slot: GameEnums.AnatomicalSlot = GameEnums.AnatomicalSlot.TORSO
@@ -44,15 +51,23 @@ var _shake_strength: float = 0.0
 var _hitstop_timer: float = 0.0
 var _flash_timers: Dictionary = {}
 var _base_layers_pos: Vector2 = Vector2.ZERO
+var _motion_offset: Vector2 = Vector2.ZERO
+var _motion_timer: float = 0.0
+var _motion_duration: float = 0.0
+var _motion_mode: StringName = &""
+var _target_scale: float = 1.0
+var _collapsed: bool = false
 
 
 func _ready() -> void:
 	_base_layers_pos = _layers_root.position
+	_layers_root.pivot_offset = size * 0.5
 	_wire_hitbox(_hitbox_head, GameEnums.AnatomicalSlot.HEAD)
-	_wire_hitbox(_hitbox_left_arm, GameEnums.AnatomicalSlot.UPPER_LIMBS)
-	_wire_hitbox(_hitbox_right_arm, GameEnums.AnatomicalSlot.UPPER_LIMBS)
+	_wire_hitbox(_hitbox_left_arm, GameEnums.AnatomicalSlot.LEFT_ARM)
+	_wire_hitbox(_hitbox_right_arm, GameEnums.AnatomicalSlot.RIGHT_ARM)
 	_wire_hitbox(_hitbox_torso, GameEnums.AnatomicalSlot.TORSO)
-	_wire_hitbox(_hitbox_lower, GameEnums.AnatomicalSlot.LOWER_LIMBS)
+	_wire_hitbox(_hitbox_left_leg, GameEnums.AnatomicalSlot.LEFT_LEG)
+	_wire_hitbox(_hitbox_right_leg, GameEnums.AnatomicalSlot.RIGHT_LEG)
 	load_rig(DEFAULT_RIG_DIR)
 	reset_rig()
 
@@ -79,13 +94,17 @@ func _on_hitbox_clicked(slot: GameEnums.AnatomicalSlot) -> void:
 
 func load_rig(rig_dir: String = DEFAULT_RIG_DIR) -> void:
 	_torso_layer.texture = _load_tex(rig_dir.path_join("torso_base.png"))
-	_lower_layer.texture = _load_tex(rig_dir.path_join("lower_limbs.png"))
-	_upper_layer.texture = _load_tex(rig_dir.path_join("upper_limbs.png"))
+	_left_leg_layer.texture = _load_tex(rig_dir.path_join("left_leg.png"))
+	_right_leg_layer.texture = _load_tex(rig_dir.path_join("right_leg.png"))
+	_left_arm_layer.texture = _load_tex(rig_dir.path_join("left_arm.png"))
+	_right_arm_layer.texture = _load_tex(rig_dir.path_join("right_arm.png"))
 	_head_layer.texture = _load_tex(rig_dir.path_join("head.png"))
 
 	_stump_torso.texture = _load_tex(rig_dir.path_join("stump_torso.png"))
-	_stump_lower.texture = _load_tex(rig_dir.path_join("stump_lower_limbs.png"))
-	_stump_upper.texture = _load_tex(rig_dir.path_join("stump_upper_limbs.png"))
+	_stump_left_leg.texture = _load_tex(rig_dir.path_join("stump_left_leg.png"))
+	_stump_right_leg.texture = _load_tex(rig_dir.path_join("stump_right_leg.png"))
+	_stump_left_arm.texture = _load_tex(rig_dir.path_join("stump_left_arm.png"))
+	_stump_right_arm.texture = _load_tex(rig_dir.path_join("stump_right_arm.png"))
 	_stump_head.texture = _load_tex(rig_dir.path_join("stump_head.png"))
 
 
@@ -100,7 +119,15 @@ func reset_rig() -> void:
 	_flash_timers.clear()
 	_shake_time = 0.0
 	_hitstop_timer = 0.0
+	_motion_timer = 0.0
+	_motion_mode = &""
+	_motion_offset = Vector2.ZERO
+	_target_scale = 1.0
+	_collapsed = false
 	_layers_root.position = _base_layers_pos
+	_layers_root.scale = Vector2.ONE
+	_layers_root.rotation = 0.0
+	_layers_root.modulate = Color.WHITE
 
 	for slot_val: int in GameEnums.AnatomicalSlot.values():
 		var slot: GameEnums.AnatomicalSlot = slot_val as GameEnums.AnatomicalSlot
@@ -118,12 +145,16 @@ func get_part_layer(slot: GameEnums.AnatomicalSlot) -> TextureRect:
 	match slot:
 		GameEnums.AnatomicalSlot.HEAD:
 			return _head_layer
-		GameEnums.AnatomicalSlot.UPPER_LIMBS:
-			return _upper_layer
+		GameEnums.AnatomicalSlot.LEFT_ARM:
+			return _left_arm_layer
+		GameEnums.AnatomicalSlot.RIGHT_ARM:
+			return _right_arm_layer
 		GameEnums.AnatomicalSlot.TORSO:
 			return _torso_layer
-		GameEnums.AnatomicalSlot.LOWER_LIMBS:
-			return _lower_layer
+		GameEnums.AnatomicalSlot.LEFT_LEG:
+			return _left_leg_layer
+		GameEnums.AnatomicalSlot.RIGHT_LEG:
+			return _right_leg_layer
 	return null
 
 
@@ -131,13 +162,71 @@ func get_stump_overlay(slot: GameEnums.AnatomicalSlot) -> TextureRect:
 	match slot:
 		GameEnums.AnatomicalSlot.HEAD:
 			return _stump_head
-		GameEnums.AnatomicalSlot.UPPER_LIMBS:
-			return _stump_upper
+		GameEnums.AnatomicalSlot.LEFT_ARM:
+			return _stump_left_arm
+		GameEnums.AnatomicalSlot.RIGHT_ARM:
+			return _stump_right_arm
 		GameEnums.AnatomicalSlot.TORSO:
 			return _stump_torso
-		GameEnums.AnatomicalSlot.LOWER_LIMBS:
-			return _stump_lower
+		GameEnums.AnatomicalSlot.LEFT_LEG:
+			return _stump_left_leg
+		GameEnums.AnatomicalSlot.RIGHT_LEG:
+			return _stump_right_leg
 	return null
+
+
+func get_slot_local_center(slot: GameEnums.AnatomicalSlot) -> Vector2:
+	var norm_rect: Rect2 = SLOT_RECTS_NORM.get(slot, Rect2(0.3, 0.3, 0.4, 0.4)) as Rect2
+	return Vector2(
+		(norm_rect.position.x + norm_rect.size.x * 0.5) * size.x,
+		(norm_rect.position.y + norm_rect.size.y * 0.5) * size.y
+	)
+
+
+func get_slot_stage_position(slot: GameEnums.AnatomicalSlot) -> Vector2:
+	return global_position + get_slot_local_center(slot)
+
+
+func set_distance_scale(dist: GameEnums.CombatDistance) -> void:
+	match dist:
+		GameEnums.CombatDistance.MELEE:
+			_target_scale = 1.14
+		GameEnums.CombatDistance.FAR:
+			_target_scale = 0.80
+		_:
+			_target_scale = 1.0
+	if DisplayServer.get_name() == "headless":
+		_layers_root.scale = Vector2(_target_scale, _target_scale)
+
+
+func get_target_distance_scale() -> float:
+	return _target_scale
+
+
+func play_lunge() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_motion_mode = &"lunge"
+	_motion_duration = 0.34
+	_motion_timer = _motion_duration
+
+
+func play_sidestep_miss() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_motion_mode = &"miss_dodge"
+	_motion_duration = 0.28
+	_motion_timer = _motion_duration
+
+
+func play_death_collapse() -> void:
+	_collapsed = true
+	if DisplayServer.get_name() == "headless":
+		_layers_root.modulate = Color(0.55, 0.45, 0.48, 0.72)
+		return
+	_motion_mode = &"collapse"
+	_motion_duration = 0.55
+	_motion_timer = _motion_duration
 
 
 func set_aim_mode(active: bool, focused_slot: GameEnums.AnatomicalSlot = GameEnums.AnatomicalSlot.TORSO) -> void:
@@ -174,7 +263,6 @@ func apply_part_severed(slot: GameEnums.AnatomicalSlot) -> void:
 	_severed_slots[slot] = true
 	var layer: TextureRect = get_part_layer(slot)
 	if layer != null:
-		# Torso stays as mutilated husk when destroyed; limbs & head vanish immediately
 		if slot == GameEnums.AnatomicalSlot.TORSO:
 			layer.modulate = Color(0.55, 0.32, 0.34, 1.0)
 		else:
@@ -192,12 +280,7 @@ func apply_part_severed(slot: GameEnums.AnatomicalSlot) -> void:
 func _emit_blood_burst(slot: GameEnums.AnatomicalSlot, particle_count: int) -> void:
 	if _blood_particles == null or DisplayServer.get_name() == "headless":
 		return
-	var norm_rect: Rect2 = SLOT_RECTS_NORM.get(slot, Rect2(0.3, 0.3, 0.4, 0.4)) as Rect2
-	var center: Vector2 = Vector2(
-		(norm_rect.position.x + norm_rect.size.x * 0.5) * size.x,
-		(norm_rect.position.y + norm_rect.size.y * 0.5) * size.y
-	)
-	_blood_particles.position = center
+	_blood_particles.position = get_slot_local_center(slot)
 	_blood_particles.amount = particle_count
 	_blood_particles.restart()
 	_blood_particles.emitting = true
@@ -208,16 +291,44 @@ func _process(delta: float) -> void:
 		_hitstop_timer = maxf(0.0, _hitstop_timer - delta)
 		return
 
+	_layers_root.pivot_offset = size * 0.5
+	var cur_s: float = lerpf(_layers_root.scale.x, _target_scale, clampf(delta * 8.0, 0.0, 1.0))
+	if _motion_mode != &"collapse":
+		_layers_root.scale = Vector2(cur_s, cur_s)
+
+	_motion_offset = Vector2.ZERO
+	if _motion_timer > 0.0:
+		_motion_timer = maxf(0.0, _motion_timer - delta)
+		var prog: float = 1.0 - (_motion_timer / maxf(0.001, _motion_duration))
+		match _motion_mode:
+			&"lunge":
+				var pulse: float = sin(prog * PI)
+				_motion_offset = Vector2(0.0, roundf(pulse * 18.0))
+				var s: float = _target_scale + pulse * 0.14
+				_layers_root.scale = Vector2(s, s)
+			&"miss_dodge":
+				var dodge: float = sin(prog * PI)
+				_motion_offset = Vector2(roundf(dodge * 18.0), 0.0)
+			&"collapse":
+				var ease_p: float = prog * prog
+				_motion_offset = Vector2(0.0, roundf(ease_p * 34.0))
+				_layers_root.rotation = lerpf(0.0, 0.14, ease_p)
+				_layers_root.modulate = Color.WHITE.lerp(Color(0.45, 0.28, 0.30, 0.55), ease_p)
+		if _motion_timer <= 0.0 and _motion_mode != &"collapse":
+			_motion_mode = &""
+			_layers_root.scale = Vector2(_target_scale, _target_scale)
+
+	var shake_off: Vector2 = Vector2.ZERO
 	if _shake_time > 0.0:
 		_shake_time = maxf(0.0, _shake_time - delta)
-		if _shake_time <= 0.0:
-			_layers_root.position = _base_layers_pos
-		else:
+		if _shake_time > 0.0:
 			var amp: float = _shake_strength * (_shake_time / 0.25)
-			_layers_root.position = _base_layers_pos + Vector2(
+			shake_off = Vector2(
 				roundf(randf_range(-amp, amp)),
 				roundf(randf_range(-amp, amp))
 			)
+
+	_layers_root.position = _base_layers_pos + _motion_offset + shake_off
 
 	var expired: Array[GameEnums.AnatomicalSlot] = []
 	for slot_key: Variant in _flash_timers.keys():
@@ -244,7 +355,7 @@ func _draw() -> void:
 	if not _aim_mode_active:
 		return
 
-	var norm_rect: Rect2 = SLOT_RECTS_NORM.get(_focused_slot, Rect2(0.28, 0.36, 0.44, 0.40)) as Rect2
+	var norm_rect: Rect2 = SLOT_RECTS_NORM.get(_focused_slot, Rect2(0.31, 0.38, 0.38, 0.36)) as Rect2
 	var r: Rect2 = Rect2(
 		roundf(norm_rect.position.x * size.x),
 		roundf(norm_rect.position.y * size.y),
@@ -253,10 +364,9 @@ func _draw() -> void:
 	)
 	var is_severed: bool = is_slot_severed(_focused_slot)
 	var col: Color = Color(0.55, 0.22, 0.22, 0.75) if is_severed else Color(0.88, 0.68, 0.30, 0.95)
-	var corner: float = 9.0
+	var corner: float = 8.0
 	var w: float = 2.0
 
-	# Crisp pixel-aligned brass/crimson targeting brackets around the aimed limb
 	# Top-left
 	draw_line(r.position, r.position + Vector2(corner, 0), col, w)
 	draw_line(r.position, r.position + Vector2(0, corner), col, w)
@@ -272,7 +382,7 @@ func _draw() -> void:
 	draw_line(r.end, r.end + Vector2(-corner, 0), col, w)
 	draw_line(r.end, r.end + Vector2(0, -corner), col, w)
 
-	# Center crimson crosshair dot
+	# Center crimson crosshair
 	var c: Vector2 = r.get_center().round()
 	var dot_col: Color = Color(0.85, 0.18, 0.22, 0.95)
 	draw_line(c + Vector2(-5, 0), c + Vector2(-2, 0), dot_col, 1.0)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://un1n5y5br74x"
-path="res://.godot/imported/stump_upper_limbs.png-442aace5649ba8ccbda9ebc4411348ca.ctex"
+uid="uid://c4w21jxpxstrd"
+path="res://.godot/imported/stump_right_arm.png-e3a2585c2773781136794ba6a873dda4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/sprites/rigs/rat_mutant/stump_upper_limbs.png"
-dest_files=["res://.godot/imported/stump_upper_limbs.png-442aace5649ba8ccbda9ebc4411348ca.ctex"]
+source_file="res://assets/art/sprites/rigs/rat_mutant/stump_right_arm.png"
+dest_files=["res://.godot/imported/stump_right_arm.png-e3a2585c2773781136794ba6a873dda4.ctex"]
 
 [params]
 

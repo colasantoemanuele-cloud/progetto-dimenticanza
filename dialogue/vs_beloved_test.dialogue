@@ -8,6 +8,15 @@ if DialogueFilter.is_speaker_forgotten("beloved"):
 	- VS_BELOVED_FORGOTTEN_CHOICE_CHOICE_02
 		beloved: VS_BELOVED_FORGOTTEN_REPLY
 		=> END
+elif GameState.get_narrative_flag(&"elena_trust_broken", false):
+	beloved: VS_BELOVED_HOSTILE_01
+	beloved: VS_BELOVED_HOSTILE_02
+	- VS_BELOVED_HOSTILE_CHOICE_01
+		beloved: VS_BELOVED_HOSTILE_REPLY
+		=> END
+	- VS_BELOVED_HOSTILE_CHOICE_02
+		beloved: VS_BELOVED_HOSTILE_REPLY
+		=> END
 else:
 	beloved: VS_BELOVED_INTACT_01
 	beloved: VS_BELOVED_INTACT_02

@@ -1,7 +1,7 @@
-# SPEC_COMBAT.md — Solo Frontal Anatomical Combat (ADR-027 v2 — W08-B Overhaul)
+# SPEC_COMBAT.md — Solo Frontal Anatomical Combat (ADR-027 v2 — W08-C Overhaul)
 
-> **Spec ID:** `SPEC-W08B-SOLO-COMBAT-V2`  
-> **Phase:** Phase 2 — Week 08-B (UX, Dismemberment, Multi-Spell Grimoire & Survival Horror Readability)  
+> **Spec ID:** `SPEC-W08C-SOLO-COMBAT-V3`  
+> **Phase:** Phase 2 — Week 08-C (6-Limb Dismemberment, Accuracy/Miss, Lethal Decapitation, Incapacitated Tactical Choice, Dedicated Combat VFX & Extractor Banner)  
 > **Branch:** `feat/week-08`  
 > **ADRs Enforced:** `ADR-001`, `ADR-003`, `ADR-009`, `ADR-010`, `ADR-011`, `ADR-013`, `ADR-023`, `ADR-027 (v2)`
 
@@ -9,93 +9,96 @@
 
 ## 1. Objective
 
-Deliver a 100% solo, turn-based frontal anatomical survival horror combat engine (`EnemyAIController` + `CombatManager`), a multi-spell Kinesis grimoire (`KinesisSpellData`), a modular dismemberable enemy rig (`EnemyAnatomicalRig`), and an intuitive, high-contrast `640x360` combat arena (`scenes/combat/combat_scene.tscn`) with direct sprite aiming and a 2-tier categorized Command Dock.
+Deliver a 100% solo, turn-based frontal anatomical survival horror combat engine (`EnemyAIController` + `CombatManager`), a 6-part modular dismemberable enemy rig (`EnemyAnatomicalRig`), a deterministic/testable Hit/Miss accuracy engine with tactical limb synergy, lethal decapitation vs. `ENEMY_INCAPACITATED` end-of-fight choice, dedicated per-action visual animations (`CombatVFXController`), an explicit Extractor requirements banner, and a high-contrast `640x360` combat arena (`scenes/combat/combat_scene.tscn`).
 
 ---
 
-## 2. Combat State Machine (`src/combat/combat_manager.gd`)
+## 2. 6-Part Anatomical Slot Model (`GameEnums.AnatomicalSlot`)
 
-- **Strict Solo Combat (ADR-023):** Single player actor vs. single anatomical enemy. Zero party/companion slots.
-- **States (`enum CombatState`):** `IDLE`, `PLAYER_TURN`, `ENEMY_TURN`, `VICTORY`, `DEFEAT`, `FLED`.
-- **Victory Condition:** Enemy `TORSO` reaches `0 HP` OR all enemy anatomical parts are destroyed. Grants `enemy_data.obol_reward` to `GameState`.
-- **Defeat Condition:** Player HP reaches `0`.
-- **Flee Condition:** `TACTICS -> Flee [1 AP]` transitions cleanly to `CombatState.FLED` (non-boss encounters).
+- **6 Independent Targetable Slots:**
+  1. `HEAD` (0): Cranium (`is_brain_housing = true`, `-0.60` evasion penalty).
+  2. `LEFT_ARM` (1): Left Foreclaw / Arm (`-0.10` evasion penalty).
+  3. `RIGHT_ARM` (2): Right Foreclaw / Arm (`-0.10` evasion penalty).
+  4. `TORSO` (3): Central body (`0.00` evasion penalty).
+  5. `LEFT_LEG` (4): Left Hind Leg (`-0.05` evasion penalty).
+  6. `RIGHT_LEG` (5): Right Hind Leg (`-0.05` evasion penalty).
+- **Single-Limb Dismemberment:** Standard targeted physical and Kinesis actions strike and sever **only the selected anatomical slot**. Multi-part strikes occur only when an action explicitly sets `is_multi_part_cleave = true` (e.g., `Wide Cleave [2 AP]`).
+- **Tail Protection:** On tailed creatures such as `test_rat_mutant`, the tail belongs strictly to `torso_base.png` and is excluded from `left_leg.png` / `right_leg.png` masks so severing one or both legs leaves the tail intact.
+
+---
+
+## 3. Combat State Machine (`src/combat/combat_manager.gd`)
+
+- **Strict Solo Combat (ADR-023):** Single player actor vs. single anatomical enemy.
+- **States (`enum CombatState`):** `IDLE`, `PLAYER_TURN`, `ENEMY_TURN`, `ENEMY_INCAPACITATED`, `VICTORY`, `DEFEAT`, `FLED`.
+- **Lethal Decapitation (ADR-011):** Destroying a mortal enemy's `HEAD` (`is_brain_housing == true`) immediately kills the enemy (`VICTORY` after death/collapse animation) and sets `brain_intact = false`, permanently blocking cerebral Extraction.
+- **Incapacitated State (`ENEMY_INCAPACITATED`):** When `HEAD` and `TORSO` remain intact, but **all offensive anatomical parts** of the enemy have been destroyed (no living non-torso limb retains an offensive intent and no active attack remains), combat transitions into `ENEMY_INCAPACITATED`, presenting a 0 AP Final Choice Panel:
+  - **`[FINISH OFF]` (0 AP):** Clean coup-de-grâce to torso/throat, preserving intact brain (vital for Post-Mortem Extraction/Obols) and concluding in `VICTORY`.
+  - **`[EXTRACT]` (0 AP, if Single-Band matches living target & intact brain):** Performs safe Extraction from the immobilized target, then remains on the Final Choice Panel to finish or leave.
+  - **`[LEAVE IT]` (0 AP):** Ends the encounter immediately (`FLED`), sparing the agonizing target without extra Corruption or time.
 - **Collapse Handling (Lucidity `0%`):** Entering `PLAYER_TURN` at `MindViceManager.ThresholdState.COLLAPSE` triggers a 1-turn Breakdown Episode (cuts turn AP from `2` to `1`), preserving `End Turn` and `Overcast` so combat can never softlock.
 
 ---
 
-## 3. Hybrid Action Economy & Multi-Spell Grimoire (`ADR-027 v2`)
+## 4. Accuracy (`HIT / MISS`) & Tactical Limb Synergy
+
+- **Deterministic / Injectable RNG:** `CombatManager.rng` (`RandomNumberGenerator`) controls all hit rolls for both player and enemy so unit tests can seed or force deterministic outcomes.
+- **Player Attack Accuracy:**
+  - `base_accuracy`: `Slash = 0.85`, `Severing Cut = 0.78`, `Charged SNP Blow = 0.80`, `Wide Cleave = 0.82`, `Blood Lance = 0.90`, `Arterial Rupture = 0.85`, `Crimson Siphon = 0.88`, `Kinetic Snap = 0.90`, `Vector Shear = 0.84`.
+  - `is_sure_hit = true` (`1.0` guaranteed hit): `Overcast`, `Coagulate`, `Spatial Ward`, `Finish Off`, and any attack against an `ENEMY_INCAPACITATED` target.
+  - **Part Evasion Penalty (`AnatomicalPartData.evasion_penalty`):**
+    - `TORSO`: `0.00`
+    - `LEFT_LEG` / `RIGHT_LEG`: `-0.05`
+    - `LEFT_ARM` / `RIGHT_ARM`: `-0.10`
+    - `HEAD`: `-0.60` (base ~20–25% on a standing mobile target)
+  - **Tactical Head Modifiers (Leg Dismemberment Synergy):**
+    - 1 leg severed (`STAGGERED`): `+0.25` accuracy bonus against `HEAD`.
+    - Both legs severed (`PRONE`): `+0.65` accuracy bonus against `HEAD` (raising Head hit rate to ~85–90%).
+    - `ENEMY_INCAPACITATED`: `100%` Sure-Hit.
+  - Clamped to `[0.05, 0.98]` unless `is_sure_hit == true` (`1.0`).
+- **Enemy Attack Accuracy:**
+  - Base accuracy `0.78–0.85` per offensive intent, reduced by player `GUARD` (`-0.25`), `FAR` combat distance (`-0.20`), and damaged/mangled attacking limb (`-0.12`) or `PRONE` (`-0.15`).
+- **Qualitative Aim Feedback (Zero Numeric HP / Zero Percentages):**
+  - Aim tooltip appends a qualitative hit difficulty tag: `[VERY HARD]`, `[HARD]`, `[MODERATE]`, `[LIKELY]`, `[EXPOSED]`, or `[SURE]`.
+
+---
+
+## 5. Hybrid Action Economy & Multi-Spell Grimoire (`ADR-027 v2`)
 
 - **Fixed `2 AP` at start of every `PLAYER_TURN`.**
-- **Physical Actions (`PHYSICAL` category):**
-  - `Slash` (`1 AP`): Balanced strike against an intact anatomical part.
-  - `Severing Cut` (`1 AP`): Focused dismemberment strike (`1.35x` sever multiplier against non-torso limbs).
-  - `Charged SNP Blow` (`2 AP`): Heavy strike scaling with equipped SNP implants.
-- **Kinesis Grimoire (`KINESIS` category — `src/data/kinesis_spell_data.gd`):**
-  - Each `KinesisData` holds `@export var spells: Array[KinesisSpellData] = []` (3–4 distinct spells per Kinesis).
-  - `KinesisSpellData` fields: `spell_id`, `name_key`, `description_key`, `ap_cost`, `buffer_cost`, `corruption_cost`, `base_damage`, `sever_multiplier`, `applies_bleed`, `heals_self`, `self_armor_bonus`, `can_incinerate_corpse`, `valid_distances`, `requires_target`.
-  - Every spell paying memory cost enforces **ADR-003 (99% Rule)** via `ExtractionSystem.calculate_cast_cost()`.
-  - **Vertical Slice Hematokinesis (`[AFFECTION]`) Spells:**
-    1. *Blood Lance* (`1 AP`, Buffer `6`): Piercing damage + applies Bleed on targeted limb.
-    2. *Coagulate* (`1 AP`, Buffer `6`, `requires_target = false`): Self-target — restores moderate HP (`+22`) and grants temporary armor (`+4`) until next turn.
-    3. *Arterial Rupture* (`2 AP`, Buffer `10`): High severing multiplier (`1.6x`) designed to mutilate/sever limbs.
-    4. *Crimson Siphon* (`1 AP`, Buffer `4`, Corruption `+8.0`): Damages target limb and drains life (`+14 HP`) at the cost of Corruption.
-- **Extraction (`EXTRACT` category — `1 AP`):**
-  - Enters direct sprite aiming and verifies Single-Band compatibility and Intact Brain Rule (ADR-011).
-- **Consumables (`ITEMS` category — `1 AP`):**
-  - `Bandage`: Restores `+28 HP`.
-  - `Sedative`: Restores `+12 HP` and lowers Synaptic Stress (`-22.0`).
-  - `Neuro-Suppressor`: Purges Corruption (`-18.0`) and eases Synaptic Stress (`-10.0`), never touching irreversible Oblivion (`cap_dimenticanza`).
-- **Tactics (`TACTICS` category — `1 AP`):**
-  - `Guard [1 AP]`: Halves incoming physical damage until next player turn.
-  - `Close / Widen Distance [1 AP]`: Shifts combat distance (`MELEE <-> MID <-> FAR`).
-  - `Flee [1 AP]`: Attempts retreat from non-boss encounter.
-- **Overcast (`OVERCAST` — `0 AP`):**
-  - Always executable, even when `current_ap == 0`.
-  - Permanently burns an unburned `CoreMemoryData` and adds `memory.forgetfulness_weight` to `MindViceManager.cap_dimenticanza` (ADR-001).
-  - **Resonant** (`memory.resonance_tag == kinesis.resonance_tag`): maximum potency (`2.5x`), zero corruption/stress backlash.
-  - **Dissonant**: unstable potency (`1.3x`) + Corruption (`+12.0`) and Synaptic Stress (`+10.0`).
-- **Break Refund (`+1 AP`, strictly max 1 per turn — `ADR-027 v2`):**
-  - Tracked by `break_refund_used_this_turn: bool` (reset every `PLAYER_TURN`).
-  - Triggers when an attack **mutilates/severs any anatomical part (`part.is_destroyed` transitions from `false` to `true`)** OR **strikes a part's `weak_resonance_tag`**.
-  - A second qualifying break in the same turn yields `0` additional AP.
+- **Physical Actions (`PHYSICAL`):**
+  - `Slash` (`1 AP`, acc `0.85`): Balanced single-limb strike.
+  - `Severing Cut` (`1 AP`, acc `0.78`, `1.45x` sever multiplier): Focused single-limb mutilation strike.
+  - `Charged SNP Blow` (`2 AP`, acc `0.80`): Heavy single-limb strike scaling with equipped SNP implants.
+  - `Wide Cleave` (`2 AP`, acc `0.82`, `is_multi_part_cleave = true`): Sweeps both living arms (or living limbs) for moderate damage.
+- **Kinesis Grimoire (`KINESIS`):**
+  - `KinesisSpellData` supports `base_accuracy`, `is_sure_hit`, `is_multi_part_cleave`, plus ADR-003 99% rule enforcement.
+  - Hematokinesis (`[AFFECTION]`): *Blood Lance*, *Coagulate* (`is_sure_hit = true`, self-target), *Arterial Rupture*, *Crimson Siphon*.
+  - Telekinesis (`[SPACE]`): *Kinetic Snap*, *Vector Shear*, *Spatial Ward* (`is_sure_hit = true`, self-target).
+- **Extraction (`EXTRACT` — `1 AP`):**
+  - Selecting `[EXTRACT]` reveals the **Extractor Requirements Banner** above the enemy showing:
+    1. Protagonist's current Extractor Band (e.g., `EXTRACTOR: DRUID [LIMBIC PREVERBAL]`).
+    2. Exact biological & cranial requirements of that band.
+    3. Real-time verification badges (`[OK] Animal`, `[OK] Brain Intact` or `[BLOCKED] Brain Shattered` / `[BLOCKED] Target Must Be Dead`).
+- **Consumables (`ITEMS` — `1 AP`):** `Bandage`, `Sedative`, `Neuro-Suppressor`.
+- **Tactics (`TACTICS` — `1 AP`):** `Guard`, `Shift Range` (physically rescales enemy rig for `MELEE / MID / FAR`), `Retreat`.
+- **Overcast (`OVERCAST` — `0 AP`, `is_sure_hit = true`):** Irreversibly burns a Core Memory (`ADR-001`, `ADR-009`).
+- **Break Refund (`+1 AP`, strictly max 1 per turn):** Triggers on severing any anatomical part OR striking a part's `weak_resonance_tag`.
 
 ---
 
-## 4. Zero Explicit Intents, Descriptive Limb Conditions & Lying UI (`ADR-013`, `ADR-027 v2`)
+## 6. Modular 6-Limb Rig & Dedicated VFX (`EnemyAnatomicalRig` + `CombatVFXController`)
 
-- **No Explicit Telegraphed Intents in UI:** `EnemyAIController` plans internal per-limb actions (`_real_intents`) each turn, but the combat UI NEVER displays `Intent: SLASH` or any explicit enemy action forecast.
-- **No Numerical Enemy Limb HP in UI:** The combat UI NEVER exposes numeric HP values (`18/18`, `45/45`) for enemy parts. Instead, it displays observable descriptive anatomical states (localized EN/IT via `strings.csv`):
-  - `> 75%` HP: `Intact` (`Intatto`)
-  - `35%..75%` HP: `Bruised / Bleeding` (`Contuso / Sanguinante`)
-  - `1%..34%` HP: `Mangled / Hanging` (`Dilaniato / Appeso`)
-  - `0%` HP (`is_destroyed`): `Severed` (`Reciso`)
-- **Lying UI at `FRACTURED` / `COLLAPSE` (Lucidity `<= 30%`, ADR-013):**
-  - When `MindViceManager.is_ui_lying() == true`, `CombatManager.get_observed_part_description(slot)` and `CombatManager.get_observed_part_name(slot)` deterministically hallucinate distorted anatomical condition strings and unstable limb names without ever altering real HP or AI state.
+- **Asset Pipeline (`tools/slice_anatomical_rig.py`):**
+  - Slices `rat_mutant_combat.png` (+ `_n.png`) into 6 aligned `144x144` layers: `torso_base.png` (including 100% intact tail), `head.png`, `left_arm.png`, `right_arm.png`, `left_leg.png`, `right_leg.png`.
+  - Generates organic, jagged pixel-art severed wounds (`stump_head.png`, `stump_left_arm.png`, `stump_right_arm.png`, `stump_left_leg.png`, `stump_right_leg.png`, `stump_torso.png`) strictly in dark arterial crimson/blackened-blood Master Palette tones (`#2e0d16`, `#52121f`, `#7a1c24`) with 1–2px ivory bone flecks and thin vertical blood drips — zero cartoon red ovals.
+- **Dedicated Combat Animations (`src/combat/combat_vfx_controller.gd`):**
+  - Manages `is_animating` (`0.35s–0.65s` interactive lock; resolves immediately when `instant_vfx = true` or headless).
+  - Distinct effects for: `Slash`, `Severing Cut`, `Charged SNP Blow`, `Wide Cleave`, all 4 Hematokinesis spells (`Blood Lance`, `Coagulate`, `Arterial Rupture`, `Crimson Siphon`), all 4 Extraction Bands (`LIMBIC_PREVERBAL`, `BETA_GAMMA`, `THETA_DELTA`, `POST_MORTEM`), `Overcast`, Consumables, `Guard`, `Range Shift` (physical enemy rig scaling `MELEE 1.16x / MID 1.0x / FAR 0.82x`), Enemy Lunge + Claw/Bite viewport slash, Death Collapse on decapitation/victory, and `MISS` sidestep animation + floating `MISS` label + `sfx_miss.wav`.
 
 ---
 
-## 5. Modular Anatomical Dismemberment (`EnemyAnatomicalRig`)
+## 7. Top Bar & Aim Layout Hygiene (`scenes/combat/combat_scene.tscn`)
 
-- Script: `src/combat/enemy_anatomical_rig.gd`, Scene: `scenes/combat/enemy_anatomical_rig.tscn`.
-- Asset Pipeline: `tools/slice_anatomical_rig.py` slices `assets/art/sprites/rat_mutant_combat.png` (+ `_n.png`) into aligned modular layers in `assets/art/sprites/rigs/rat_mutant/`:
-  - `torso_base.png` (+ `_n.png`)
-  - `head.png` (+ `_n.png`)
-  - `upper_limbs.png` (+ `_n.png`)
-  - `lower_limbs.png` (+ `_n.png`)
-  - `blood_stumps.png` (plus per-slot stump masks or region overlays activated when each limb is severed)
-- Exposes clickable/selectable hitboxes directly over `HEAD`, `UPPER_LIMBS`, `TORSO`, `LOWER_LIMBS`.
-- Damage feedback: localized flash on the damaged limb layer, micro screen-shake, 50ms hitstop, and pixel blood burst particles.
-- Dismemberment feedback (`part_destroyed`): immediately hides the severed limb layer, reveals its bloody stump overlay, and triggers `sfx_part_break.wav`.
-
----
-
-## 6. Categorized 640x360 Combat Arena (`scenes/combat/combat_scene.tscn`)
-
-- **Top Bar (compact):** Player HP, 2 AP gem/pip indicators (+ `Break +1` badge only when ready), Distance badge (`MELEE / MID / FAR`), compact Mind Vice state indicator.
-- **Center Stage (~60% viewport):** Dark atmospheric gothic backdrop with large centered `EnemyAnatomicalRig`. Direct Sprite Aiming Mode highlights the hovered/focused anatomical part with a crisp brass/crimson reticle and a floating micro-tooltip showing only the observed limb name + descriptive state (plus `[NO EXTRACTION]` if Cranium is severed).
-- **2-Tier Command Dock (bottom):**
-  - Tier 1: `[PHYSICAL]` | `[KINESIS]` | `[EXTRACT]` | `[ITEMS]` | `[TACTICS]` | `[OVERCAST]` | `[END TURN]`
-  - Tier 2: Clean contextual sub-panel above the dock showing AP cost and concise 1-line effect, fully navigable via mouse and keyboard/gamepad.
-- **Compact Combat Log:** Last 2 fading lines above the dock.
-- **High-Contrast Palette:** Ivory `#ebe3d2` text on Obsidian `#100f18` panels with oxidized Brass `#9c7e44` borders.
+- **Top Bar:** Clearly separated distance and mental state labels with explicit prefixes and divider: `DIST: MID   |   MIND: LUCID` (never adjacent raw `MID LUCID`).
+- **Aim Hint Placement:** Positioned cleanly in a dedicated strip above the enemy title or between sprite and dock so it NEVER overlaps the enemy legs or reticle.

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="EnemyData" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/data/enemy_data.gd" id="1_enemy"]
 [ext_resource type="Script" path="res://src/data/anatomical_part_data.gd" id="2_part"]
@@ -8,47 +8,77 @@ script = ExtResource("2_part")
 part_id = &"rat_head"
 name_key = "Cranium (Brain)"
 slot = 0
-max_hp = 18
+max_hp = 16
 armor = 0
+evasion_penalty = -0.6
 is_brain_housing = true
 weak_resonance_tag = 4
-available_intents = Array[StringName]([&"CORRUPT_GAZE"])
+available_intents = Array[StringName]([])
 is_destroyed = false
 
-[sub_resource type="Resource" id="Part_Upper"]
+[sub_resource type="Resource" id="Part_LeftArm"]
 script = ExtResource("2_part")
-part_id = &"rat_claws"
-name_key = "Foreclaws"
+part_id = &"rat_left_arm"
+name_key = "Left Foreclaw"
 slot = 1
-max_hp = 20
+max_hp = 14
 armor = 1
+evasion_penalty = -0.1
 is_brain_housing = false
 weak_resonance_tag = -1
 available_intents = Array[StringName]([&"SLASH", &"GRAB"])
+is_destroyed = false
+
+[sub_resource type="Resource" id="Part_RightArm"]
+script = ExtResource("2_part")
+part_id = &"rat_right_arm"
+name_key = "Right Foreclaw"
+slot = 2
+max_hp = 14
+armor = 1
+evasion_penalty = -0.1
+is_brain_housing = false
+weak_resonance_tag = -1
+available_intents = Array[StringName]([&"SLASH"])
 is_destroyed = false
 
 [sub_resource type="Resource" id="Part_Torso"]
 script = ExtResource("2_part")
 part_id = &"rat_torso"
 name_key = "Bloated Torso"
-slot = 2
+slot = 3
 max_hp = 45
 armor = 2
+evasion_penalty = 0.0
 is_brain_housing = false
 weak_resonance_tag = 2
-available_intents = Array[StringName]([&"DEFEND", &"PSYCHIC_CHARGE"])
+available_intents = Array[StringName]([&"DEFEND"])
 is_destroyed = false
 
-[sub_resource type="Resource" id="Part_Lower"]
+[sub_resource type="Resource" id="Part_LeftLeg"]
 script = ExtResource("2_part")
-part_id = &"rat_legs"
-name_key = "Hind Legs"
-slot = 3
-max_hp = 16
+part_id = &"rat_left_leg"
+name_key = "Left Hind Leg"
+slot = 4
+max_hp = 12
 armor = 0
+evasion_penalty = -0.05
 is_brain_housing = false
 weak_resonance_tag = 0
-available_intents = Array[StringName]([&"GRAB", &"SLASH"])
+available_intents = Array[StringName]([&"DEFEND"])
+is_destroyed = false
+
+[sub_resource type="Resource" id="Part_RightLeg"]
+script = ExtResource("2_part")
+part_id = &"rat_right_leg"
+name_key = "Right Hind Leg"
+slot = 5
+max_hp = 12
+armor = 0
+evasion_penalty = -0.05
+is_brain_housing = false
+weak_resonance_tag = 0
+available_intents = Array[StringName]([&"DEFEND"])
 is_destroyed = false
 
 [resource]
@@ -56,7 +86,7 @@ script = ExtResource("1_enemy")
 enemy_id = &"test_rat_mutant"
 name_key = "Sewer Rat-Mutant"
 biology_state = 3
-parts = Array[ExtResource("2_part")]([SubResource("Part_Head"), SubResource("Part_Upper"), SubResource("Part_Torso"), SubResource("Part_Lower")])
+parts = Array[ExtResource("2_part")]([SubResource("Part_Head"), SubResource("Part_LeftArm"), SubResource("Part_RightArm"), SubResource("Part_Torso"), SubResource("Part_LeftLeg"), SubResource("Part_RightLeg")])
 base_distance = 1
 obol_reward = 15
 exo_memory_tag = 2

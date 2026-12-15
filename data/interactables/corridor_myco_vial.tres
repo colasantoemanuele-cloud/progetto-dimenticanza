@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"corridor_myco_vial"
+title_key = "INT_MYCO_VIAL_TITLE"
+inspect_text_key = "INT_MYCO_VIAL_TEXT"
+locked_text_key = ""
+consumed_text_key = "INT_MYCO_VIAL_EMPTY"
+outcome_type = 3
+required_flag = &""
+sets_flag = &"ruptured_myco_vial"
+grants_obols = 0
+grants_item_id = &""
+grants_memory_tag = -1
+grants_experience_amount = 0
+damage_hp = 12
+corruption_delta = 10.0
+status_effect = &"bleed"
+delayed_npc_hostility_flag = &""
+one_shot = true

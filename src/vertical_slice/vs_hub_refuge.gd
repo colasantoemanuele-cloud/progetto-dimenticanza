@@ -1,8 +1,10 @@
 class_name VsHubRefuge
 extends Node2D
 
-## Week 08-B Playable Vertical Slice — The Refuge (640x360, Readable 2D Normal-Map Lighting + Zero-HUD + StatusMenu).
-## ADR-001, ADR-009, ADR-016, ADR-030 (zero free Lucidity recovery from Elena).
+## Week 08-C Playable Vertical Slice — The Refuge (640x360).
+## Non-repeating gothic floor & wall tileset, recessed steel-and-stone arch portal,
+## bio-punk horror props with collisions & LightOccluder2D, 3-tier WorldInteractables,
+## Readable 2D Normal-Map Lighting + Zero-HUD + StatusMenu + Elena trust/erasure payoff.
 
 const BELOVED_DIALOGUE_PATH: String = "res://dialogue/vs_beloved_test.dialogue"
 const CORRIDOR_SCENE_PATH: String = "res://scenes/vertical_slice/vs_sector1_corridor.tscn"
@@ -10,6 +12,7 @@ const BALLOON_SCENE: PackedScene = preload("res://scenes/ui/dialogue_balloon.tsc
 
 @onready var player: PlayerController = $Player
 @onready var player_sprite: Sprite2D = $Player/Sprite2D
+@onready var tile_grid_root: Node2D = $TileGridRoot
 @onready var beloved_area: Area2D = $BelovedNpc
 @onready var beloved_sprite: Sprite2D = $BelovedNpc/Sprite2D
 @onready var door_area: Area2D = $DoorToCorridor
@@ -17,12 +20,16 @@ const BALLOON_SCENE: PackedScene = preload("res://scenes/ui/dialogue_balloon.tsc
 @onready var glitch_rect: ColorRect = $GlitchLayer/GlitchRect
 @onready var fade_rect: ColorRect = $FadeLayer/FadeRect
 @onready var prompt_label: Label = $HudLayer/PromptLabel
+@onready var inspect_panel: PanelContainer = $HudLayer/InspectPanel
+@onready var inspect_title_label: Label = $HudLayer/InspectPanel/InspectVBox/InspectTitleLabel
+@onready var inspect_body_label: Label = $HudLayer/InspectPanel/InspectVBox/InspectBodyLabel
 @onready var status_menu: StatusMenu = $StatusMenuLayer/StatusMenu
 
 var _active_balloon: DimenticanzaDialogueBalloon = null
 var _last_portrait_material: ShaderMaterial = null
 var _lamp_time: float = 0.0
 var _transitioning: bool = false
+var _inspect_open: bool = false
 
 
 func _ready() -> void:
@@ -61,12 +68,22 @@ func _setup_visual_textures() -> void:
 		"res://assets/art/tiles/sector1_tileset.png",
 		"res://assets/art/tiles/sector1_tileset_n.png"
 	)
-	var floor_sprite: Sprite2D = get_node_or_null("FloorTiles") as Sprite2D
-	if floor_sprite != null:
-		floor_sprite.texture = tiles_ct
-	var wall_sprite: Sprite2D = get_node_or_null("TopWallTiles") as Sprite2D
-	if wall_sprite != null:
-		wall_sprite.texture = tiles_ct
+	VsRoomBuilder.build_tile_grid(tile_grid_root, tiles_ct, VsRoomBuilder.get_refuge_tile_grid())
+
+	var props_ct: CanvasTexture = VerticalSliceBootstrap.make_canvas_texture(
+		"res://assets/art/props/sector1_props.png",
+		"res://assets/art/props/sector1_props_n.png"
+	)
+	_apply_props_normal_map(self, props_ct)
+
+
+func _apply_props_normal_map(node: Node, props_ct: CanvasTexture) -> void:
+	if node is Sprite2D:
+		var sp: Sprite2D = node as Sprite2D
+		if sp.texture != null and sp.texture.resource_path.ends_with("sector1_props.png"):
+			sp.texture = props_ct
+	for child: Node in node.get_children():
+		_apply_props_normal_map(child, props_ct)
 
 
 func _process(delta: float) -> void:
@@ -77,6 +94,11 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _inspect_open:
+		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("cancel") or event.is_action_pressed("ui_cancel"):
+			close_inspect_panel()
+			get_viewport().set_input_as_handled()
+		return
 	if _transitioning or _active_balloon != null:
 		return
 	if event.is_action_pressed("toggle_status_menu") and status_menu != null:
@@ -89,14 +111,14 @@ func _on_status_menu_opened() -> void:
 
 
 func _on_status_menu_closed() -> void:
-	if _active_balloon == null and not _transitioning:
+	if _active_balloon == null and not _transitioning and not _inspect_open:
 		player.set_movement_enabled(true)
 
 
 func _update_context_prompt() -> void:
 	if prompt_label == null:
 		return
-	if _active_balloon != null or _transitioning or (status_menu != null and status_menu.is_menu_open()):
+	if _active_balloon != null or _transitioning or _inspect_open or (status_menu != null and status_menu.is_menu_open()):
 		prompt_label.visible = false
 		return
 	var target: Node = player.get_nearest_interactable()
@@ -108,6 +130,9 @@ func _update_context_prompt() -> void:
 	elif target == door_area:
 		prompt_label.text = LocalizationManager.translate_key("UI_DOOR_TO_CORRIDOR")
 		prompt_label.visible = true
+	elif target is WorldInteractable:
+		prompt_label.text = (target as WorldInteractable).get_prompt_text()
+		prompt_label.visible = true
 	else:
 		prompt_label.visible = false
 
@@ -117,12 +142,45 @@ func _on_player_step() -> void:
 
 
 func _on_player_interacted(target: Node) -> void:
-	if _transitioning or _active_balloon != null or (status_menu != null and status_menu.is_menu_open()):
+	if _transitioning or _active_balloon != null or _inspect_open or (status_menu != null and status_menu.is_menu_open()):
 		return
 	if target == beloved_area:
 		await interact_with_beloved()
 	elif target == door_area:
 		_enter_sector1_corridor()
+	elif target is WorldInteractable:
+		interact_with_world_interactable(target as WorldInteractable)
+
+
+func interact_with_world_interactable(target: WorldInteractable) -> Dictionary:
+	if target == null:
+		return {}
+	var res: Dictionary = target.interact()
+	if inspect_panel != null and not String(res.get("text", "")).is_empty():
+		inspect_title_label.text = String(res.get("title", ""))
+		inspect_body_label.text = String(res.get("text", ""))
+		inspect_panel.visible = true
+		if DisplayServer.get_name() != "headless":
+			_inspect_open = true
+			player.set_movement_enabled(false)
+	_refresh_atmosphere()
+	return res
+
+
+func close_inspect_panel() -> void:
+	_inspect_open = false
+	if inspect_panel != null:
+		inspect_panel.visible = false
+	if _active_balloon == null and not _transitioning and (status_menu == null or not status_menu.is_menu_open()):
+		player.set_movement_enabled(true)
+
+
+func get_world_interactables() -> Array[WorldInteractable]:
+	var out: Array[WorldInteractable] = []
+	for child: Node in get_children():
+		if child is WorldInteractable:
+			out.append(child as WorldInteractable)
+	return out
 
 
 func interact_with_beloved() -> DimenticanzaDialogueBalloon:

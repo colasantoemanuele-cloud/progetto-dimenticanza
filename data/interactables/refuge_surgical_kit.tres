@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"refuge_surgical_kit"
+title_key = "INT_SURGICAL_KIT_TITLE"
+inspect_text_key = "INT_SURGICAL_KIT_TEXT"
+locked_text_key = ""
+consumed_text_key = "INT_SURGICAL_KIT_EMPTY"
+outcome_type = 0
+required_flag = &""
+sets_flag = &"looted_refuge_kit"
+grants_obols = 6
+grants_item_id = &"bandage"
+grants_memory_tag = -1
+grants_experience_amount = 0
+damage_hp = 0
+corruption_delta = 0.0
+status_effect = &""
+delayed_npc_hostility_flag = &""
+one_shot = true

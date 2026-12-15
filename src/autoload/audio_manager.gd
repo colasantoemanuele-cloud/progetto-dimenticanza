@@ -17,6 +17,7 @@ const SFX_PATHS: Dictionary = {
 	&"overcast_burn": "res://assets/audio/sfx/sfx_overcast_burn.wav",
 	&"dialogue_blip": "res://assets/audio/sfx/sfx_dialogue_blip.wav",
 	&"heartbeat": "res://assets/audio/sfx/sfx_heartbeat.wav",
+	&"miss": "res://assets/audio/sfx/sfx_miss.wav",
 }
 
 signal music_state_changed(new_state: StringName)

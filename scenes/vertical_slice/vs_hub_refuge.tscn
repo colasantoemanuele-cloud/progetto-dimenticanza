@@ -1,13 +1,18 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://src/vertical_slice/vs_hub_refuge.gd" id="1_refuge"]
 [ext_resource type="Script" path="res://src/exploration/player_controller.gd" id="2_player"]
-[ext_resource type="Texture2D" path="res://assets/art/tiles/sector1_tileset.png" id="3_tiles"]
-[ext_resource type="Texture2D" path="res://assets/art/sprites/player_sheet.png" id="4_player"]
-[ext_resource type="Texture2D" path="res://assets/art/sprites/beloved_npc.png" id="5_beloved"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/light_radial.png" id="6_light"]
-[ext_resource type="PackedScene" path="res://scenes/ui/status_menu.tscn" id="7_status"]
-[ext_resource type="Shader" path="res://assets/shaders/mind_vice_glitch.gdshader" id="8_glitch"]
+[ext_resource type="Script" path="res://src/exploration/world_interactable.gd" id="3_interact"]
+[ext_resource type="Texture2D" path="res://assets/art/props/sector1_props.png" id="4_props"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/player_sheet.png" id="5_player"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/beloved_npc.png" id="6_beloved"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/light_radial.png" id="7_light"]
+[ext_resource type="PackedScene" path="res://scenes/ui/status_menu.tscn" id="8_status"]
+[ext_resource type="Shader" path="res://assets/shaders/mind_vice_glitch.gdshader" id="9_glitch"]
+[ext_resource type="Resource" path="res://data/interactables/refuge_surgical_kit.tres" id="10_kit"]
+[ext_resource type="Resource" path="res://data/interactables/refuge_sealed_reliquary.tres" id="11_reliq"]
+[ext_resource type="Resource" path="res://data/interactables/refuge_condenser.tres" id="12_cond"]
+[ext_resource type="Resource" path="res://data/interactables/refuge_elena_locket.tres" id="13_locket"]
 
 [sub_resource type="Environment" id="Env_Refuge"]
 background_mode = 3
@@ -17,33 +22,54 @@ glow_strength = 0.65
 glow_bloom = 0.1
 
 [sub_resource type="RectangleShape2D" id="Rect_WallH"]
-size = Vector2(640, 56)
+size = Vector2(640, 62)
 
 [sub_resource type="RectangleShape2D" id="Rect_WallV"]
 size = Vector2(36, 360)
 
 [sub_resource type="RectangleShape2D" id="Rect_Pillar"]
-size = Vector2(26, 26)
+size = Vector2(24, 34)
 
 [sub_resource type="OccluderPolygon2D" id="Occ_Pillar"]
-polygon = PackedVector2Array(-13, -13, 13, -13, 13, 13, -13, 13)
+polygon = PackedVector2Array(-11, -16, 11, -16, 11, 16, -11, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_Table"]
+size = Vector2(40, 20)
+
+[sub_resource type="OccluderPolygon2D" id="Occ_Table"]
+polygon = PackedVector2Array(-19, -9, 19, -9, 19, 9, -19, 9)
+
+[sub_resource type="RectangleShape2D" id="Rect_Vat"]
+size = Vector2(22, 32)
+
+[sub_resource type="OccluderPolygon2D" id="Occ_Vat"]
+polygon = PackedVector2Array(-10, -14, 10, -14, 10, 14, -10, 14)
+
+[sub_resource type="RectangleShape2D" id="Rect_SmallProp"]
+size = Vector2(24, 20)
+
+[sub_resource type="OccluderPolygon2D" id="Occ_SmallProp"]
+polygon = PackedVector2Array(-11, -9, 11, -9, 11, 9, -11, 9)
 
 [sub_resource type="RectangleShape2D" id="Rect_Player"]
 size = Vector2(14, 14)
 
 [sub_resource type="CircleShape2D" id="Circle_Interact"]
-radius = 28.0
+radius = 30.0
 
 [sub_resource type="RectangleShape2D" id="Rect_Npc"]
 size = Vector2(26, 26)
 
 [sub_resource type="RectangleShape2D" id="Rect_Door"]
-size = Vector2(44, 34)
+size = Vector2(44, 42)
+
+[sub_resource type="RectangleShape2D" id="Rect_IntArea"]
+size = Vector2(36, 34)
 
 [sub_resource type="ParticleProcessMaterial" id="Dust_Mat"]
 particle_flag_disable_z = true
 emission_shape = 3
-emission_box_extents = Vector3(110, 80, 1)
+emission_box_extents = Vector3(130, 90, 1)
 direction = Vector3(0.3, -1, 0)
 spread = 40.0
 initial_velocity_min = 3.0
@@ -51,8 +77,20 @@ initial_velocity_max = 9.0
 gravity = Vector3(0, -1, 0)
 color = Color(0.94, 0.84, 0.56, 0.35)
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_Inspect"]
+bg_color = Color(0.063, 0.059, 0.094, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.612, 0.494, 0.267, 1)
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_glitch"]
-shader = ExtResource("8_glitch")
+shader = ExtResource("9_glitch")
 shader_parameter/intensity = 0.0
 shader_parameter/vignette_strength = 0.24
 
@@ -65,30 +103,16 @@ environment = SubResource("Env_Refuge")
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(0.298, 0.282, 0.384, 1)
 
-[node name="FloorTiles" type="Sprite2D" parent="."]
-texture_filter = 1
-texture_repeat = 2
-position = Vector2(320, 200)
-texture = ExtResource("3_tiles")
-region_enabled = true
-region_rect = Rect2(0, 0, 640, 320)
-
-[node name="TopWallTiles" type="Sprite2D" parent="."]
-texture_filter = 1
-texture_repeat = 2
-position = Vector2(320, 32)
-texture = ExtResource("3_tiles")
-region_enabled = true
-region_rect = Rect2(64, 0, 640, 64)
+[node name="TileGridRoot" type="Node2D" parent="."]
 
 [node name="Walls" type="StaticBody2D" parent="."]
 
 [node name="TopWall" type="CollisionShape2D" parent="Walls"]
-position = Vector2(320, 36)
+position = Vector2(320, 32)
 shape = SubResource("Rect_WallH")
 
 [node name="BottomWall" type="CollisionShape2D" parent="Walls"]
-position = Vector2(320, 352)
+position = Vector2(320, 350)
 shape = SubResource("Rect_WallH")
 
 [node name="LeftWall" type="CollisionShape2D" parent="Walls"]
@@ -99,15 +123,28 @@ shape = SubResource("Rect_WallV")
 position = Vector2(622, 180)
 shape = SubResource("Rect_WallV")
 
-[node name="PillarLeft" type="StaticBody2D" parent="."]
-position = Vector2(165, 130)
+[node name="WallChainsLeft" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(215, 58)
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(112, 64, 32, 48)
 
-[node name="PillarVisual" type="ColorRect" parent="PillarLeft"]
-offset_left = -13.0
-offset_top = -13.0
-offset_right = 13.0
-offset_bottom = 13.0
-color = Color(0.24, 0.22, 0.30, 1)
+[node name="WallChainsRight" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(408, 58)
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(112, 64, 32, 48)
+
+[node name="PillarLeft" type="StaticBody2D" parent="."]
+position = Vector2(166, 128)
+
+[node name="Sprite2D" type="Sprite2D" parent="PillarLeft"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(144, 64, 32, 48)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PillarLeft"]
 shape = SubResource("Rect_Pillar")
@@ -116,14 +153,13 @@ shape = SubResource("Rect_Pillar")
 occluder = SubResource("Occ_Pillar")
 
 [node name="PillarRight" type="StaticBody2D" parent="."]
-position = Vector2(460, 130)
+position = Vector2(462, 178)
 
-[node name="PillarVisual" type="ColorRect" parent="PillarRight"]
-offset_left = -13.0
-offset_top = -13.0
-offset_right = 13.0
-offset_bottom = 13.0
-color = Color(0.24, 0.22, 0.30, 1)
+[node name="Sprite2D" type="Sprite2D" parent="PillarRight"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(144, 64, 32, 48)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PillarRight"]
 shape = SubResource("Rect_Pillar")
@@ -131,31 +167,178 @@ shape = SubResource("Rect_Pillar")
 [node name="LightOccluder2D" type="LightOccluder2D" parent="PillarRight"]
 occluder = SubResource("Occ_Pillar")
 
+[node name="SurgicalTableProp" type="StaticBody2D" parent="."]
+position = Vector2(246, 286)
+
+[node name="Sprite2D" type="Sprite2D" parent="SurgicalTableProp"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(48, 0, 48, 32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SurgicalTableProp"]
+shape = SubResource("Rect_Table")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="SurgicalTableProp"]
+occluder = SubResource("Occ_Table")
+
+[node name="SpecimenVatProp" type="StaticBody2D" parent="."]
+position = Vector2(526, 276)
+
+[node name="Sprite2D" type="Sprite2D" parent="SpecimenVatProp"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(96, 0, 32, 48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SpecimenVatProp"]
+shape = SubResource("Rect_Vat")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="SpecimenVatProp"]
+occluder = SubResource("Occ_Vat")
+
+[node name="GaslampStandProp" type="StaticBody2D" parent="."]
+position = Vector2(288, 136)
+
+[node name="Sprite2D" type="Sprite2D" parent="GaslampStandProp"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(176, 64, 32, 48)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GaslampStandProp"]
+position = Vector2(0, 12)
+shape = SubResource("Rect_Player")
+
+[node name="InteractableSurgicalKit" type="Area2D" parent="."]
+position = Vector2(88, 124)
+script = ExtResource("3_interact")
+data = ExtResource("10_kit")
+
+[node name="Sprite2D" type="Sprite2D" parent="InteractableSurgicalKit"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(128, 0, 32, 32)
+
+[node name="SolidBody" type="StaticBody2D" parent="InteractableSurgicalKit"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableSurgicalKit/SolidBody"]
+shape = SubResource("Rect_SmallProp")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="InteractableSurgicalKit"]
+occluder = SubResource("Occ_SmallProp")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableSurgicalKit"]
+shape = SubResource("Rect_IntArea")
+
+[node name="InteractableReliquary" type="Area2D" parent="."]
+position = Vector2(468, 96)
+script = ExtResource("3_interact")
+data = ExtResource("11_reliq")
+
+[node name="Sprite2D" type="Sprite2D" parent="InteractableReliquary"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(160, 0, 32, 48)
+
+[node name="SolidBody" type="StaticBody2D" parent="InteractableReliquary"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableReliquary/SolidBody"]
+shape = SubResource("Rect_Vat")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="InteractableReliquary"]
+occluder = SubResource("Occ_Vat")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableReliquary"]
+shape = SubResource("Rect_IntArea")
+
+[node name="InteractableCondenser" type="Area2D" parent="."]
+position = Vector2(92, 266)
+script = ExtResource("3_interact")
+data = ExtResource("12_cond")
+
+[node name="Sprite2D" type="Sprite2D" parent="InteractableCondenser"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(192, 0, 32, 48)
+
+[node name="SolidBody" type="StaticBody2D" parent="InteractableCondenser"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableCondenser/SolidBody"]
+shape = SubResource("Rect_Vat")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="InteractableCondenser"]
+occluder = SubResource("Occ_Vat")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableCondenser"]
+shape = SubResource("Rect_IntArea")
+
+[node name="InteractableElenaLocket" type="Area2D" parent="."]
+position = Vector2(376, 154)
+script = ExtResource("3_interact")
+data = ExtResource("13_locket")
+
+[node name="Sprite2D" type="Sprite2D" parent="InteractableElenaLocket"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(224, 0, 32, 32)
+
+[node name="SolidBody" type="StaticBody2D" parent="InteractableElenaLocket"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableElenaLocket/SolidBody"]
+shape = SubResource("Rect_SmallProp")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="InteractableElenaLocket"]
+occluder = SubResource("Occ_SmallProp")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractableElenaLocket"]
+shape = SubResource("Rect_IntArea")
+
 [node name="GaslampLight" type="PointLight2D" parent="."]
-position = Vector2(305, 150)
+position = Vector2(288, 128)
 color = Color(0.98, 0.78, 0.46, 1)
 energy = 1.35
 shadow_enabled = true
 shadow_color = Color(0.04, 0.035, 0.06, 0.72)
 shadow_filter = 0
-texture = ExtResource("6_light")
-texture_scale = 1.6
+texture = ExtResource("7_light")
+texture_scale = 1.65
 height = 42.0
 
 [node name="ElenaGuideLight" type="PointLight2D" parent="."]
-position = Vector2(325, 162)
+position = Vector2(332, 158)
 color = Color(1.0, 0.86, 0.64, 1)
-energy = 0.75
-texture = ExtResource("6_light")
-texture_scale = 0.95
+energy = 0.78
+texture = ExtResource("7_light")
+texture_scale = 1.0
+height = 42.0
+
+[node name="ReliquaryLight" type="PointLight2D" parent="."]
+position = Vector2(468, 102)
+color = Color(0.94, 0.76, 0.40, 1)
+energy = 0.72
+texture = ExtResource("7_light")
+texture_scale = 0.85
+height = 42.0
+
+[node name="SpecimenVatLight" type="PointLight2D" parent="."]
+position = Vector2(526, 272)
+color = Color(0.42, 0.84, 0.62, 1)
+energy = 0.68
+texture = ExtResource("7_light")
+texture_scale = 0.75
 height = 42.0
 
 [node name="DoorGlowLight" type="PointLight2D" parent="."]
-position = Vector2(582, 200)
+position = Vector2(584, 200)
 color = Color(0.52, 0.84, 0.68, 1)
-energy = 1.1
-texture = ExtResource("6_light")
-texture_scale = 1.05
+energy = 1.15
+texture = ExtResource("7_light")
+texture_scale = 1.1
 height = 42.0
 
 [node name="DustParticles" type="GPUParticles2D" parent="."]
@@ -169,27 +352,19 @@ position = Vector2(325, 162)
 
 [node name="Sprite2D" type="Sprite2D" parent="BelovedNpc"]
 texture_filter = 1
-texture = ExtResource("5_beloved")
+texture = ExtResource("6_beloved")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BelovedNpc"]
 shape = SubResource("Rect_Npc")
 
 [node name="DoorToCorridor" type="Area2D" parent="."]
-position = Vector2(588, 200)
+position = Vector2(592, 200)
 
-[node name="DoorFrame" type="ColorRect" parent="DoorToCorridor"]
-offset_left = -14.0
-offset_top = -22.0
-offset_right = 14.0
-offset_bottom = 22.0
-color = Color(0.36, 0.28, 0.18, 1)
-
-[node name="DoorArch" type="ColorRect" parent="DoorToCorridor"]
-offset_left = -10.0
-offset_top = -18.0
-offset_right = 10.0
-offset_bottom = 20.0
-color = Color(0.08, 0.13, 0.11, 1)
+[node name="PortalSprite" type="Sprite2D" parent="DoorToCorridor"]
+texture_filter = 1
+texture = ExtResource("4_props")
+region_enabled = true
+region_rect = Rect2(208, 64, 48, 48)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DoorToCorridor"]
 shape = SubResource("Rect_Door")
@@ -200,7 +375,7 @@ script = ExtResource("2_player")
 
 [node name="Sprite2D" type="Sprite2D" parent="Player"]
 texture_filter = 1
-texture = ExtResource("4_player")
+texture = ExtResource("5_player")
 hframes = 3
 vframes = 4
 
@@ -219,7 +394,7 @@ energy = 1.25
 shadow_enabled = true
 shadow_color = Color(0.04, 0.035, 0.06, 0.7)
 shadow_filter = 0
-texture = ExtResource("6_light")
+texture = ExtResource("7_light")
 texture_scale = 1.65
 height = 44.0
 
@@ -234,9 +409,9 @@ layer = 5
 
 [node name="PromptLabel" type="Label" parent="HudLayer"]
 visible = false
-offset_left = 180.0
+offset_left = 140.0
 offset_top = 326.0
-offset_right = 460.0
+offset_right = 500.0
 offset_bottom = 346.0
 theme_override_colors/font_color = Color(0.95, 0.86, 0.62, 1)
 theme_override_colors/font_shadow_color = Color(0.04, 0.03, 0.06, 0.9)
@@ -245,6 +420,39 @@ theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 9
 text = "[E] Interact"
 horizontal_alignment = 1
+
+[node name="InspectPanel" type="PanelContainer" parent="HudLayer"]
+visible = false
+offset_left = 44.0
+offset_top = 256.0
+offset_right = 596.0
+offset_bottom = 342.0
+theme_override_styles/panel = SubResource("StyleBox_Inspect")
+
+[node name="InspectVBox" type="VBoxContainer" parent="HudLayer/InspectPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="InspectTitleLabel" type="Label" parent="HudLayer/InspectPanel/InspectVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.78, 0.40, 1)
+theme_override_font_sizes/font_size = 9
+text = "Object"
+
+[node name="InspectBodyLabel" type="Label" parent="HudLayer/InspectPanel/InspectVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
+theme_override_font_sizes/font_size = 8
+text = ""
+autowrap_mode = 3
+
+[node name="InspectHintLabel" type="Label" parent="HudLayer/InspectPanel/InspectVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.64, 0.56, 1)
+theme_override_font_sizes/font_size = 7
+text = "[E / Esc] Close"
+horizontal_alignment = 2
 
 [node name="GlitchLayer" type="CanvasLayer" parent="."]
 layer = 12
@@ -261,7 +469,7 @@ mouse_filter = 2
 [node name="StatusMenuLayer" type="CanvasLayer" parent="."]
 layer = 20
 
-[node name="StatusMenu" parent="StatusMenuLayer" instance=ExtResource("7_status")]
+[node name="StatusMenu" parent="StatusMenuLayer" instance=ExtResource("8_status")]
 
 [node name="FadeLayer" type="CanvasLayer" parent="."]
 layer = 30

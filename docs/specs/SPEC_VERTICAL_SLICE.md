@@ -1,7 +1,7 @@
-# SPEC_VERTICAL_SLICE.md — Week 08 / W08-B: Playable 10-Minute Vertical Slice
+# SPEC_VERTICAL_SLICE.md — Week 08 / W08-C: Environmental Horror, 3-Tier Interactables & Combat Polish
 
-> **Spec ID:** `SPEC-W08B-VERTICAL-SLICE`  
-> **Phase:** Phase 2 — Week 08-B (Lighting, Zero-HUD, Dismemberment, Grimoire & Audio Overhaul)  
+> **Spec ID:** `SPEC-W08C-VERTICAL-SLICE`  
+> **Phase:** Phase 2 — Week 08-C (Rich Bio-Punk Gothic Rooms, 3-Tier WorldInteractable Engine, 6-Limb Combat & VFX)  
 > **Branch:** `feat/week-08`  
 > **ADRs Enforced:** `ADR-001`, `ADR-009`, `ADR-010`, `ADR-011`, `ADR-013`, `ADR-015`, `ADR-016`, `ADR-017`, `ADR-022`, `ADR-023`, `ADR-027 (v2)`, `ADR-028`, `ADR-029`, `ADR-030`
 
@@ -9,41 +9,43 @@
 
 ## 1. Objective
 
-Deliver an atmospheric, readable, cohesive playable Vertical Slice (`application/run/main_scene = "res://scenes/vertical_slice/vs_hub_refuge.tscn"`) at `640x360` native crisp pixel art (`2x` `1280x720` playtest window):
+Elevate the playable Vertical Slice (`res://scenes/vertical_slice/vs_hub_refuge.tscn` -> `res://scenes/vertical_slice/vs_sector1_corridor.tscn` -> `res://scenes/combat/combat_scene.tscn`) with rich bio-punk gothic room architecture, a data-driven 3-tier exploration interaction engine (`GOOD`, `NEUTRAL`, `BAD`), and complete W08-C combat depth:
 
-1. **Readable Gothic Lighting (Zero Pitch-Black):**
-   - `CanvasModulate` lifted to legible dark indigo/slate: `#4c4862` in `vs_hub_refuge.tscn` and `#3d4254` in `vs_sector1_corridor.tscn` (`HSV value >= 0.25`, never pitch-black).
-   - **Godot 4 Normal Map Fix:** Every `PointLight2D` sets `height >= 42.0` (never `0`) so `CanvasTexture` normal maps illuminate cleanly.
-   - **Personal Player Lantern:** Warm `PointLight2D` attached directly to `PlayerController` (`height = 44.0`, energy `~1.25`, wide ~180–220px radius, `shadow_enabled = true`, `shadow_filter = NONE` for crisp pixel shadows).
-   - Soft guiding ambient lights placed near Elena, transition doors, and the Mnemonic Etcher.
-2. **Zero-HUD Exploration & On-Demand Status Menu (*Fear & Hunger* style):**
-   - `vs_hub_refuge.tscn` and `vs_sector1_corridor.tscn` hide all permanent HUD chrome during exploration (no persistent `MindViceBar`, no Obol counter, no `[L] IT` hint, no permanent objective bar).
-   - Only minimal contextual `[E]` prompts appear near interactables, plus subtle vignette/heartbeat feedback when Lucidity drops.
-   - Input Map action `toggle_status_menu` (`Tab`, `Esc` when not in dialogue/combat, Gamepad `Start`) toggles `scenes/ui/status_menu.tscn` (`src/ui/status_menu.gd`) with 4 tabs:
-     - **STATUS:** Protagonist `48x48` portrait, full `MindViceBar`, HP, Obols, tuned Extraction Band.
-     - **MEMORIES:** All 6 Core Memories (intact vs. crimson `???` burned) and Experience Buffers per Resonance Tag.
-     - **KINESIS & IMPLANTS:** Unlocked Kinesis multi-spell Grimoire + equipped SNP implants.
-     - **SYSTEM:** Live `EN / IT` language toggle, audio volume control, and controls reference.
-3. **Frontal Anatomical Combat (`scenes/combat/combat_scene.tscn`):**
-   - Implements `ADR-027 v2` (see `docs/specs/SPEC_COMBAT.md`): modular `EnemyAnatomicalRig` with live visual dismemberment, direct sprite aiming, descriptive limb states only (zero numeric enemy HP, zero explicit enemy intents), 4-spell Hematokinesis grimoire, 3 consumables, 2-tier categorized Command Dock, and 0 AP Resonant Overcast sacrificing `data/memories/vs_beloved_memory.tres`.
-4. **Visceral Dark Ambient & Horror Audio (`AudioManager`):**
-   - `bgm_exploration.ogg`: Pure oppressive dark ambient soundscape (45–58 Hz breathing sub-bass, low-pass distant duct noise, sparse metallic spectral resonances, tense near-silent gaps — zero MIDI music-box/organ melodies).
-   - `bgm_combat.ogg`: Minimalist dark industrial tension bed (heavy low percussion, dissonant droning strings, zero cheerful/repetitive melodies), drop-in replaceable with future external OST `.ogg`.
-   - Dynamic `sfx_heartbeat.wav` looping layer in `AudioManager` that fades in progressively during `CRACKED` / `FRACTURED` / `COLLAPSE` Mind Vice thresholds.
-   - Enhanced visceral combat foley: `sfx_hit_flesh.wav`, `sfx_part_break.wav`, `sfx_overcast_burn.wav`.
-5. **Emotional Payoff on Return to Refuge:**
-   - Returning to `vs_hub_refuge.tscn` after burning `vs_beloved_memory.tres` renders Elena's speaker name as `[color=#a63232]???[/color]`, erodes her `48x48` portrait via `face_erasure.gdshader` (`erasure_amount = 1.0`), and keeps `cap_dimenticanza` permanently elevated.
+1. **Rich Gothic Bio-Punk Architecture (End of Empty Rooms & Repeated Floor):**
+   - Upgraded `assets/art/tiles/sector1_tileset.png` (+ `_n.png`, `256x128`, 40-color Master Palette) cleanly separating:
+     - **Perimeter gothic walls** (stone arches, oxidized brass pipes, organic cables, cracks, alcoves)
+     - **8 distinct non-repeating floor variants** (cracked flagstones, iron grates, dark ichor puddles, dried blood, floor cables, stone rubble, brass trim, damp moss/spores) composed tile-by-tile rather than stretching a single repeated sheet.
+   - Recessed **steel-and-stone gothic arched portals** with filtering doorway light replacing flat colored rectangles.
+   - Dedicated bio-punk horror prop sprites (`assets/art/props/sector1_props.png` + `_n.png`) with `StaticBody2D` collision shapes and `LightOccluder2D` shadow casters: rusted operating table, cracked glass specimen vat, hanging chains, medical supply crate, flickering gaslamp stands, slumped corpse against the wall, fingernail stone graffiti, sealed clinical reliquary, pulsing mycopathy serum growth, and Elena's side table with personal locket.
+   - Preserves W08-B readable lighting invariants (`CanvasModulate.color.v >= 0.25`, every `PointLight2D.height > 0.0`, personal Player lantern, Zero-HUD default exploration with `StatusMenu` on `Tab`/`Esc`).
+
+2. **Data-Driven 3-Tier `WorldInteractable` Engine:**
+   - Resource schema: `src/data/interactable_data.gd` (`class_name InteractableData extends Resource`)
+   - World node: `src/exploration/world_interactable.gd` (`class_name WorldInteractable extends Area2D`)
+   - Enum `InteractionOutcomeType`: `GOOD_MINOR`, `GOOD_MAJOR`, `NEUTRAL`, `BAD_IMMEDIATE`, `BAD_DELAYED`.
+   - Supported fields: `interactable_id`, `title_key`, `inspect_text_key`, `locked_text_key`, `consumed_text_key`, `outcome_type`, `required_flag: StringName`, `sets_flag: StringName`, `grants_obols: int`, `grants_item_id: StringName`, `grants_memory_tag: int`, `grants_experience_amount: int`, `damage_hp: int`, `corruption_delta: float`, `status_effect: StringName`, `delayed_npc_hostility_flag: StringName`, `one_shot: bool`.
+   - **6 Distinct Vertical Slice Interactables (Refuge & Sector 1 Corridor):**
+     1. **Good Minor (Refuge):** *Pried Surgical Kit* (`refuge_surgical_kit`) -> lore text + `1x Field Bandage` & `+6 Obols`.
+     2. **Good Major — 2-Step Chain (Corridor -> Refuge):**
+        - Step 1 (Corridor): *Slumped Corpse — Jammed Brass Valve Key* (`corridor_corpse_key`) -> extracts brass key and sets `has_brass_reliquary_key = true`.
+        - Step 2 (Refuge): *Sealed Clinical Reliquary* (`refuge_sealed_reliquary`, `required_flag = &"has_brass_reliquary_key"`) -> unlocks deep lore secret + `+25 Obols` + permanent `[KNOWLEDGE]` resonance bonus (`+18` buffer) + sets `reliquary_unlocked = true`.
+     3. **Neutral (Refuge):** *Clouded Glass Condenser* (`refuge_condenser`) -> visceral atmospheric description, zero gain or harm.
+     4. **Neutral (Corridor):** *Fingernail-Scratched Stone* (`corridor_graffiti`) -> unsettling lore detail etched into masonry.
+     5. **Bad Immediate (Corridor):** *Pulsing Mycopathy Vial* (`corridor_myco_vial`) -> touching/opening deals `12 HP` trauma + `+10.0` Corruption + `bleed` status flag.
+     6. **Bad Delayed (Refuge):** *Elena's Personal Locket* (`refuge_elena_locket`) -> prying into it despite warning silently sets `elena_trust_broken = true`, shifting Elena's future dialogue in `dialogue/vs_beloved_test.dialogue` to a cold, suspicious, hostile reaction.
+
+3. **W08-C Combat Arena & Audio Additions:**
+   - Full `SPEC_COMBAT.md` W08-C implementation (6-limb rig with protected tail & realistic dark-crimson gore stumps, Hit/Miss accuracy + lethal decapitation + `ENEMY_INCAPACITATED` final choice, Extractor requirements banner, separated `DIST: | MIND:` top bar, `CombatVFXController`).
+   - New foley SFX: `assets/audio/sfx/sfx_miss.wav` registered in `AudioManager` and logged in `LEGAL_AI_ASSET_LOG.csv`.
 
 ---
 
 ## 2. Automated Acceptance Criteria (`tests/`)
 
-- `test_combat_ap.gd`, `test_combat_loop.gd`, `test_vertical_slice.gd` verify:
-  1. Zero explicit intents and zero numeric enemy limb HP exposed in combat UI (descriptive states only; Fractured distortion below 30% Lucidity).
-  2. Break Refund (`+1 AP`, max 1/turn) on limb mutilation OR Resonance weakness.
-  3. All 4 Hematokinesis spells (*Blood Lance*, *Coagulate* self-target, *Arterial Rupture*, *Crimson Siphon*).
-  4. `EnemyAnatomicalRig`: severing `UPPER_LIMBS` hides the upper-limbs sprite layer and reveals the stump overlay.
-  5. `status_menu.tscn` open/close toggle + absence of default visible `MindViceBar` in exploration scenes.
-  6. Lighting invariants: `CanvasModulate.color.v >= 0.25` and Player `PointLight2D.height > 0.0`.
-  7. End-to-end Refuge → Corridor → Etcher → Combat → Overcast → Victory → Hollow Refuge emotional payoff.
-- Full GUT regression suite passes `100%`, `0 SCRIPT ERROR`, `0` orphan nodes, `0` critical warnings.
+- `test_combat_ap.gd`, `test_combat_loop.gd`, `test_vertical_slice.gd`, `test_pipeline_audio_shaders.gd` verify:
+  1. 6 independent anatomical slots (`LEFT_ARM` does not destroy `RIGHT_ARM`; `LEFT_LEG` does not destroy `RIGHT_LEG` or affect tail layer).
+  2. Deterministic accuracy & miss (seeded RNG): standing `HEAD` shot has low probability and misses on high rolls; severing both legs applies `PRONE` and boosts `HEAD` hit rate; enemy attacks can miss; `is_sure_hit` actions always hit.
+  3. Lethal decapitation kills immediately and blocks Extraction; severing both arms triggers `ENEMY_INCAPACITATED` enabling `[FINISH OFF]` or `[LEAVE IT]`.
+  4. `WorldInteractable`: all 5 `InteractionOutcomeType` values (`GOOD_MINOR`, 2-step `GOOD_MAJOR`, `NEUTRAL`, `BAD_IMMEDIATE`, `BAD_DELAYED` setting `elena_trust_broken`).
+  5. Combat UI top bar cleanly separates `DIST:` and `MIND:`, Extractor Banner exposes band + requirements, and `CombatVFXController` handles all actions with zero leaks.
+  6. All W08-B lighting, Zero-HUD, StatusMenu, audio, shader, and `LEGAL_AI_ASSET_LOG.csv` invariants remain green (`100% PASS`, `0 SCRIPT ERROR`, `0` orphan nodes).

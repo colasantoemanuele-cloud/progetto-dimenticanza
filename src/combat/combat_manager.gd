@@ -1,14 +1,16 @@
 class_name CombatManager
 extends Node
 
-## 100% Solo frontal anatomical combat state machine (ADR-010, ADR-011, ADR-013, ADR-023, ADR-027 v2).
-## Zero explicit enemy intents in UI, zero numeric limb HP in UI (descriptive states + Fractured hallucination),
-## Multi-Spell Kinesis Grimoire, Break Refund (+1 AP, max 1/turn) on limb mutilation OR Resonance weakness.
+## 100% Solo frontal anatomical combat state machine (ADR-010, ADR-011, ADR-013, ADR-023, ADR-027 v2, W08-C).
+## 6 independent anatomical slots, deterministic Hit/Miss accuracy engine, lethal decapitation,
+## ENEMY_INCAPACITATED final choice ([FINISH OFF] / [EXTRACT] / [LEAVE IT]), Multi-Spell Grimoire,
+## and Break Refund (+1 AP, max 1/turn) on limb mutilation OR Resonance weakness.
 
 enum CombatState {
 	IDLE,
 	PLAYER_TURN,
 	ENEMY_TURN,
+	ENEMY_INCAPACITATED,
 	VICTORY,
 	DEFEAT,
 	FLED,
@@ -17,6 +19,7 @@ enum CombatState {
 enum PlayerAction {
 	LIGHT_ATTACK,
 	SEVERING_CUT,
+	WIDE_CLEAVE,
 	EXTRACT,
 	MINOR_KINESIS,
 	KINESIS_SPELL,
@@ -27,14 +30,24 @@ enum PlayerAction {
 	HEAVY_KINESIS,
 	CHARGED_SNP_STRIKE,
 	OVERCAST,
+	FINISH_OFF,
+	LEAVE_IT,
 }
 
 const MAX_AP_PER_TURN: int = 2
 const DEFAULT_PLAYER_MAX_HP: int = 100
 const LIGHT_ATTACK_BASE_DAMAGE: int = 10
+const LIGHT_ATTACK_ACCURACY: float = 0.85
 const SEVERING_CUT_BASE_DAMAGE: int = 9
+const SEVERING_CUT_ACCURACY: float = 0.78
 const SEVERING_CUT_LIMB_MULTIPLIER: float = 1.45
 const CHARGED_SNP_BASE_DAMAGE: int = 24
+const CHARGED_SNP_ACCURACY: float = 0.80
+const WIDE_CLEAVE_BASE_DAMAGE: int = 11
+const WIDE_CLEAVE_ACCURACY: float = 0.82
+const LEGACY_KINESIS_ACCURACY: float = 0.88
+const STAGGERED_HEAD_BONUS: float = 0.25
+const PRONE_HEAD_BONUS: float = 0.65
 const BLEED_DAMAGE_PER_TURN: int = 4
 const ITEM_BANDAGE_HEAL: int = 28
 const ITEM_SEDATIVE_HEAL: int = 12
@@ -65,6 +78,11 @@ signal turn_started(turn_number: int, state: CombatState)
 signal ap_changed(current_ap: int, max_ap: int)
 signal part_damaged(slot: GameEnums.AnatomicalSlot, damage: int, remaining_hp: int, max_hp: int)
 signal part_destroyed(slot: GameEnums.AnatomicalSlot)
+signal attack_missed(attacker_is_player: bool, target_slot: GameEnums.AnatomicalSlot, action_id: StringName)
+signal action_performed(action_id: StringName, target_slot: GameEnums.AnatomicalSlot, hit: bool, meta: Dictionary)
+signal enemy_action_performed(part_slot: GameEnums.AnatomicalSlot, intent: EnemyAIController.PartIntent, hit: bool, damage: int)
+signal enemy_incapacitated()
+signal enemy_decapitated()
 signal break_refund_triggered(slot: GameEnums.AnatomicalSlot, reason: String)
 signal overcast_executed(memory_id: StringName, kinesis_id: StringName, is_resonant: bool)
 signal spell_cast(kinesis_id: StringName, spell_id: StringName)
@@ -90,6 +108,8 @@ var part_bleed_turns: Dictionary = {}
 var enemy_incinerated: bool = false
 var enemy_bonus_armor: int = 0
 var collapse_episode_active: bool = false
+var extracted_while_incapacitated: bool = false
+var last_action_hit: bool = true
 var ai_controller: EnemyAIController = EnemyAIController.new()
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -124,6 +144,8 @@ func start_combat(enemy_template: EnemyData, starting_player_hp: int = DEFAULT_P
 	is_guarding = false
 	turn_number = 0
 	collapse_episode_active = false
+	extracted_while_incapacitated = false
+	last_action_hit = true
 
 	player_hp_changed.emit(player_hp, player_max_hp)
 	distance_changed.emit(current_distance)
@@ -174,6 +196,103 @@ func is_part_alive(slot: GameEnums.AnatomicalSlot) -> bool:
 
 func is_part_bleeding(slot: GameEnums.AnatomicalSlot) -> bool:
 	return int(part_bleed_turns.get(slot, 0)) > 0 and is_part_alive(slot)
+
+
+func get_severed_leg_count() -> int:
+	var count: int = 0
+	for leg_slot: GameEnums.AnatomicalSlot in [GameEnums.AnatomicalSlot.LEFT_LEG, GameEnums.AnatomicalSlot.RIGHT_LEG]:
+		var part: AnatomicalPartData = get_part(leg_slot)
+		if part != null and (part.is_destroyed or get_part_hp(leg_slot) <= 0):
+			count += 1
+	return count
+
+
+func is_enemy_staggered() -> bool:
+	return get_severed_leg_count() == 1
+
+
+func is_enemy_prone() -> bool:
+	var has_any_leg: bool = (
+		get_part(GameEnums.AnatomicalSlot.LEFT_LEG) != null
+		or get_part(GameEnums.AnatomicalSlot.RIGHT_LEG) != null
+	)
+	if not has_any_leg:
+		return false
+	return not is_part_alive(GameEnums.AnatomicalSlot.LEFT_LEG) and not is_part_alive(GameEnums.AnatomicalSlot.RIGHT_LEG)
+
+
+## W08-C: Transparent, deterministic accuracy calculation for player attacks.
+func calculate_player_hit_chance(
+	target_slot: GameEnums.AnatomicalSlot,
+	base_accuracy: float,
+	is_sure_hit: bool = false
+) -> float:
+	if is_sure_hit or state == CombatState.ENEMY_INCAPACITATED:
+		return 1.0
+	var part: AnatomicalPartData = get_part(target_slot)
+	var penalty: float = part.evasion_penalty if part != null else 0.0
+	var chance: float = base_accuracy + penalty
+	if target_slot == GameEnums.AnatomicalSlot.HEAD:
+		if is_enemy_prone():
+			chance += PRONE_HEAD_BONUS
+		elif is_enemy_staggered():
+			chance += STAGGERED_HEAD_BONUS
+	return clampf(chance, 0.05, 0.98)
+
+
+## W08-C: Qualitative accuracy label key for Aim Mode (zero numerical HP or percentage clutter).
+func get_qualitative_accuracy_key(
+	target_slot: GameEnums.AnatomicalSlot,
+	base_accuracy: float,
+	is_sure_hit: bool = false
+) -> String:
+	if is_sure_hit or state == CombatState.ENEMY_INCAPACITATED:
+		return "COMBAT_ACC_SURE"
+	var chance: float = calculate_player_hit_chance(target_slot, base_accuracy, false)
+	if target_slot == GameEnums.AnatomicalSlot.HEAD and is_enemy_prone():
+		return "COMBAT_ACC_EXPOSED"
+	if chance >= 0.85:
+		return "COMBAT_ACC_EXPOSED" if target_slot == GameEnums.AnatomicalSlot.HEAD else "COMBAT_ACC_LIKELY"
+	if chance >= 0.70:
+		return "COMBAT_ACC_LIKELY"
+	if chance >= 0.50:
+		return "COMBAT_ACC_MODERATE"
+	if chance >= 0.30:
+		return "COMBAT_ACC_HARD"
+	return "COMBAT_ACC_VERY_HARD"
+
+
+## W08-C: Enemy attack accuracy (can miss! Reduced by GUARD, FAR distance, limb damage, or PRONE).
+func calculate_enemy_hit_chance(part: AnatomicalPartData, intent: EnemyAIController.PartIntent) -> float:
+	var base: float = 0.82
+	match intent:
+		EnemyAIController.PartIntent.SLASH:
+			base = 0.82
+		EnemyAIController.PartIntent.GRAB:
+			base = 0.80
+		EnemyAIController.PartIntent.PSYCHIC_CHARGE:
+			base = 0.85
+		EnemyAIController.PartIntent.CORRUPT_GAZE:
+			base = 0.82
+		_:
+			return 1.0
+	if is_guarding:
+		base -= 0.25
+	if current_distance == GameEnums.CombatDistance.FAR:
+		base -= 0.20
+	if part != null:
+		var ratio: float = float(get_part_hp(part.slot)) / float(maxi(1, part.max_hp))
+		if ratio <= 0.50:
+			base -= 0.12
+	if is_enemy_prone():
+		base -= 0.15
+	return clampf(base, 0.10, 0.95)
+
+
+func _roll_hit(hit_chance: float) -> bool:
+	if hit_chance >= 1.0:
+		return true
+	return rng.randf() < hit_chance
 
 
 ## ADR-027 v2: Observable descriptive anatomical state key (zero numerical HP exposed to UI).
@@ -269,7 +388,8 @@ func _apply_damage_to_part(
 	raw_damage: int,
 	resonance_tag: int = AnatomicalPartData.NO_WEAKNESS,
 	can_incinerate: bool = false,
-	sever_multiplier: float = 1.0
+	sever_multiplier: float = 1.0,
+	check_end_states: bool = true
 ) -> bool:
 	var part: AnatomicalPartData = get_part(slot)
 	if part == null or part.is_destroyed:
@@ -297,6 +417,7 @@ func _apply_damage_to_part(
 		combat_log_message.emit("Resonance vulnerability ruptured on %s!" % part.name_key)
 		_try_grant_break_refund(slot, "Resonance vulnerability struck")
 
+	var was_decapitated: bool = false
 	if remaining <= 0:
 		part.is_destroyed = true
 		part_bleed_turns[slot] = 0
@@ -304,15 +425,28 @@ func _apply_damage_to_part(
 		part_destroyed.emit(slot)
 		combat_log_message.emit("%s severed!" % part.name_key)
 		if part.is_brain_housing:
-			combat_log_message.emit("Cranial housing shattered — cerebral extraction impossible.")
+			was_decapitated = true
+			combat_log_message.emit("FATAL DECAPITATION: Cranial housing shattered — cerebral extraction impossible.")
 		# ADR-027 v2: Severing/mutilating any anatomical part triggers Break Refund (max 1/turn).
 		_try_grant_break_refund(slot, "Anatomical part severed")
+
+		if slot == GameEnums.AnatomicalSlot.LEFT_LEG or slot == GameEnums.AnatomicalSlot.RIGHT_LEG:
+			if is_enemy_prone():
+				combat_log_message.emit("Target collapses PRONE — Cranium is now EXPOSED!")
+			elif is_enemy_staggered():
+				combat_log_message.emit("Target STAGGERED — Cranium balance compromised.")
 
 	if can_incinerate:
 		enemy_incinerated = true
 		combat_log_message.emit("Thermal discharge scorches neural tissue — extraction blocked.")
 
-	_check_victory()
+	if was_decapitated:
+		enemy_decapitated.emit()
+		_complete_victory("FATAL DECAPITATION")
+		return true
+
+	if check_end_states:
+		_check_victory_or_incapacitated()
 	if state == CombatState.PLAYER_TURN:
 		intents_updated.emit(get_displayed_intents())
 	return true
@@ -322,8 +456,17 @@ func perform_light_attack(target_slot: GameEnums.AnatomicalSlot) -> bool:
 	if not _can_spend_ap(1) or not is_part_alive(target_slot):
 		return false
 	_spend_ap(1)
+	var chance: float = calculate_player_hit_chance(target_slot, LIGHT_ATTACK_ACCURACY, false)
+	if not _roll_hit(chance):
+		last_action_hit = false
+		combat_log_message.emit("Slash aimed at %s — MISS!" % get_part(target_slot).name_key)
+		attack_missed.emit(true, target_slot, &"slash")
+		action_performed.emit(&"slash", target_slot, false, {})
+		return true
+	last_action_hit = true
 	var dmg: int = LIGHT_ATTACK_BASE_DAMAGE + _get_implant_attack_bonus()
-	combat_log_message.emit("Slash aimed at %s." % get_part(target_slot).name_key)
+	combat_log_message.emit("Slash tears across %s." % get_part(target_slot).name_key)
+	action_performed.emit(&"slash", target_slot, true, {})
 	return _apply_damage_to_part(target_slot, dmg)
 
 
@@ -331,8 +474,17 @@ func perform_severing_cut(target_slot: GameEnums.AnatomicalSlot) -> bool:
 	if not _can_spend_ap(1) or not is_part_alive(target_slot):
 		return false
 	_spend_ap(1)
+	var chance: float = calculate_player_hit_chance(target_slot, SEVERING_CUT_ACCURACY, false)
+	if not _roll_hit(chance):
+		last_action_hit = false
+		combat_log_message.emit("Severing Cut misses %s!" % get_part(target_slot).name_key)
+		attack_missed.emit(true, target_slot, &"severing_cut")
+		action_performed.emit(&"severing_cut", target_slot, false, {})
+		return true
+	last_action_hit = true
 	var dmg: int = SEVERING_CUT_BASE_DAMAGE + _get_implant_attack_bonus()
-	combat_log_message.emit("Severing Cut tears into %s." % get_part(target_slot).name_key)
+	combat_log_message.emit("Severing Cut bites into %s." % get_part(target_slot).name_key)
+	action_performed.emit(&"severing_cut", target_slot, true, {})
 	return _apply_damage_to_part(
 		target_slot,
 		dmg,
@@ -346,9 +498,59 @@ func perform_charged_snp_strike(target_slot: GameEnums.AnatomicalSlot) -> bool:
 	if not _can_spend_ap(2) or not is_part_alive(target_slot):
 		return false
 	_spend_ap(2)
+	var chance: float = calculate_player_hit_chance(target_slot, CHARGED_SNP_ACCURACY, false)
+	if not _roll_hit(chance):
+		last_action_hit = false
+		combat_log_message.emit("Charged SNP Blow whiffs past %s!" % get_part(target_slot).name_key)
+		attack_missed.emit(true, target_slot, &"charged_snp")
+		action_performed.emit(&"charged_snp", target_slot, false, {})
+		return true
+	last_action_hit = true
 	var dmg: int = CHARGED_SNP_BASE_DAMAGE + (_get_implant_attack_bonus() * 2)
 	combat_log_message.emit("Charged SNP Blow impacts %s." % get_part(target_slot).name_key)
+	action_performed.emit(&"charged_snp", target_slot, true, {})
 	return _apply_damage_to_part(target_slot, dmg)
+
+
+## W08-C: Explicit multi-part cleave (2 AP, is_multi_part_cleave = true) sweeping living arms or legs.
+func perform_wide_cleave(primary_slot: GameEnums.AnatomicalSlot = GameEnums.AnatomicalSlot.LEFT_ARM) -> bool:
+	if not _can_spend_ap(2):
+		return false
+	var targets: Array[GameEnums.AnatomicalSlot] = []
+	if primary_slot == GameEnums.AnatomicalSlot.LEFT_LEG or primary_slot == GameEnums.AnatomicalSlot.RIGHT_LEG:
+		for s: GameEnums.AnatomicalSlot in [GameEnums.AnatomicalSlot.LEFT_LEG, GameEnums.AnatomicalSlot.RIGHT_LEG]:
+			if is_part_alive(s):
+				targets.append(s)
+	else:
+		for s: GameEnums.AnatomicalSlot in [GameEnums.AnatomicalSlot.LEFT_ARM, GameEnums.AnatomicalSlot.RIGHT_ARM]:
+			if is_part_alive(s):
+				targets.append(s)
+	if targets.is_empty():
+		if is_part_alive(primary_slot):
+			targets.append(primary_slot)
+		elif is_part_alive(GameEnums.AnatomicalSlot.TORSO):
+			targets.append(GameEnums.AnatomicalSlot.TORSO)
+		else:
+			return false
+
+	_spend_ap(2)
+	var dmg: int = WIDE_CLEAVE_BASE_DAMAGE + _get_implant_attack_bonus()
+	var any_hit: bool = false
+	for slot: GameEnums.AnatomicalSlot in targets:
+		var chance: float = calculate_player_hit_chance(slot, WIDE_CLEAVE_ACCURACY, false)
+		if _roll_hit(chance):
+			any_hit = true
+			combat_log_message.emit("Wide Cleave slashes %s." % get_part(slot).name_key)
+			_apply_damage_to_part(slot, dmg, AnatomicalPartData.NO_WEAKNESS, false, 1.1, false)
+		else:
+			combat_log_message.emit("Wide Cleave misses %s." % get_part(slot).name_key)
+			attack_missed.emit(true, slot, &"wide_cleave")
+	last_action_hit = any_hit
+	action_performed.emit(&"wide_cleave", targets[0], any_hit, { "multi_part": true })
+	_check_victory_or_incapacitated()
+	if state == CombatState.PLAYER_TURN:
+		intents_updated.emit(get_displayed_intents())
+	return true
 
 
 ## ADR-003 & ADR-027 v2: Casts an individual KinesisSpellData from a Kinesis grimoire.
@@ -385,24 +587,42 @@ func perform_kinesis_spell(
 	if spell.corruption_cost > 0.0:
 		MindViceManager.add_corruption(spell.corruption_cost)
 
-	if spell.heals_self > 0:
-		player_hp = mini(player_max_hp, player_hp + spell.heals_self)
-		GameState.player_hp = player_hp
-		player_hp_changed.emit(player_hp, player_max_hp)
-
-	if spell.self_armor_bonus > 0:
-		player_bonus_armor += spell.self_armor_bonus
-
 	var spell_label: String = LocalizationManager.translate_key(spell.name_key)
 	spell_cast.emit(kinesis.kinesis_id, spell.spell_id)
 
 	if not spell.requires_target:
+		if spell.heals_self > 0:
+			player_hp = mini(player_max_hp, player_hp + spell.heals_self)
+			GameState.player_hp = player_hp
+			player_hp_changed.emit(player_hp, player_max_hp)
+		if spell.self_armor_bonus > 0:
+			player_bonus_armor += spell.self_armor_bonus
+		last_action_hit = true
+		action_performed.emit(spell.spell_id, target_slot, true, { "kinesis": kinesis.kinesis_id })
 		combat_log_message.emit(
 			"%s invoked (+%d vitality, +%d armor)." % [spell_label, spell.heals_self, spell.self_armor_bonus]
 		)
 		return true
 
+	# Roll accuracy for targeted spell
+	var chance: float = calculate_player_hit_chance(target_slot, spell.base_accuracy, spell.is_sure_hit)
+	if not _roll_hit(chance):
+		last_action_hit = false
+		combat_log_message.emit("%s misses %s!" % [spell_label, get_part(target_slot).name_key])
+		attack_missed.emit(true, target_slot, spell.spell_id)
+		action_performed.emit(spell.spell_id, target_slot, false, { "kinesis": kinesis.kinesis_id })
+		return true
+
+	last_action_hit = true
+	if spell.heals_self > 0:
+		player_hp = mini(player_max_hp, player_hp + spell.heals_self)
+		GameState.player_hp = player_hp
+		player_hp_changed.emit(player_hp, player_max_hp)
+	if spell.self_armor_bonus > 0:
+		player_bonus_armor += spell.self_armor_bonus
+
 	combat_log_message.emit("%s strikes %s." % [spell_label, get_part(target_slot).name_key])
+	action_performed.emit(spell.spell_id, target_slot, true, { "kinesis": kinesis.kinesis_id })
 	var ok: bool = _apply_damage_to_part(
 		target_slot,
 		spell.base_damage,
@@ -443,6 +663,15 @@ func perform_kinesis(
 	GameState.spend_experience(kinesis.resonance_tag, personal_needed)
 
 	_spend_ap(ap_cost)
+	var chance: float = calculate_player_hit_chance(target_slot, LEGACY_KINESIS_ACCURACY, false)
+	if not _roll_hit(chance):
+		last_action_hit = false
+		combat_log_message.emit("%s misses %s!" % [kinesis.name_key, get_part(target_slot).name_key])
+		attack_missed.emit(true, target_slot, kinesis.kinesis_id)
+		action_performed.emit(&"legacy_kinesis", target_slot, false, {})
+		return true
+
+	last_action_hit = true
 	var dmg: int = int(round(float(kinesis.base_damage) * (1.75 if is_heavy else 1.0)))
 	var incinerate: bool = is_heavy and kinesis.can_incinerate_corpse
 	combat_log_message.emit(
@@ -452,10 +681,11 @@ func perform_kinesis(
 			get_part(target_slot).name_key,
 		]
 	)
+	action_performed.emit(&"legacy_kinesis", target_slot, true, {})
 	return _apply_damage_to_part(target_slot, dmg, int(kinesis.resonance_tag), incinerate)
 
 
-## ADR-001, ADR-009, ADR-027: Overcast costs 0 AP, permanently burns a Core Memory, and increases Oblivion.
+## ADR-001, ADR-009, ADR-027: Overcast costs 0 AP, is ALWAYS Sure-Hit, permanently burns a Core Memory, and raises Oblivion.
 func perform_overcast(
 	memory: CoreMemoryData,
 	kinesis: KinesisData,
@@ -489,7 +719,9 @@ func perform_overcast(
 			"DISSONANT OVERCAST [0 AP]: '%s' erased — synaptic recoil!" % memory.title_key
 		)
 
+	last_action_hit = true
 	overcast_executed.emit(memory.memory_id, kinesis.kinesis_id, is_resonant)
+	action_performed.emit(&"overcast", target_slot, true, { "resonant": is_resonant })
 	return _apply_damage_to_part(
 		target_slot,
 		dmg,
@@ -499,7 +731,14 @@ func perform_overcast(
 
 
 func perform_extract() -> bool:
-	if not _can_spend_ap(1) or enemy_data == null:
+	if enemy_data == null:
+		return false
+	var is_incap: bool = (state == CombatState.ENEMY_INCAPACITATED)
+	if is_incap:
+		if extracted_while_incapacitated:
+			combat_log_message.emit("Neural residue already drained from immobilized target.")
+			return false
+	elif not _can_spend_ap(1):
 		return false
 
 	var check: Dictionary = ExtractionSystem.can_extract_from(
@@ -511,9 +750,15 @@ func perform_extract() -> bool:
 		combat_log_message.emit("Extraction denied: %s." % String(check["reason"]))
 		return false
 
-	_spend_ap(1)
+	if is_incap:
+		extracted_while_incapacitated = true
+	else:
+		_spend_ap(1)
+
 	GameState.add_exo_memory(enemy_data.exo_memory_tag, enemy_data.exo_memory_yield)
 	MindViceManager.add_corruption(EXTRACTION_CORRUPTION_GAIN)
+	last_action_hit = true
+	action_performed.emit(&"extract", GameEnums.AnatomicalSlot.HEAD, true, { "band": GameState.extraction_band })
 	combat_log_message.emit(
 		"Extracted +%d Exo-Memory (+%d Corruption)." % [
 			enemy_data.exo_memory_yield,
@@ -524,12 +769,39 @@ func perform_extract() -> bool:
 	return true
 
 
+## W08-C: 0 AP clean coup-de-grâce from ENEMY_INCAPACITATED — preserves intact brain and ends in VICTORY.
+func perform_finish_off() -> bool:
+	if state != CombatState.ENEMY_INCAPACITATED:
+		return false
+	var torso: AnatomicalPartData = get_part(GameEnums.AnatomicalSlot.TORSO)
+	if torso != null:
+		part_hp[GameEnums.AnatomicalSlot.TORSO] = 0
+		torso.is_destroyed = true
+		part_destroyed.emit(GameEnums.AnatomicalSlot.TORSO)
+	last_action_hit = true
+	action_performed.emit(&"finish_off", GameEnums.AnatomicalSlot.TORSO, true, {})
+	_complete_victory("CLEAN COUP DE GRACE (Brain Preserved)")
+	return true
+
+
+## W08-C: 0 AP spare/leave from ENEMY_INCAPACITATED — ends encounter immediately without extra Corruption.
+func perform_leave_it() -> bool:
+	if state != CombatState.ENEMY_INCAPACITATED:
+		return false
+	state = CombatState.FLED
+	action_performed.emit(&"leave_it", GameEnums.AnatomicalSlot.TORSO, true, {})
+	combat_log_message.emit("Left the maimed creature agonizing in the dark.")
+	combat_ended.emit(state)
+	return true
+
+
 func perform_guard() -> bool:
 	if not _can_spend_ap(1):
 		return false
 	_spend_ap(1)
 	is_guarding = true
-	combat_log_message.emit("Defensive stance assumed (50% physical mitigation).")
+	action_performed.emit(&"guard", GameEnums.AnatomicalSlot.TORSO, true, {})
+	combat_log_message.emit("Defensive stance assumed (50% physical mitigation, -25% enemy accuracy).")
 	return true
 
 
@@ -575,6 +847,7 @@ func perform_use_consumable(item_id: StringName) -> bool:
 			player_hp_changed.emit(player_hp, player_max_hp)
 			MindViceManager.recover_synaptic_stress(ITEM_STRESS_RECOVERY)
 			combat_log_message.emit("Applied clinical compound.")
+	action_performed.emit(&"item", GameEnums.AnatomicalSlot.TORSO, true, { "item_id": item_id })
 	intents_updated.emit(get_displayed_intents())
 	return true
 
@@ -587,6 +860,7 @@ func perform_use_item() -> bool:
 	GameState.player_hp = player_hp
 	player_hp_changed.emit(player_hp, player_max_hp)
 	MindViceManager.recover_synaptic_stress(ITEM_STRESS_RECOVERY)
+	action_performed.emit(&"item", GameEnums.AnatomicalSlot.TORSO, true, { "item_id": &"sedative" })
 	combat_log_message.emit("Applied clinical sedative (+%d vitality)." % ITEM_HEAL_AMOUNT)
 	intents_updated.emit(get_displayed_intents())
 	return true
@@ -598,6 +872,7 @@ func perform_change_distance(target_distance: GameEnums.CombatDistance) -> bool:
 	_spend_ap(1)
 	current_distance = target_distance
 	distance_changed.emit(current_distance)
+	action_performed.emit(&"distance", GameEnums.AnatomicalSlot.TORSO, true, { "distance": current_distance })
 	combat_log_message.emit("Repositioned to %s range." % _distance_label(current_distance))
 	return true
 
@@ -620,17 +895,36 @@ func _execute_enemy_turn() -> void:
 		var intent: EnemyAIController.PartIntent = int(
 			real_intents.get(part.slot, EnemyAIController.PartIntent.NONE)
 		) as EnemyAIController.PartIntent
+		if intent == EnemyAIController.PartIntent.NONE:
+			continue
+
+		if intent == EnemyAIController.PartIntent.DEFEND:
+			enemy_bonus_armor += 3
+			combat_log_message.emit("%s braces its hide." % part.name_key)
+			enemy_action_performed.emit(part.slot, intent, true, 0)
+			continue
+
+		# W08-C: Enemy offensive actions roll accuracy and CAN MISS!
+		var enemy_chance: float = calculate_enemy_hit_chance(part, intent)
+		if not _roll_hit(enemy_chance):
+			combat_log_message.emit("%s lunges — MISS!" % part.name_key)
+			attack_missed.emit(false, part.slot, &"enemy_attack")
+			enemy_action_performed.emit(part.slot, intent, false, 0)
+			continue
+
 		match intent:
 			EnemyAIController.PartIntent.SLASH:
 				var dmg: int = maxi(1, 12 - def_bonus)
 				if is_guarding:
 					dmg = maxi(1, int(floor(float(dmg) * 0.5)))
+				enemy_action_performed.emit(part.slot, intent, true, dmg)
 				_damage_player(dmg, "%s tears across you (-%d vitality)." % [part.name_key, dmg])
 			EnemyAIController.PartIntent.PSYCHIC_CHARGE:
 				var dmg: int = maxi(1, 6 - def_bonus)
 				if is_guarding:
 					dmg = maxi(1, int(floor(float(dmg) * 0.5)))
 				MindViceManager.add_synaptic_stress(12.0)
+				enemy_action_performed.emit(part.slot, intent, true, dmg)
 				_damage_player(dmg, "%s unleashes synaptic pressure (-%d vitality)." % [part.name_key, dmg])
 			EnemyAIController.PartIntent.GRAB:
 				var dmg: int = maxi(1, 5 - def_bonus)
@@ -639,13 +933,12 @@ func _execute_enemy_turn() -> void:
 				if current_distance != GameEnums.CombatDistance.MELEE:
 					current_distance = GameEnums.CombatDistance.MELEE
 					distance_changed.emit(current_distance)
+				enemy_action_performed.emit(part.slot, intent, true, dmg)
 				_damage_player(dmg, "%s drags you to MELEE (-%d vitality)." % [part.name_key, dmg])
-			EnemyAIController.PartIntent.DEFEND:
-				enemy_bonus_armor += 3
-				combat_log_message.emit("%s braces its hide." % part.name_key)
 			EnemyAIController.PartIntent.CORRUPT_GAZE:
 				MindViceManager.add_corruption(10.0)
 				MindViceManager.add_synaptic_stress(6.0)
+				enemy_action_performed.emit(part.slot, intent, true, 0)
 				combat_log_message.emit("%s fixes a festering gaze on your mind." % part.name_key)
 			_:
 				pass
@@ -667,9 +960,14 @@ func _execute_enemy_turn() -> void:
 			if new_hp <= 0:
 				part.is_destroyed = true
 				part_bleed_turns[part.slot] = 0
+				ai_controller.clear_slot_intent(part.slot)
 				part_destroyed.emit(part.slot)
 				combat_log_message.emit("%s collapses from blood loss!" % part.name_key)
-			_check_victory()
+				if part.is_brain_housing:
+					enemy_decapitated.emit()
+					_complete_victory("BLEEDING DECAPITATION")
+					return
+			_check_victory_or_incapacitated()
 			if state != CombatState.ENEMY_TURN:
 				return
 
@@ -688,7 +986,10 @@ func _damage_player(amount: int, log_text: String) -> void:
 		combat_ended.emit(state)
 
 
-func _check_victory() -> void:
+func _check_victory_or_incapacitated() -> void:
+	if state == CombatState.VICTORY or state == CombatState.DEFEAT or state == CombatState.FLED:
+		return
+
 	var torso: AnatomicalPartData = get_part(GameEnums.AnatomicalSlot.TORSO)
 	var torso_dead: bool = (torso != null and torso.is_destroyed)
 	var all_dead: bool = true
@@ -698,15 +999,39 @@ func _check_victory() -> void:
 			break
 
 	if torso_dead or all_dead:
-		state = CombatState.VICTORY
-		if enemy_data != null and enemy_data.obol_reward > 0:
-			GameState.add_obols(enemy_data.obol_reward)
-			combat_log_message.emit(
-				"VICTORY: %s felled (+%d Obols)." % [enemy_data.name_key, enemy_data.obol_reward]
-			)
-		else:
-			combat_log_message.emit("VICTORY: Target neutralized.")
-		combat_ended.emit(state)
+		_complete_victory("TARGET NEUTRALIZED")
+		return
+
+	# W08-C: Check ENEMY_INCAPACITATED — Head & Torso alive, yet ALL offensive anatomical parts destroyed!
+	var head_alive: bool = is_part_alive(GameEnums.AnatomicalSlot.HEAD)
+	var torso_alive: bool = is_part_alive(GameEnums.AnatomicalSlot.TORSO)
+	if head_alive and torso_alive and _had_any_offensive_part():
+		if not ai_controller.has_any_living_offensive_part(runtime_parts, part_hp):
+			state = CombatState.ENEMY_INCAPACITATED
+			combat_log_message.emit("ENEMY INCAPACITATED: All offensive limbs severed — choose its fate.")
+			enemy_incapacitated.emit()
+
+
+func _had_any_offensive_part() -> bool:
+	for part: AnatomicalPartData in runtime_parts:
+		if part == null:
+			continue
+		for intent_name: StringName in part.available_intents:
+			if EnemyAIController.intent_from_name(intent_name) in EnemyAIController.OFFENSIVE_INTENTS:
+				return true
+	return false
+
+
+func _complete_victory(reason: String) -> void:
+	state = CombatState.VICTORY
+	if enemy_data != null and enemy_data.obol_reward > 0:
+		GameState.add_obols(enemy_data.obol_reward)
+		combat_log_message.emit(
+			"VICTORY (%s): %s felled (+%d Obols)." % [reason, enemy_data.name_key, enemy_data.obol_reward]
+		)
+	else:
+		combat_log_message.emit("VICTORY: %s." % reason)
+	combat_ended.emit(state)
 
 
 static func _distance_label(dist: GameEnums.CombatDistance) -> String:

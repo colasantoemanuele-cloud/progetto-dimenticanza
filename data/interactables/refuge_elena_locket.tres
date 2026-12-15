@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"refuge_elena_locket"
+title_key = "INT_ELENA_LOCKET_TITLE"
+inspect_text_key = "INT_ELENA_LOCKET_TEXT"
+locked_text_key = ""
+consumed_text_key = "INT_ELENA_LOCKET_TAMPERED"
+outcome_type = 4
+required_flag = &""
+sets_flag = &"elena_locket_tampered"
+grants_obols = 0
+grants_item_id = &""
+grants_memory_tag = -1
+grants_experience_amount = 0
+damage_hp = 0
+corruption_delta = 0.0
+status_effect = &""
+delayed_npc_hostility_flag = &"elena_trust_broken"
+one_shot = true

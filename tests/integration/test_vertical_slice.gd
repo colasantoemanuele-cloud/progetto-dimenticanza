@@ -192,9 +192,9 @@ func test_full_vertical_slice_emotional_and_systemic_loop() -> void:
 	assert_true(beloved_mem.is_burned)
 	assert_gte(MindViceManager.cap_dimenticanza, 25.0, "Oblivion cap must rise irreversibly.")
 
-	# Finish combat cleanly to VICTORY
+	# Finish combat cleanly to VICTORY (allowing for accuracy misses)
 	var safety: int = 0
-	while mgr.state == CombatManager.CombatState.PLAYER_TURN and safety < 10:
+	while mgr.state == CombatManager.CombatState.PLAYER_TURN and safety < 16:
 		safety += 1
 		if mgr.current_ap >= 2:
 			mgr.perform_charged_snp_strike(GameEnums.AnatomicalSlot.TORSO)
@@ -236,4 +236,86 @@ func test_full_vertical_slice_emotional_and_systemic_loop() -> void:
 
 	balloon_after.dialogue_finished.emit()
 	refuge_after.queue_free()
+	await get_tree().process_frame
+
+
+func test_w08c_three_tier_world_interactables_good_neutral_bad_and_multistep() -> void:
+	var refuge: VsHubRefuge = REFUGE_SCENE.instantiate() as VsHubRefuge
+	add_child_autofree(refuge)
+	var corridor: VsSector1Corridor = CORRIDOR_SCENE.instantiate() as VsSector1Corridor
+	add_child_autofree(corridor)
+
+	assert_gte(refuge.get_world_interactables().size(), 4, "Refuge must contain 4 WorldInteractable nodes.")
+	assert_gte(corridor.get_world_interactables().size(), 3, "Corridor must contain 3 WorldInteractable nodes.")
+
+	# 1. GOOD_MINOR (Refuge Surgical Kit): +1 Bandage, +6 Obols, one-shot
+	var kit: WorldInteractable = refuge.get_node("InteractableSurgicalKit") as WorldInteractable
+	var obols_start: int = GameState.obols
+	var bandages_start: int = GameState.get_consumable_count(&"bandage")
+	var kit_res: Dictionary = refuge.interact_with_world_interactable(kit)
+	assert_true(bool(kit_res["executed"]))
+	assert_eq(int(kit_res["outcome"]), GameEnums.InteractionOutcomeType.GOOD_MINOR)
+	assert_eq(GameState.obols, obols_start + 6)
+	assert_eq(GameState.get_consumable_count(&"bandage"), bandages_start + 1)
+	var kit_repeat: Dictionary = refuge.interact_with_world_interactable(kit)
+	assert_true(bool(kit_repeat["already_consumed"]), "One-shot surgical kit must not grant loot twice.")
+
+	# 2. GOOD_MAJOR Multi-Step Chain (Corridor Corpse Key -> Refuge Sealed Reliquary)
+	var reliquary: WorldInteractable = refuge.get_node("InteractableReliquary") as WorldInteractable
+	var locked_res: Dictionary = refuge.interact_with_world_interactable(reliquary)
+	assert_true(bool(locked_res["locked"]), "Reliquary must be locked before finding Brass Valve Key.")
+	assert_false(bool(locked_res["executed"]))
+
+	var corpse: WorldInteractable = corridor.get_node("InteractableCorpseKey") as WorldInteractable
+	var corpse_res: Dictionary = corridor.interact_with_world_interactable(corpse)
+	assert_true(bool(corpse_res["executed"]))
+	assert_true(bool(GameState.get_narrative_flag(&"has_brass_reliquary_key", false)), "Step 1 must set brass key flag.")
+
+	var know_before: int = GameState.get_experience(GameEnums.ResonanceTag.KNOWLEDGE)
+	var obols_pre_reliq: int = GameState.obols
+	var unlock_res: Dictionary = refuge.interact_with_world_interactable(reliquary)
+	assert_true(bool(unlock_res["executed"]), "Step 2 Reliquary must unlock once key flag is set.")
+	assert_eq(int(unlock_res["outcome"]), GameEnums.InteractionOutcomeType.GOOD_MAJOR)
+	assert_eq(GameState.obols, obols_pre_reliq + 25)
+	assert_eq(GameState.get_experience(GameEnums.ResonanceTag.KNOWLEDGE), know_before + 18)
+
+	# 3. NEUTRAL (Refuge Condenser & Corridor Graffiti): atmospheric text, zero stat mutation
+	var hp_snap: int = GameState.player_hp
+	var cor_snap: float = MindViceManager.livello_corruzione
+	var condenser: WorldInteractable = refuge.get_node("InteractableCondenser") as WorldInteractable
+	var cond_res: Dictionary = refuge.interact_with_world_interactable(condenser)
+	assert_true(bool(cond_res["executed"]))
+	assert_eq(int(cond_res["outcome"]), GameEnums.InteractionOutcomeType.NEUTRAL)
+	var graffiti: WorldInteractable = corridor.get_node("InteractableGraffiti") as WorldInteractable
+	var graf_res: Dictionary = corridor.interact_with_world_interactable(graffiti)
+	assert_true(bool(graf_res["executed"]))
+	assert_eq(GameState.player_hp, hp_snap, "Neutral interactables must not alter HP.")
+	assert_almost_eq(MindViceManager.livello_corruzione, cor_snap, 0.001, "Neutral interactables must not alter Corruption.")
+
+	# 4. BAD_IMMEDIATE (Corridor Pulsing Mycopathy Vial): -12 HP, +10 Corruption, status_bleed flag
+	var vial: WorldInteractable = corridor.get_node("InteractableMycoVial") as WorldInteractable
+	var vial_res: Dictionary = corridor.interact_with_world_interactable(vial)
+	assert_true(bool(vial_res["executed"]))
+	assert_eq(int(vial_res["outcome"]), GameEnums.InteractionOutcomeType.BAD_IMMEDIATE)
+	assert_eq(GameState.player_hp, hp_snap - 12, "BAD_IMMEDIATE vial must deal 12 HP damage.")
+	assert_almost_eq(MindViceManager.livello_corruzione, cor_snap + 10.0, 0.001, "BAD_IMMEDIATE vial must spike Corruption +10.")
+	assert_true(bool(GameState.get_narrative_flag(&"status_bleed", false)), "BAD_IMMEDIATE vial must set bleed status flag.")
+
+	# 5. BAD_DELAYED (Refuge Elena's Personal Locket): silently sets elena_trust_broken = true & triggers hostile dialogue!
+	var locket: WorldInteractable = refuge.get_node("InteractableElenaLocket") as WorldInteractable
+	assert_false(bool(GameState.get_narrative_flag(&"elena_trust_broken", false)))
+	var locket_res: Dictionary = refuge.interact_with_world_interactable(locket)
+	assert_true(bool(locket_res["executed"]))
+	assert_eq(int(locket_res["outcome"]), GameEnums.InteractionOutcomeType.BAD_DELAYED)
+	assert_true(
+		bool(GameState.get_narrative_flag(&"elena_trust_broken", false)),
+		"Tampering with Elena's locket must set silent delayed hostility flag elena_trust_broken."
+	)
+	var hostile_balloon: DimenticanzaDialogueBalloon = await refuge.interact_with_beloved()
+	assert_not_null(hostile_balloon)
+	assert_true(
+		hostile_balloon.get_displayed_line().contains("clasp") or hostile_balloon.get_displayed_line().contains("locket"),
+		"Elena must react suspiciously/hostilely after her locket is tampered with."
+	)
+	hostile_balloon.dialogue_finished.emit()
 	await get_tree().process_frame

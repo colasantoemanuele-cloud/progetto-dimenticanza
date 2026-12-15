@@ -1,24 +1,28 @@
 class_name CombatScene
 extends Control
 
-## Categorized 640x360 frontal anatomical combat arena (ADR-010, ADR-013, ADR-023, ADR-027 v2).
-## Zero explicit enemy intents, zero numeric limb HP (descriptive states + Fractured hallucination),
-## direct sprite aiming on EnemyAnatomicalRig, 2-tier Command Dock, and Multi-Spell Kinesis Grimoire.
+## Categorized 640x360 frontal anatomical combat arena (ADR-010, ADR-013, ADR-023, ADR-027 v2, W08-C).
+## 6 independent targetable limbs, separated DIST: | MIND: top bar, explicit Extractor Banner,
+## qualitative accuracy tags (zero numeric enemy HP, zero explicit intents), Incapacitated final choice panel,
+## and dedicated per-action CombatVFXController animations.
 
 const DEFAULT_ENEMY_PATH: String = "res://data/enemies/test_rat_mutant.tres"
 
 const COLOR_IVORY: Color = Color(0.922, 0.890, 0.824, 1.0)
 const COLOR_BRASS: Color = Color(0.78, 0.65, 0.36, 1.0)
 const COLOR_CRIMSON: Color = Color(0.84, 0.24, 0.24, 1.0)
+const COLOR_EMERALD: Color = Color(0.45, 0.84, 0.62, 1.0)
 const COLOR_MUTED: Color = Color(0.58, 0.56, 0.62, 1.0)
 const COLOR_AP_FULL: Color = Color(0.92, 0.76, 0.34, 1.0)
 const COLOR_AP_EMPTY: Color = Color(0.20, 0.18, 0.24, 1.0)
 
 const AIM_SLOT_ORDER: Array[GameEnums.AnatomicalSlot] = [
 	GameEnums.AnatomicalSlot.HEAD,
-	GameEnums.AnatomicalSlot.UPPER_LIMBS,
+	GameEnums.AnatomicalSlot.LEFT_ARM,
+	GameEnums.AnatomicalSlot.RIGHT_ARM,
 	GameEnums.AnatomicalSlot.TORSO,
-	GameEnums.AnatomicalSlot.LOWER_LIMBS,
+	GameEnums.AnatomicalSlot.LEFT_LEG,
+	GameEnums.AnatomicalSlot.RIGHT_LEG,
 ]
 
 @export var default_enemy: EnemyData = null
@@ -26,6 +30,7 @@ const AIM_SLOT_ORDER: Array[GameEnums.AnatomicalSlot] = [
 
 @onready var combat_manager: CombatManager = $CombatManager
 @onready var enemy_rig: EnemyAnatomicalRig = $CenterStage/EnemyAnatomicalRig
+@onready var vfx_controller: CombatVFXController = $CombatVFXController
 
 @onready var _hp_label: Label = $TopBar/LeftStats/HpLabel
 @onready var _ap_gem_1: ColorRect = $TopBar/CenterStats/ApGem1
@@ -40,6 +45,11 @@ const AIM_SLOT_ORDER: Array[GameEnums.AnatomicalSlot] = [
 @onready var _aim_tooltip_panel: PanelContainer = $CenterStage/AimTooltipPanel
 @onready var _aim_tooltip_label: Label = $CenterStage/AimTooltipPanel/AimTooltipLabel
 
+@onready var _extract_banner: PanelContainer = $CenterStage/ExtractBanner
+@onready var _extract_header_label: Label = $CenterStage/ExtractBanner/ExtractVBox/ExtractHeaderLabel
+@onready var _extract_req_label: Label = $CenterStage/ExtractBanner/ExtractVBox/ExtractReqLabel
+@onready var _extract_status_label: Label = $CenterStage/ExtractBanner/ExtractVBox/ExtractStatusLabel
+
 @onready var _log_prev_label: Label = $CompactLog/LogPrevLabel
 @onready var _log_curr_label: Label = $CompactLog/LogCurrLabel
 
@@ -49,6 +59,7 @@ const AIM_SLOT_ORDER: Array[GameEnums.AnatomicalSlot] = [
 @onready var _sub_close_btn: Button = $SubMenuPanel/SubVBox/SubHeaderRow/SubCloseButton
 @onready var _sub_items_list: VBoxContainer = $SubMenuPanel/SubVBox/SubItemsList
 
+@onready var _command_dock: PanelContainer = $CommandDock
 @onready var _cat_physical_btn: Button = $CommandDock/DockRow/PhysicalButton
 @onready var _cat_kinesis_btn: Button = $CommandDock/DockRow/KinesisButton
 @onready var _cat_extract_btn: Button = $CommandDock/DockRow/ExtractButton
@@ -56,6 +67,11 @@ const AIM_SLOT_ORDER: Array[GameEnums.AnatomicalSlot] = [
 @onready var _cat_tactics_btn: Button = $CommandDock/DockRow/TacticsButton
 @onready var _cat_overcast_btn: Button = $CommandDock/DockRow/OvercastButton
 @onready var _cat_end_turn_btn: Button = $CommandDock/DockRow/EndTurnButton
+
+@onready var _incap_panel: PanelContainer = $IncapacitatedPanel
+@onready var _incap_finish_btn: Button = $IncapacitatedPanel/IncapVBox/IncapButtonRow/FinishOffButton
+@onready var _incap_extract_btn: Button = $IncapacitatedPanel/IncapVBox/IncapButtonRow/IncapExtractButton
+@onready var _incap_leave_btn: Button = $IncapacitatedPanel/IncapVBox/IncapButtonRow/LeaveItButton
 
 @onready var _overcast_modal: PanelContainer = $OvercastModal
 @onready var _overcast_list: VBoxContainer = $OvercastModal/ModalVBox/MemoryList
@@ -90,12 +106,20 @@ func _connect_signals() -> void:
 	combat_manager.ap_changed.connect(_on_ap_changed)
 	combat_manager.part_damaged.connect(_on_part_damaged)
 	combat_manager.part_destroyed.connect(_on_part_destroyed)
+	combat_manager.attack_missed.connect(_on_attack_missed)
+	combat_manager.action_performed.connect(_on_action_performed)
+	combat_manager.enemy_action_performed.connect(_on_enemy_action_performed)
+	combat_manager.enemy_incapacitated.connect(_on_enemy_incapacitated)
+	combat_manager.enemy_decapitated.connect(_on_enemy_decapitated)
 	combat_manager.break_refund_triggered.connect(_on_break_refund_triggered)
 	combat_manager.overcast_executed.connect(_on_overcast_executed)
 	combat_manager.combat_log_message.connect(_on_combat_log_message)
 	combat_manager.combat_ended.connect(_on_combat_ended)
 	combat_manager.player_hp_changed.connect(_on_player_hp_changed)
 	combat_manager.distance_changed.connect(_on_distance_changed)
+
+	if vfx_controller != null:
+		vfx_controller.animation_finished.connect(_on_vfx_finished)
 
 	enemy_rig.part_hovered.connect(_on_rig_part_hovered)
 	enemy_rig.part_clicked.connect(_on_rig_part_clicked)
@@ -107,6 +131,10 @@ func _connect_signals() -> void:
 	_cat_tactics_btn.pressed.connect(_on_category_pressed.bind(&"tactics"))
 	_cat_overcast_btn.pressed.connect(_on_overcast_open_pressed)
 	_cat_end_turn_btn.pressed.connect(_on_end_turn_pressed)
+
+	_incap_finish_btn.pressed.connect(_on_incap_finish_pressed)
+	_incap_extract_btn.pressed.connect(_on_incap_extract_pressed)
+	_incap_leave_btn.pressed.connect(_on_incap_leave_pressed)
 
 	_sub_switch_btn.pressed.connect(_on_kinesis_switch_pressed)
 	_sub_close_btn.pressed.connect(_close_sub_menu)
@@ -122,12 +150,34 @@ func get_enemy_rig() -> EnemyAnatomicalRig:
 	return enemy_rig
 
 
+func get_vfx_controller() -> CombatVFXController:
+	return vfx_controller
+
+
 func is_aim_mode_active() -> bool:
 	return _aim_mode
 
 
+func is_extract_banner_visible() -> bool:
+	return _extract_banner != null and _extract_banner.visible
+
+
+func get_extract_banner_text() -> String:
+	if _extract_banner == null:
+		return ""
+	return "%s\n%s\n%s" % [_extract_header_label.text, _extract_req_label.text, _extract_status_label.text]
+
+
+func is_incapacitated_panel_visible() -> bool:
+	return _incap_panel != null and _incap_panel.visible
+
+
 func get_aim_tooltip_text() -> String:
 	return _aim_tooltip_label.text if _aim_tooltip_label != null else ""
+
+
+func get_top_bar_status_text() -> String:
+	return "%s | %s" % [_dist_label.text, _mind_badge.text]
 
 
 func start_encounter(enemy: EnemyData) -> void:
@@ -139,17 +189,27 @@ func start_encounter(enemy: EnemyData) -> void:
 	_sub_panel.visible = false
 	_overcast_modal.visible = false
 	_result_banner.visible = false
+	_incap_panel.visible = false
+	_extract_banner.visible = false
 	_aim_tooltip_panel.visible = false
+	_command_dock.visible = true
 
 	enemy_rig.reset_rig()
 	enemy_rig.set_aim_mode(false, _focused_slot)
 
 	AudioManager.play_music_state(&"combat")
 	combat_manager.start_combat(enemy, GameState.player_hp if GameState.player_hp > 0 else CombatManager.DEFAULT_PLAYER_MAX_HP)
+	enemy_rig.set_distance_scale(combat_manager.current_distance)
 	_refresh_all_ui()
 
 
+func _is_input_locked() -> bool:
+	return vfx_controller != null and vfx_controller.is_animating
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_input_locked():
+		return
 	if combat_manager.state != CombatManager.CombatState.PLAYER_TURN:
 		return
 
@@ -218,7 +278,7 @@ func _ensure_valid_focused_slot() -> void:
 
 
 func open_category(category: StringName) -> void:
-	if combat_manager.state != CombatManager.CombatState.PLAYER_TURN:
+	if _is_input_locked() or combat_manager.state != CombatManager.CombatState.PLAYER_TURN:
 		return
 	_cancel_aim_mode(false)
 	_overcast_modal.visible = false
@@ -235,12 +295,16 @@ func _on_category_pressed(category: StringName) -> void:
 	open_category(category)
 
 
-func _on_extract_category_pressed() -> void:
-	if combat_manager.state != CombatManager.CombatState.PLAYER_TURN:
+func open_extract_mode() -> void:
+	if _is_input_locked() or combat_manager.state != CombatManager.CombatState.PLAYER_TURN:
 		return
 	_close_sub_menu()
 	_overcast_modal.visible = false
 	_enter_aim_mode({ "type": &"extract" })
+
+
+func _on_extract_category_pressed() -> void:
+	open_extract_mode()
 
 
 func _close_sub_menu() -> void:
@@ -271,17 +335,22 @@ func _populate_sub_menu(category: StringName) -> void:
 			_add_sub_action_btn(
 				"%s [1 AP]  —  %s" % [LocalizationManager.translate_key("COMBAT_ACT_SLASH"), LocalizationManager.translate_key("COMBAT_ACT_SLASH_DESC")],
 				ap < 1,
-				func() -> void: _enter_aim_mode({ "type": &"light_attack" })
+				func() -> void: _enter_aim_mode({ "type": &"light_attack", "base_acc": CombatManager.LIGHT_ATTACK_ACCURACY })
 			)
 			_add_sub_action_btn(
 				"%s [1 AP]  —  %s" % [LocalizationManager.translate_key("COMBAT_ACT_SEVER"), LocalizationManager.translate_key("COMBAT_ACT_SEVER_DESC")],
 				ap < 1,
-				func() -> void: _enter_aim_mode({ "type": &"severing_cut" })
+				func() -> void: _enter_aim_mode({ "type": &"severing_cut", "base_acc": CombatManager.SEVERING_CUT_ACCURACY })
 			)
 			_add_sub_action_btn(
 				"%s [2 AP]  —  %s" % [LocalizationManager.translate_key("COMBAT_ACT_SNP"), LocalizationManager.translate_key("COMBAT_ACT_SNP_DESC")],
 				ap < 2,
-				func() -> void: _enter_aim_mode({ "type": &"charged_snp" })
+				func() -> void: _enter_aim_mode({ "type": &"charged_snp", "base_acc": CombatManager.CHARGED_SNP_ACCURACY })
+			)
+			_add_sub_action_btn(
+				"%s [2 AP]  —  %s" % [LocalizationManager.translate_key("COMBAT_ACT_CLEAVE"), LocalizationManager.translate_key("COMBAT_ACT_CLEAVE_DESC")],
+				ap < 2,
+				func() -> void: _enter_aim_mode({ "type": &"wide_cleave", "base_acc": CombatManager.WIDE_CLEAVE_ACCURACY })
 			)
 
 		&"kinesis":
@@ -313,12 +382,12 @@ func _populate_sub_menu(category: StringName) -> void:
 				_add_sub_action_btn(
 					"%s [1 AP]" % kin.name_key,
 					ap < 1,
-					func() -> void: _enter_aim_mode({ "type": &"legacy_kinesis", "kinesis": kin, "heavy": false })
+					func() -> void: _enter_aim_mode({ "type": &"legacy_kinesis", "kinesis": kin, "heavy": false, "base_acc": CombatManager.LEGACY_KINESIS_ACCURACY })
 				)
 				_add_sub_action_btn(
 					"Heavy %s [2 AP]" % kin.name_key,
 					ap < 2,
-					func() -> void: _enter_aim_mode({ "type": &"legacy_kinesis", "kinesis": kin, "heavy": true })
+					func() -> void: _enter_aim_mode({ "type": &"legacy_kinesis", "kinesis": kin, "heavy": true, "base_acc": CombatManager.LEGACY_KINESIS_ACCURACY })
 				)
 
 		&"items":
@@ -381,7 +450,13 @@ func _on_spell_selected(kin: KinesisData, spell: KinesisSpellData) -> void:
 		AudioManager.play_sfx(&"ui_click", 0.05)
 		_refresh_all_ui()
 		return
-	_enter_aim_mode({ "type": &"kinesis_spell", "kinesis": kin, "spell": spell })
+	_enter_aim_mode({
+		"type": &"kinesis_spell",
+		"kinesis": kin,
+		"spell": spell,
+		"base_acc": spell.base_accuracy,
+		"sure_hit": spell.is_sure_hit,
+	})
 
 
 func _on_consumable_chosen(item_id: StringName) -> void:
@@ -416,10 +491,16 @@ func _enter_aim_mode(action_payload: Dictionary) -> void:
 	_close_sub_menu()
 	_pending_action = action_payload
 	_aim_mode = true
-	_ensure_valid_focused_slot()
+	var is_extract: bool = ((action_payload.get("type", &"") as StringName) == &"extract")
+	if is_extract:
+		_focused_slot = GameEnums.AnatomicalSlot.HEAD
+	else:
+		_ensure_valid_focused_slot()
 	enemy_rig.set_aim_mode(true, _focused_slot)
 	_aim_hint_label.text = LocalizationManager.translate_key("MENU_AIM_HINT")
-	_aim_hint_label.visible = true
+	_aim_hint_label.visible = not is_extract
+	_enemy_title_label.visible = not is_extract
+	_refresh_extract_banner(is_extract)
 	_refresh_aim_tooltip(_focused_slot)
 
 
@@ -429,8 +510,31 @@ func _cancel_aim_mode(play_sound: bool = true) -> void:
 	enemy_rig.set_aim_mode(false, _focused_slot)
 	_aim_hint_label.visible = false
 	_aim_tooltip_panel.visible = false
+	_extract_banner.visible = false
+	_enemy_title_label.visible = true
 	if play_sound:
 		AudioManager.play_sfx(&"ui_click", 0.04)
+
+
+func _refresh_extract_banner(show_banner: bool) -> void:
+	if _extract_banner == null:
+		return
+	if not show_banner or combat_manager.enemy_data == null:
+		_extract_banner.visible = false
+		return
+	var info: Dictionary = ExtractionSystem.get_band_banner_info(
+		GameState.extraction_band,
+		combat_manager.enemy_data.biology_state,
+		combat_manager.is_enemy_brain_intact()
+	)
+	_extract_header_label.text = String(info["header"])
+	_extract_req_label.text = String(info["requirements"])
+	_extract_status_label.text = "%s   |   %s" % [String(info["bio_tag"]), String(info["brain_tag"])]
+	_extract_status_label.add_theme_color_override(
+		"font_color",
+		COLOR_EMERALD if bool(info["allowed"]) else COLOR_CRIMSON
+	)
+	_extract_banner.visible = true
 
 
 func _on_rig_part_hovered(slot: GameEnums.AnatomicalSlot) -> void:
@@ -439,6 +543,8 @@ func _on_rig_part_hovered(slot: GameEnums.AnatomicalSlot) -> void:
 
 
 func _on_rig_part_clicked(slot: GameEnums.AnatomicalSlot) -> void:
+	if _is_input_locked():
+		return
 	_focused_slot = slot
 	if _aim_mode:
 		_confirm_aim_on_slot(slot)
@@ -465,6 +571,8 @@ func _confirm_aim_on_slot(slot: GameEnums.AnatomicalSlot) -> void:
 			combat_manager.perform_severing_cut(slot)
 		&"charged_snp":
 			combat_manager.perform_charged_snp_strike(slot)
+		&"wide_cleave":
+			combat_manager.perform_wide_cleave(slot)
 		&"kinesis_spell":
 			combat_manager.perform_kinesis_spell(
 				payload["kinesis"] as KinesisData,
@@ -497,22 +605,29 @@ func _refresh_aim_tooltip(slot: GameEnums.AnatomicalSlot) -> void:
 	var obs_name: String = combat_manager.get_observed_part_name(slot)
 	var obs_state: String = combat_manager.get_observed_part_state(slot)
 	var extra_note: String = ""
+	var act_type: StringName = _pending_action.get("type", &"") as StringName
+
 	if part.is_brain_housing and not combat_manager.is_enemy_brain_intact():
 		extra_note = " %s" % LocalizationManager.translate_key("COMBAT_NO_EXTRACT_TAG")
-	elif _aim_mode and (_pending_action.get("type", &"") as StringName) == &"extract":
+	elif _aim_mode and act_type == &"extract":
 		var ex_check: Dictionary = ExtractionSystem.can_extract_from(
 			GameState.extraction_band,
 			combat_manager.enemy_data.biology_state,
 			combat_manager.is_enemy_brain_intact()
 		)
-		extra_note = " [BAND MATCH]" if bool(ex_check["allowed"]) else " [%s]" % String(ex_check["reason"])
+		extra_note = " [BAND MATCH]" if bool(ex_check["allowed"]) else " [BLOCKED]"
+	elif not part.is_destroyed:
+		var base_acc: float = float(_pending_action.get("base_acc", CombatManager.LIGHT_ATTACK_ACCURACY))
+		var is_sure: bool = bool(_pending_action.get("sure_hit", false)) or (act_type == &"overcast")
+		var acc_key: String = combat_manager.get_qualitative_accuracy_key(slot, base_acc, is_sure)
+		extra_note = " %s" % LocalizationManager.translate_key(acc_key)
 
 	_aim_tooltip_label.text = "%s — %s%s" % [obs_name, obs_state, extra_note]
 	_aim_tooltip_panel.visible = true
 
 
 func _on_overcast_open_pressed() -> void:
-	if combat_manager.state != CombatManager.CombatState.PLAYER_TURN:
+	if _is_input_locked() or combat_manager.state != CombatManager.CombatState.PLAYER_TURN:
 		return
 	_close_sub_menu()
 	_cancel_aim_mode(false)
@@ -554,14 +669,37 @@ func _on_overcast_memory_chosen(memory: CoreMemoryData) -> void:
 	var kin: KinesisData = _get_active_kinesis()
 	if kin == null:
 		return
-	_enter_aim_mode({ "type": &"overcast", "memory": memory, "kinesis": kin })
+	_enter_aim_mode({ "type": &"overcast", "memory": memory, "kinesis": kin, "sure_hit": true })
 
 
 func _on_end_turn_pressed() -> void:
+	if _is_input_locked():
+		return
 	_close_sub_menu()
 	_close_overcast_modal()
 	_cancel_aim_mode(false)
 	combat_manager.end_player_turn()
+	_refresh_all_ui()
+
+
+func _on_incap_finish_pressed() -> void:
+	if _is_input_locked():
+		return
+	combat_manager.perform_finish_off()
+	_refresh_all_ui()
+
+
+func _on_incap_extract_pressed() -> void:
+	if _is_input_locked():
+		return
+	combat_manager.perform_extract()
+	_refresh_all_ui()
+
+
+func _on_incap_leave_pressed() -> void:
+	if _is_input_locked():
+		return
+	combat_manager.perform_leave_it()
 	_refresh_all_ui()
 
 
@@ -576,6 +714,10 @@ func _on_restart_pressed() -> void:
 		start_encounter(enemy_res)
 
 
+func _on_vfx_finished(_effect_id: StringName) -> void:
+	_refresh_all_ui()
+
+
 func _on_turn_started(_turn_number: int, _state: CombatManager.CombatState) -> void:
 	_ensure_valid_focused_slot()
 	_refresh_all_ui()
@@ -583,6 +725,47 @@ func _on_turn_started(_turn_number: int, _state: CombatManager.CombatState) -> v
 
 func _on_ap_changed(_cur: int, _max_ap: int) -> void:
 	_refresh_all_ui()
+
+
+func _on_action_performed(action_id: StringName, target_slot: GameEnums.AnatomicalSlot, hit: bool, meta: Dictionary) -> void:
+	if vfx_controller == null:
+		return
+	var pos: Vector2 = enemy_rig.get_slot_stage_position(target_slot) if enemy_rig != null else Vector2(320.0, 120.0)
+	if not hit:
+		vfx_controller.play_effect(&"miss", pos, meta)
+	else:
+		vfx_controller.play_effect(action_id, pos, meta)
+
+
+func _on_attack_missed(attacker_is_player: bool, _target_slot: GameEnums.AnatomicalSlot, _action_id: StringName) -> void:
+	AudioManager.play_sfx(&"miss", 0.08)
+	if attacker_is_player and enemy_rig != null:
+		enemy_rig.play_sidestep_miss()
+
+
+func _on_enemy_action_performed(_slot: GameEnums.AnatomicalSlot, intent: EnemyAIController.PartIntent, hit: bool, _damage: int) -> void:
+	if intent == EnemyAIController.PartIntent.DEFEND or intent == EnemyAIController.PartIntent.NONE:
+		return
+	if enemy_rig != null:
+		enemy_rig.play_lunge()
+	if vfx_controller != null:
+		if hit:
+			AudioManager.play_sfx(&"hit_flesh", 0.08)
+			vfx_controller.play_effect(&"enemy_attack", Vector2(320.0, 180.0))
+		else:
+			vfx_controller.play_effect(&"miss", Vector2(320.0, 220.0))
+
+
+func _on_enemy_incapacitated() -> void:
+	_close_sub_menu()
+	_close_overcast_modal()
+	_cancel_aim_mode(false)
+	_refresh_all_ui()
+
+
+func _on_enemy_decapitated() -> void:
+	if enemy_rig != null:
+		enemy_rig.play_death_collapse()
 
 
 func _on_part_damaged(slot: GameEnums.AnatomicalSlot, _dmg: int, _rem: int, _max_hp: int) -> void:
@@ -614,7 +797,9 @@ func _on_player_hp_changed(_cur: int, _max_hp: int) -> void:
 	_refresh_all_ui()
 
 
-func _on_distance_changed(_new_dist: GameEnums.CombatDistance) -> void:
+func _on_distance_changed(new_dist: GameEnums.CombatDistance) -> void:
+	if enemy_rig != null:
+		enemy_rig.set_distance_scale(new_dist)
 	_refresh_all_ui()
 
 
@@ -637,12 +822,15 @@ func _on_combat_ended(final_state: CombatManager.CombatState) -> void:
 	_close_sub_menu()
 	_close_overcast_modal()
 	_cancel_aim_mode(false)
+	_incap_panel.visible = false
+	if final_state == CombatManager.CombatState.VICTORY and enemy_rig != null:
+		enemy_rig.play_death_collapse()
 	_result_banner.visible = true
 	match final_state:
 		CombatManager.CombatState.VICTORY:
 			_result_label.text = "VICTORY — TARGET NEUTRALIZED (OBOLS: %d)" % GameState.obols
 		CombatManager.CombatState.FLED:
-			_result_label.text = "RETREATED INTO THE CONDUIT"
+			_result_label.text = "DISENGAGED FROM THE CONDUIT"
 		_:
 			_result_label.text = "DEFEAT — CONSCIOUSNESS SEVERED"
 	_refresh_all_ui()
@@ -658,7 +846,7 @@ func _refresh_all_ui() -> void:
 		(_glitch_rect.material as ShaderMaterial).set_shader_parameter("intensity", glitch_intensity)
 
 	_hp_label.text = "HP %d/%d" % [combat_manager.player_hp, combat_manager.player_max_hp]
-	_dist_label.text = CombatManager._distance_label(combat_manager.current_distance)
+	_dist_label.text = "DIST: %s" % CombatManager._distance_label(combat_manager.current_distance)
 
 	var ap: int = combat_manager.current_ap
 	_ap_gem_1.color = COLOR_AP_FULL if ap >= 1 else COLOR_AP_EMPTY
@@ -669,7 +857,7 @@ func _refresh_all_ui() -> void:
 	_break_badge.visible = not combat_manager.break_refund_used_this_turn
 
 	var thresh: MindViceManager.ThresholdState = MindViceManager.get_threshold()
-	_mind_badge.text = MindViceManager.get_threshold_label(thresh)
+	_mind_badge.text = "MIND: %s" % MindViceManager.get_threshold_label(thresh)
 	match thresh:
 		MindViceManager.ThresholdState.LUCID:
 			_mind_badge.add_theme_color_override("font_color", COLOR_IVORY)
@@ -679,7 +867,14 @@ func _refresh_all_ui() -> void:
 			_mind_badge.add_theme_color_override("font_color", COLOR_CRIMSON)
 
 	var enemy_name: String = combat_manager.enemy_data.name_key if combat_manager.enemy_data != null else ""
-	_enemy_title_label.text = enemy_name
+	var stance_suffix: String = ""
+	if combat_manager.state == CombatManager.CombatState.ENEMY_INCAPACITATED:
+		stance_suffix = " [INCAPACITATED]"
+	elif combat_manager.is_enemy_prone():
+		stance_suffix = " [PRONE]"
+	elif combat_manager.is_enemy_staggered():
+		stance_suffix = " [STAGGERED]"
+	_enemy_title_label.text = "%s%s" % [enemy_name, stance_suffix]
 
 	# Localized Dock Labels
 	_cat_physical_btn.text = LocalizationManager.translate_key("COMBAT_CAT_PHYSICAL")
@@ -690,23 +885,27 @@ func _refresh_all_ui() -> void:
 	_cat_overcast_btn.text = LocalizationManager.translate_key("COMBAT_CAT_OVERCAST")
 	_cat_end_turn_btn.text = LocalizationManager.translate_key("COMBAT_CAT_END_TURN")
 
-	var is_player_turn: bool = (combat_manager.state == CombatManager.CombatState.PLAYER_TURN)
-	var kin: KinesisData = _get_active_kinesis()
-	_cat_physical_btn.disabled = not (is_player_turn and ap >= 1)
-	_cat_kinesis_btn.disabled = not (is_player_turn and ap >= 1 and kin != null)
-	_cat_items_btn.disabled = not (is_player_turn and ap >= 1)
-	_cat_tactics_btn.disabled = not (is_player_turn and ap >= 1)
-	_cat_end_turn_btn.disabled = not is_player_turn
-
-	var extract_ok: bool = false
-	if is_player_turn and ap >= 1 and combat_manager.enemy_data != null:
+	var is_incap: bool = (combat_manager.state == CombatManager.CombatState.ENEMY_INCAPACITATED)
+	_incap_panel.visible = is_incap
+	_command_dock.visible = not is_incap
+	if is_incap and combat_manager.enemy_data != null:
 		var ex_check: Dictionary = ExtractionSystem.can_extract_from(
 			GameState.extraction_band,
 			combat_manager.enemy_data.biology_state,
 			combat_manager.is_enemy_brain_intact()
 		)
-		extract_ok = bool(ex_check["allowed"])
-	_cat_extract_btn.disabled = not extract_ok
+		var can_ex: bool = bool(ex_check["allowed"]) and not combat_manager.extracted_while_incapacitated
+		_incap_extract_btn.disabled = not can_ex
+
+	var is_player_turn: bool = (combat_manager.state == CombatManager.CombatState.PLAYER_TURN) and not _is_input_locked()
+	var kin: KinesisData = _get_active_kinesis()
+	_cat_physical_btn.disabled = not (is_player_turn and ap >= 1)
+	_cat_kinesis_btn.disabled = not (is_player_turn and ap >= 1 and kin != null)
+	# Keep EXTRACT selectable when AP >= 1 so player can inspect Extractor Banner requirements even if blocked!
+	_cat_extract_btn.disabled = not (is_player_turn and ap >= 1 and combat_manager.enemy_data != null)
+	_cat_items_btn.disabled = not (is_player_turn and ap >= 1)
+	_cat_tactics_btn.disabled = not (is_player_turn and ap >= 1)
+	_cat_end_turn_btn.disabled = not is_player_turn
 
 	var has_unburned: bool = false
 	for mem: CoreMemoryData in GameState.core_memories:
@@ -718,6 +917,8 @@ func _refresh_all_ui() -> void:
 
 	if _aim_tooltip_panel.visible:
 		_refresh_aim_tooltip(_focused_slot)
+	if _extract_banner.visible:
+		_refresh_extract_banner(true)
 
 
 ## Diagnostic helper for automated GUT verification: collects all visible text rendered in the combat UI.

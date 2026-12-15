@@ -2,7 +2,7 @@ class_name ExtractionSystem
 extends RefCounted
 
 ## Pure domain rules for Exo-Memory 99% Rule (ADR-003), Intact Brain Rule (ADR-011),
-## and Single-Band Surgical-Organic Tuning (ADR-032).
+## and Single-Band Surgical-Organic Tuning (ADR-032, W08-C Extractor Banner metadata).
 
 const MAX_EXO_RATIO: float = 0.99
 const MIN_PERSONAL_RATIO: float = 0.01
@@ -80,4 +80,56 @@ static func can_extract_from(
 	return {
 		"allowed": false,
 		"reason": "UNKNOWN_BAND",
+	}
+
+
+## W08-C: Returns structured extractor metadata and real-time checklist tags for the Combat Extract Banner.
+static func get_band_banner_info(
+	band: GameEnums.ExtractionBand,
+	target_state: GameEnums.TargetBiologyState,
+	brain_intact: bool
+) -> Dictionary:
+	var header: String = ""
+	var req_desc: String = ""
+	var bio_ok: bool = false
+	var bio_tag: String = ""
+
+	match band:
+		GameEnums.ExtractionBand.LIMBIC_PREVERBAL:
+			header = "EXTRACTOR: DRUID [LIMBIC PREVERBAL]"
+			req_desc = "Requires: Living Animal + Intact Brain"
+			bio_ok = (target_state == GameEnums.TargetBiologyState.ANIMAL)
+			bio_tag = "[OK] Animal" if bio_ok else "[BLOCKED] Requires Living Animal"
+		GameEnums.ExtractionBand.POST_MORTEM:
+			header = "EXTRACTOR: NECROMANCER [POST-MORTEM]"
+			req_desc = "Requires: Fresh Corpse + Intact Brain"
+			bio_ok = (target_state == GameEnums.TargetBiologyState.FRESH_CORPSE)
+			bio_tag = "[OK] Fresh Corpse" if bio_ok else "[BLOCKED] Target Must Be Dead"
+		GameEnums.ExtractionBand.BETA_GAMMA:
+			header = "EXTRACTOR: TELEPATH [BETA-GAMMA]"
+			req_desc = "Requires: Awake Human + Intact Brain"
+			bio_ok = (target_state == GameEnums.TargetBiologyState.AWAKE_HUMAN)
+			bio_tag = "[OK] Awake Human" if bio_ok else "[BLOCKED] Requires Awake Human"
+		GameEnums.ExtractionBand.THETA_DELTA:
+			header = "EXTRACTOR: ONEIROPHAGE [THETA-DELTA]"
+			req_desc = "Requires: Sleeping/Coma Human + Intact Brain"
+			bio_ok = (target_state == GameEnums.TargetBiologyState.SLEEPING_OR_COMA_HUMAN)
+			bio_tag = "[OK] Sedated Human" if bio_ok else "[BLOCKED] Requires Sleeping Human"
+		_:
+			header = "EXTRACTOR: THE SHELL [NONE]"
+			req_desc = "SNC Extraction Tuning Physically Blocked"
+			bio_ok = false
+			bio_tag = "[BLOCKED] No Extraction Band"
+
+	var brain_tag: String = "[OK] Brain Intact" if brain_intact else "[BLOCKED] Brain Shattered"
+	var check: Dictionary = can_extract_from(band, target_state, brain_intact)
+	return {
+		"header": header,
+		"requirements": req_desc,
+		"bio_tag": bio_tag,
+		"brain_tag": brain_tag,
+		"bio_ok": bio_ok,
+		"brain_ok": brain_intact,
+		"allowed": bool(check["allowed"]),
+		"reason": String(check["reason"]),
 	}

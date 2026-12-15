@@ -82,6 +82,8 @@ static func build_hematokinesis() -> KinesisData:
 	blood_lance.corruption_cost = 0.0
 	blood_lance.base_damage = 13
 	blood_lance.sever_multiplier = 1.0
+	blood_lance.base_accuracy = 0.90
+	blood_lance.is_sure_hit = false
 	blood_lance.applies_bleed = true
 	blood_lance.requires_target = true
 
@@ -93,6 +95,8 @@ static func build_hematokinesis() -> KinesisData:
 	coagulate.buffer_cost = 6
 	coagulate.corruption_cost = 0.0
 	coagulate.base_damage = 0
+	coagulate.base_accuracy = 1.0
+	coagulate.is_sure_hit = true
 	coagulate.heals_self = 22
 	coagulate.self_armor_bonus = 4
 	coagulate.requires_target = false
@@ -106,6 +110,8 @@ static func build_hematokinesis() -> KinesisData:
 	arterial_rupture.corruption_cost = 0.0
 	arterial_rupture.base_damage = 18
 	arterial_rupture.sever_multiplier = 1.65
+	arterial_rupture.base_accuracy = 0.85
+	arterial_rupture.is_sure_hit = false
 	arterial_rupture.applies_bleed = true
 	arterial_rupture.requires_target = true
 
@@ -118,6 +124,8 @@ static func build_hematokinesis() -> KinesisData:
 	crimson_siphon.corruption_cost = 8.0
 	crimson_siphon.base_damage = 11
 	crimson_siphon.sever_multiplier = 1.0
+	crimson_siphon.base_accuracy = 0.88
+	crimson_siphon.is_sure_hit = false
 	crimson_siphon.heals_self = 14
 	crimson_siphon.requires_target = true
 
@@ -145,6 +153,8 @@ static func build_telekinesis() -> KinesisData:
 	kinetic_snap.buffer_cost = 6
 	kinetic_snap.base_damage = 12
 	kinetic_snap.sever_multiplier = 1.0
+	kinetic_snap.base_accuracy = 0.90
+	kinetic_snap.is_sure_hit = false
 	kinetic_snap.requires_target = true
 
 	var vector_shear: KinesisSpellData = KinesisSpellData.new()
@@ -155,6 +165,8 @@ static func build_telekinesis() -> KinesisData:
 	vector_shear.buffer_cost = 10
 	vector_shear.base_damage = 17
 	vector_shear.sever_multiplier = 1.5
+	vector_shear.base_accuracy = 0.84
+	vector_shear.is_sure_hit = false
 	vector_shear.requires_target = true
 
 	var spatial_ward: KinesisSpellData = KinesisSpellData.new()
@@ -164,6 +176,8 @@ static func build_telekinesis() -> KinesisData:
 	spatial_ward.ap_cost = 1
 	spatial_ward.buffer_cost = 5
 	spatial_ward.base_damage = 0
+	spatial_ward.base_accuracy = 1.0
+	spatial_ward.is_sure_hit = true
 	spatial_ward.self_armor_bonus = 6
 	spatial_ward.requires_target = false
 
