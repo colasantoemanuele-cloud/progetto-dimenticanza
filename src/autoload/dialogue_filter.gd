@@ -76,10 +76,16 @@ func filter_line(raw_text: String, context: Dictionary = {}) -> String:
 	if is_knowledge_degraded():
 		text = _apply_knowledge_glyphs(text)
 
-	# 3. Extraction Band Corruption Filters (active >= 35.0 mild, >= 65.0 severe)
+	# 3. Extraction Band Corruption Filters (active >= 35.0 mild, >= 65.0 severe;
+	# ADR-033: Druid Broca/Wernicke atrophy below 65% integrity also amplifies pre-verbal degradation!)
 	var cor: float = MindViceManager.livello_corruzione
-	if cor >= CORRUPTION_MILD_THRESHOLD:
-		var is_severe: bool = cor >= CORRUPTION_SEVERE_THRESHOLD
+	var lang_integrity: float = GameState.anatomy_system.get_language_integrity() if GameState.anatomy_system != null else 100.0
+	var druid_atrophy_active: bool = (
+		GameState.extraction_band == GameEnums.ExtractionBand.LIMBIC_PREVERBAL
+		and lang_integrity < 65.0
+	)
+	if cor >= CORRUPTION_MILD_THRESHOLD or druid_atrophy_active:
+		var is_severe: bool = cor >= CORRUPTION_SEVERE_THRESHOLD or (druid_atrophy_active and lang_integrity < 42.0)
 		match GameState.extraction_band:
 			GameEnums.ExtractionBand.BETA_GAMMA:
 				text = _apply_telepath_corruption(text, is_severe)

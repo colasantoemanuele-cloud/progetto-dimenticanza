@@ -202,7 +202,12 @@ func start_encounter(enemy: EnemyData) -> void:
 	enemy_rig.set_aim_mode(false, _focused_slot)
 
 	AudioManager.play_music_state(&"combat")
-	combat_manager.start_combat(enemy, GameState.player_hp if GameState.player_hp > 0 else CombatManager.DEFAULT_PLAYER_MAX_HP)
+	var max_hp_eff: int = maxi(
+		GameState.player_max_hp,
+		BodyAnatomySystem.BASE_HUMAN_MAX_HP + (GameState.anatomy_system.get_total_max_hp_bonus() if GameState.anatomy_system != null else 0)
+	)
+	var cur_hp_eff: int = GameState.player_hp if GameState.player_hp > 0 else max_hp_eff
+	combat_manager.start_combat(enemy, cur_hp_eff, max_hp_eff)
 	enemy_rig.set_distance_scale(combat_manager.current_distance)
 	_refresh_all_ui()
 

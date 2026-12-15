@@ -407,6 +407,20 @@ limit_bottom = 360
 [node name="HudLayer" type="CanvasLayer" parent="."]
 layer = 5
 
+[node name="InspectHintLabel" type="Label" parent="HudLayer"]
+visible = false
+offset_left = 180.0
+offset_top = 12.0
+offset_right = 460.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.86, 0.78, 0.56, 0.85)
+theme_override_colors/font_shadow_color = Color(0.04, 0.03, 0.06, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 8
+text = "[TAB / I] Inspect Body & Mind"
+horizontal_alignment = 1
+
 [node name="PromptLabel" type="Label" parent="HudLayer"]
 visible = false
 offset_left = 140.0

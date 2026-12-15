@@ -30,6 +30,17 @@ const SHADER_PATHS: Array[String] = [
 	"res://assets/shaders/fog_drift.gdshader",
 ]
 
+const ANATOMY_UI_ASSETS: Array[String] = [
+	"res://assets/art/ui/anatomy/body_skin.png",
+	"res://assets/art/ui/anatomy/body_muscles.png",
+	"res://assets/art/ui/anatomy/body_organs.png",
+	"res://assets/art/ui/anatomy/body_bones.png",
+	"res://assets/art/ui/anatomy/body_nervous_snp.png",
+	"res://assets/art/ui/anatomy/body_corruption_overlay.png",
+	"res://assets/art/ui/anatomy/brain_snc_detail.png",
+	"res://assets/art/ui/anatomy/brain_corruption_overlay.png",
+]
+
 
 func test_all_pilot_textures_and_normal_maps_load_cleanly() -> void:
 	for path: String in DIFFUSE_ASSETS:
@@ -45,6 +56,12 @@ func test_all_pilot_textures_and_normal_maps_load_cleanly() -> void:
 
 	var light_tex: Texture2D = ResourceLoader.load("res://assets/art/ui/light_radial.png") as Texture2D
 	assert_not_null(light_tex, "Radial light mask must load cleanly.")
+
+	for a_path: String in ANATOMY_UI_ASSETS:
+		var a_tex: Texture2D = ResourceLoader.load(a_path) as Texture2D
+		assert_not_null(a_tex, "Anatomy UI plate must load cleanly: %s" % a_path)
+		assert_gt(a_tex.get_width(), 0)
+		assert_gt(a_tex.get_height(), 0)
 
 
 func test_all_three_gothic_shaders_compile_with_expected_uniforms() -> void:
@@ -94,7 +111,17 @@ func test_audio_manager_interactive_stream_and_sfx_headless_safe() -> void:
 			"SFX '%s' must be loaded and headless-playable." % String(sfx_key)
 		)
 
-	# W08-D Fix 4: Verify 10-cue generative ambient pool & anti-repeat scheduler
+	# W08-E Layer 2: Verify reactive tension music layer is loaded & scales with Corruption/Lucidity
+	assert_not_null(AudioManager.get_tension_layer_stream(), "Reactive tension layer OGG must be loaded.")
+	MindViceManager.reset_for_new_run()
+	AudioManager.play_music_state(&"exploration")
+	var tension_calm_db: float = AudioManager.get_tension_volume_db()
+	MindViceManager.add_corruption(70.0)
+	var tension_corrupt_db: float = AudioManager.get_tension_volume_db()
+	assert_gt(tension_corrupt_db, tension_calm_db + 10.0, "Reactive tension layer volume must rise when Corruption increases.")
+	MindViceManager.reset_for_new_run()
+
+	# W08-D Fix 4 / W08-E Layer 3: Verify 10-cue generative ambient pool & anti-repeat scheduler
 	assert_eq(AudioManager.get_ambient_cue_count(), 10, "AudioManager must preload all 10 generative ambient cues.")
 	AudioManager.play_music_state(&"exploration")
 	var prev_idx: int = -1
@@ -131,7 +158,10 @@ func test_legal_ai_asset_log_covers_all_generated_art_and_audio_files() -> void:
 	for p: String in NORMAL_ASSETS:
 		all_expected.append(p.trim_prefix("res://"))
 	all_expected.append("assets/art/ui/light_radial.png")
+	for a_path: String in ANATOMY_UI_ASSETS:
+		all_expected.append(a_path.trim_prefix("res://"))
 	all_expected.append("assets/audio/music/bgm_exploration.ogg")
+	all_expected.append("assets/audio/music/bgm_tension_layer.ogg")
 	all_expected.append("assets/audio/music/bgm_combat.ogg")
 	for sfx_path: Variant in AudioManager.SFX_PATHS.values():
 		all_expected.append(String(sfx_path).trim_prefix("res://"))

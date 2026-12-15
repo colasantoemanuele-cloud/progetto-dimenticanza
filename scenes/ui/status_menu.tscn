@@ -1,43 +1,44 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/ui/status_menu.gd" id="1_menu"]
-[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_player.png" id="2_portrait"]
-[ext_resource type="PackedScene" path="res://scenes/ui/mind_vice_bar.tscn" id="3_mvb"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/anatomy/body_skin.png" id="2_skin"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/anatomy/body_corruption_overlay.png" id="3_cor"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mind_vice_bar.tscn" id="4_mvb"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_Main"]
-bg_color = Color(0.063, 0.059, 0.094, 0.97)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.612, 0.494, 0.267, 1)
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_Sub"]
-bg_color = Color(0.086, 0.082, 0.125, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.42, 0.34, 0.19, 1)
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_TabBtn"]
-bg_color = Color(0.11, 0.10, 0.15, 1)
+bg_color = Color(0.058, 0.054, 0.088, 0.98)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.612, 0.494, 0.267, 1)
 content_margin_left = 8.0
-content_margin_top = 3.0
+content_margin_top = 6.0
 content_margin_right = 8.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_Sub"]
+bg_color = Color(0.082, 0.078, 0.120, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.34, 0.19, 1)
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_Btn"]
+bg_color = Color(0.105, 0.098, 0.148, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.56, 0.45, 0.24, 1)
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
 content_margin_bottom = 3.0
 
 [node name="StatusMenu" type="Control"]
@@ -57,59 +58,50 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.025, 0.02, 0.04, 0.82)
+color = Color(0.02, 0.018, 0.035, 0.85)
 
 [node name="MainPanel" type="PanelContainer" parent="."]
 layout_mode = 0
-offset_left = 24.0
-offset_top = 18.0
-offset_right = 616.0
-offset_bottom = 342.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 628.0
+offset_bottom = 350.0
 theme_override_styles/panel = SubResource("StyleBox_Main")
 
 [node name="RootVBox" type="VBoxContainer" parent="MainPanel"]
 layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="TopHeader" type="HBoxContainer" parent="MainPanel/RootVBox"]
+layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TabBar" type="HBoxContainer" parent="MainPanel/RootVBox"]
+[node name="TitleLabel" type="Label" parent="MainPanel/RootVBox/TopHeader"]
 layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TabStatusButton" type="Button" parent="MainPanel/RootVBox/TabBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
+theme_override_colors/font_color = Color(0.92, 0.78, 0.42, 1)
 theme_override_font_sizes/font_size = 9
-theme_override_styles/normal = SubResource("StyleBox_TabBtn")
-text = "STATUS"
+text = "ANATOMICAL INSPECTOR"
 
-[node name="TabMemoriesButton" type="Button" parent="MainPanel/RootVBox/TabBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 9
-theme_override_styles/normal = SubResource("StyleBox_TabBtn")
-text = "MEMORIES"
-
-[node name="TabKinesisButton" type="Button" parent="MainPanel/RootVBox/TabBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 9
-theme_override_styles/normal = SubResource("StyleBox_TabBtn")
-text = "KINESIS & IMPLANTS"
-
-[node name="TabSystemButton" type="Button" parent="MainPanel/RootVBox/TabBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 9
-theme_override_styles/normal = SubResource("StyleBox_TabBtn")
-text = "SYSTEM"
-
-[node name="CloseHintLabel" type="Label" parent="MainPanel/RootVBox/TabBar"]
+[node name="VitalsHeaderLabel" type="Label" parent="MainPanel/RootVBox/TopHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.68, 0.62, 0.52, 1)
+theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
 theme_override_font_sizes/font_size = 8
-text = "[TAB / ESC] Close"
-horizontal_alignment = 2
+text = "HP 100/100  |  OBOLS 25  |  SELF 100%"
+horizontal_alignment = 1
+
+[node name="SystemToggleButton" type="Button" parent="MainPanel/RootVBox/TopHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+text = "SYSTEM"
+
+[node name="CloseHintLabel" type="Label" parent="MainPanel/RootVBox/TopHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.62, 0.52, 1)
+theme_override_font_sizes/font_size = 7
+text = "[TAB / I / ESC]"
 
 [node name="Divider" type="ColorRect" parent="MainPanel/RootVBox"]
 custom_minimum_size = Vector2(0, 1)
@@ -120,140 +112,209 @@ color = Color(0.612, 0.494, 0.267, 0.65)
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="StatusPage" type="HBoxContainer" parent="MainPanel/RootVBox/ContentBox"]
+[node name="InspectorWorkspace" type="HBoxContainer" parent="MainPanel/RootVBox/ContentBox"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 6
 
-[node name="LeftCol" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/StatusPage"]
-layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="PortraitFrame" type="PanelContainer" parent="MainPanel/RootVBox/ContentBox/StatusPage/LeftCol"]
-custom_minimum_size = Vector2(108, 108)
+[node name="LeftNavPanel" type="PanelContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace"]
+custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBox_Sub")
 
-[node name="PortraitRect" type="TextureRect" parent="MainPanel/RootVBox/ContentBox/StatusPage/LeftCol/PortraitFrame"]
-texture_filter = 1
-custom_minimum_size = Vector2(96, 96)
+[node name="LeftNavVBox" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel"]
 layout_mode = 2
-texture = ExtResource("2_portrait")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="RightCol" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/StatusPage"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="MindViceBar" parent="MainPanel/RootVBox/ContentBox/StatusPage/RightCol" instance=ExtResource("3_mvb")]
-custom_minimum_size = Vector2(400, 28)
-layout_mode = 2
-
-[node name="VitalsRow" type="HBoxContainer" parent="MainPanel/RootVBox/ContentBox/StatusPage/RightCol"]
-layout_mode = 2
-theme_override_constants/separation = 24
-
-[node name="HpLabel" type="Label" parent="MainPanel/RootVBox/ContentBox/StatusPage/RightCol/VitalsRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 10
-text = "HP: 100 / 100"
-
-[node name="ObolsLabel" type="Label" parent="MainPanel/RootVBox/ContentBox/StatusPage/RightCol/VitalsRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.72, 0.40, 1)
-theme_override_font_sizes/font_size = 10
-text = "OBOLS: 25"
-
-[node name="BandLabel" type="Label" parent="MainPanel/RootVBox/ContentBox/StatusPage/RightCol"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.78, 0.68, 1)
-theme_override_font_sizes/font_size = 9
-text = "Extraction Band: Limbic-Preverbal (Druid)"
-
-[node name="ThresholdNoteLabel" type="Label" parent="MainPanel/RootVBox/ContentBox/StatusPage/RightCol"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 9
-text = "Synaptic State: LUCID"
-
-[node name="MemoriesPage" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox"]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 8
-
-[node name="CoreHeader" type="Label" parent="MainPanel/RootVBox/ContentBox/MemoriesPage"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.70, 0.40, 1)
-theme_override_font_sizes/font_size = 9
-text = "CORE MEMORIES (IRREVERSIBLE IF BURNED)"
-
-[node name="CoreMemoriesList" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/MemoriesPage"]
-layout_mode = 2
-size_flags_vertical = 3
 theme_override_constants/separation = 4
 
-[node name="BufferDivider" type="ColorRect" parent="MainPanel/RootVBox/ContentBox/MemoriesPage"]
+[node name="LayersHeader" type="Label" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.70, 0.38, 1)
+theme_override_font_sizes/font_size = 8
+text = "5 BODY LAYERS"
+
+[node name="BtnLayerSkin" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "1. SKIN"
+
+[node name="BtnLayerMuscles" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "2. MUSCLES"
+
+[node name="BtnLayerOrgans" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "3. ORGANS"
+
+[node name="BtnLayerBones" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "4. BONES"
+
+[node name="BtnLayerNervous" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "5. NERVOUS"
+
+[node name="NervousSubRow" type="HBoxContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="BtnNervousSnp" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/NervousSubRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 7
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+text = "SNP"
+
+[node name="BtnNervousSnc" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/NervousSubRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 7
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+text = "SNC"
+
+[node name="SncSectionsBox" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="SncDiv" type="ColorRect" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.612, 0.494, 0.267, 0.45)
 
-[node name="BufferHeader" type="Label" parent="MainPanel/RootVBox/ContentBox/MemoriesPage"]
+[node name="BtnSncGraft" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.70, 0.40, 1)
-theme_override_font_sizes/font_size = 9
-text = "EXPERIENCE BUFFERS & EXO-MEMORIES"
+theme_override_font_sizes/font_size = 7
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "> Extract Graft"
 
-[node name="BuffersGrid" type="GridContainer" parent="MainPanel/RootVBox/ContentBox/MemoriesPage"]
+[node name="BtnSncKinesis" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox"]
 layout_mode = 2
-theme_override_constants/h_separation = 14
-theme_override_constants/v_separation = 4
-columns = 3
+theme_override_font_sizes/font_size = 7
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "> Kinesis Spells"
 
-[node name="KinesisPage" type="HBoxContainer" parent="MainPanel/RootVBox/ContentBox"]
-visible = false
+[node name="BtnSncMemories" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "> Hippocampus"
+
+[node name="BtnSncLobes" type="Button" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+theme_override_styles/normal = SubResource("StyleBox_Btn")
+alignment = 0
+text = "> Brain Lobes"
+
+[node name="CenterPlatePanel" type="PanelContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace"]
+custom_minimum_size = Vector2(182, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_Sub")
+
+[node name="PlateVBox" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="PlateTitleLabel" type="Label" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.74, 0.44, 1)
+theme_override_font_sizes/font_size = 8
+text = "LAYER 1 — EPIDERMIS"
+horizontal_alignment = 1
+
+[node name="PlateCanvas" type="Control" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BasePlateTexture" type="TextureRect" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox/PlateCanvas"]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+mouse_filter = 2
+texture = ExtResource("2_skin")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="KinesisPanel" type="PanelContainer" parent="MainPanel/RootVBox/ContentBox/KinesisPage"]
+[node name="CorruptionOverlayTexture" type="TextureRect" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox/PlateCanvas"]
+modulate = Color(1, 1, 1, 0)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_cor")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HotspotContainer" type="Control" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox/PlateCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BodyHorrorLabel" type="Label" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.68, 0.64, 1)
+theme_override_font_sizes/font_size = 7
+text = "TISSUE INTEGRITY: STABLE"
+horizontal_alignment = 1
+
+[node name="RightDetailPanel" type="PanelContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 2.0
 theme_override_styles/panel = SubResource("StyleBox_Sub")
 
-[node name="KinesisScroll" type="ScrollContainer" parent="MainPanel/RootVBox/ContentBox/KinesisPage/KinesisPanel"]
+[node name="RightDetailVBox" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/RightDetailPanel"]
 layout_mode = 2
-
-[node name="KinesisList" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/KinesisPage/KinesisPanel/KinesisScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="ImplantsPanel" type="PanelContainer" parent="MainPanel/RootVBox/ContentBox/KinesisPage"]
+[node name="MindViceBar" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/RightDetailPanel/RightDetailVBox" instance=ExtResource("4_mvb")]
+custom_minimum_size = Vector2(240, 22)
+layout_mode = 2
+
+[node name="DetailDivider" type="ColorRect" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/RightDetailPanel/RightDetailVBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.612, 0.494, 0.267, 0.45)
+
+[node name="DetailScroll" type="ScrollContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/RightDetailPanel/RightDetailVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="DetailList" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/InspectorWorkspace/RightDetailPanel/RightDetailVBox/DetailScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBox_Sub")
-
-[node name="ImplantsList" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox/KinesisPage/ImplantsPanel"]
-layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="SystemPage" type="VBoxContainer" parent="MainPanel/RootVBox/ContentBox"]
@@ -276,7 +337,7 @@ custom_minimum_size = Vector2(240, 28)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
 theme_override_font_sizes/font_size = 10
-theme_override_styles/normal = SubResource("StyleBox_TabBtn")
+theme_override_styles/normal = SubResource("StyleBox_Btn")
 text = "Language / Lingua: EN"
 
 [node name="VolRow" type="HBoxContainer" parent="MainPanel/RootVBox/ContentBox/SystemPage"]
@@ -288,7 +349,7 @@ alignment = 1
 custom_minimum_size = Vector2(36, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
-theme_override_styles/normal = SubResource("StyleBox_TabBtn")
+theme_override_styles/normal = SubResource("StyleBox_Btn")
 text = "-"
 
 [node name="VolValueLabel" type="Label" parent="MainPanel/RootVBox/ContentBox/SystemPage/VolRow"]
@@ -303,13 +364,13 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(36, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
-theme_override_styles/normal = SubResource("StyleBox_TabBtn")
+theme_override_styles/normal = SubResource("StyleBox_Btn")
 text = "+"
 
 [node name="ControlsLabel" type="Label" parent="MainPanel/RootVBox/ContentBox/SystemPage"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.72, 0.64, 1)
 theme_override_font_sizes/font_size = 8
-text = "WASD / Arrows: Move | E / Enter / Space: Interact | Tab / Esc: Status Menu"
+text = "WASD / Arrows: Move | E / Enter / Space: Interact | Tab / I / C / Esc: Body & Mind Inspector"
 horizontal_alignment = 1
 autowrap_mode = 3

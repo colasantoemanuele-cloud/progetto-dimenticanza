@@ -11,12 +11,19 @@ const MIN_PERSONAL_FLOOR: float = 1.0
 
 ## Computes how much of a spell's cost may be paid with exo-memories vs mandatory personal memory.
 ## Guarantees exo_used <= total_cost * 0.99 and personal_required >= max(1.0, total_cost * 0.01) when total_cost > 0.
-static func calculate_cast_cost(total_cost: float, available_exo: float) -> Dictionary:
+## ADR-034: Optional available_assimilated Exo-Memories can cover personal_required at the cost of Sense of Self.
+static func calculate_cast_cost(
+	total_cost: float,
+	available_exo: float,
+	available_assimilated: float = 0.0
+) -> Dictionary:
 	if total_cost <= 0.0:
 		return {
 			"exo_used": 0.0,
 			"personal_required": 0.0,
 			"max_exo_allowed": 0.0,
+			"assimilated_used": 0.0,
+			"true_personal_required": 0.0,
 		}
 
 	var min_personal: float = maxf(MIN_PERSONAL_FLOOR, total_cost * MIN_PERSONAL_RATIO)
@@ -24,11 +31,16 @@ static func calculate_cast_cost(total_cost: float, available_exo: float) -> Dict
 	var safe_exo: float = maxf(0.0, available_exo)
 	var exo_used: float = clampf(safe_exo, 0.0, max_exo_allowed)
 	var personal_required: float = maxf(min_personal, total_cost - exo_used)
+	var safe_assim: float = maxf(0.0, available_assimilated)
+	var assimilated_used: float = clampf(safe_assim, 0.0, personal_required)
+	var true_personal_required: float = maxf(0.0, personal_required - assimilated_used)
 
 	return {
 		"exo_used": exo_used,
 		"personal_required": personal_required,
 		"max_exo_allowed": max_exo_allowed,
+		"assimilated_used": assimilated_used,
+		"true_personal_required": true_personal_required,
 	}
 
 
@@ -143,12 +155,13 @@ static func calculate_extraction_chance(
 	is_incapacitated_or_dying: bool,
 	biology_state: GameEnums.TargetBiologyState,
 	is_staggered: bool,
-	is_prone: bool
+	is_prone: bool,
+	anatomy_bonus: float = 0.0
 ) -> float:
 	if is_incapacitated_or_dying or biology_state == GameEnums.TargetBiologyState.FRESH_CORPSE:
 		return 1.0
 
-	var chance: float = 0.25
+	var chance: float = 0.25 + maxf(0.0, anatomy_bonus)
 	var limb_slots: Array[GameEnums.AnatomicalSlot] = [
 		GameEnums.AnatomicalSlot.LEFT_ARM,
 		GameEnums.AnatomicalSlot.RIGHT_ARM,

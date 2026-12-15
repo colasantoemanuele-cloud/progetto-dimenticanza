@@ -121,7 +121,7 @@ var ai_controller: EnemyAIController = EnemyAIController.new()
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func start_combat(enemy_template: EnemyData, starting_player_hp: int = DEFAULT_PLAYER_MAX_HP) -> void:
+func start_combat(enemy_template: EnemyData, starting_player_hp: int = DEFAULT_PLAYER_MAX_HP, max_player_hp_override: int = -1) -> void:
 	if enemy_template == null:
 		return
 
@@ -140,8 +140,18 @@ func start_combat(enemy_template: EnemyData, starting_player_hp: int = DEFAULT_P
 		part_bleed_turns[part_copy.slot] = 0
 
 	enemy_data.parts = runtime_parts
-	player_max_hp = maxi(1, starting_player_hp)
-	player_hp = player_max_hp
+	var anatomy_max_hp: int = BodyAnatomySystem.BASE_HUMAN_MAX_HP
+	if GameState.anatomy_system != null:
+		anatomy_max_hp += GameState.anatomy_system.get_total_max_hp_bonus()
+	if max_player_hp_override > 0:
+		player_max_hp = maxi(1, max_player_hp_override)
+		player_hp = clampi(starting_player_hp, 1, player_max_hp)
+	elif starting_player_hp == DEFAULT_PLAYER_MAX_HP:
+		player_max_hp = maxi(DEFAULT_PLAYER_MAX_HP, anatomy_max_hp)
+		player_hp = player_max_hp
+	else:
+		player_max_hp = maxi(1, starting_player_hp)
+		player_hp = player_max_hp
 	GameState.player_max_hp = player_max_hp
 	GameState.player_hp = player_hp
 	player_bonus_armor = 0
@@ -240,7 +250,8 @@ func calculate_player_hit_chance(
 		return 1.0
 	var part: AnatomicalPartData = get_part(target_slot)
 	var penalty: float = part.evasion_penalty if part != null else 0.0
-	var chance: float = base_accuracy + penalty
+	var anatomy_acc: float = GameState.anatomy_system.get_total_accuracy_bonus() if GameState.anatomy_system != null else 0.0
+	var chance: float = base_accuracy + penalty + anatomy_acc
 	if target_slot == GameEnums.AnatomicalSlot.HEAD:
 		if is_enemy_prone():
 			chance += PRONE_HEAD_BONUS
@@ -370,6 +381,8 @@ func _get_implant_defense_bonus() -> int:
 	for implant: ImplantData in GameState.equipped_implants:
 		if implant != null:
 			total += implant.defense_bonus
+	if GameState.anatomy_system != null:
+		total += GameState.anatomy_system.get_total_damage_reduction()
 	return total
 
 
@@ -410,8 +423,10 @@ func _apply_damage_to_part(
 	)
 
 	var effective_damage: float = float(raw_damage)
-	if slot != GameEnums.AnatomicalSlot.TORSO and sever_multiplier > 1.0:
-		effective_damage *= sever_multiplier
+	var anatomy_sever: float = GameState.anatomy_system.get_total_sever_bonus() if GameState.anatomy_system != null else 0.0
+	var total_sever_mult: float = sever_multiplier + anatomy_sever
+	if slot != GameEnums.AnatomicalSlot.TORSO and total_sever_mult > 1.0:
+		effective_damage *= total_sever_mult
 	if hit_weakness:
 		effective_damage *= 1.5
 
@@ -575,21 +590,32 @@ func perform_kinesis_spell(
 	if not _can_spend_ap(spell.ap_cost):
 		return false
 
-	# Enforce ADR-003 (99% Rule) on experience buffer + exo-memories.
+	# Enforce ADR-003 (99% Rule) + ADR-034 (False Self Assimilated Exo-Memories fallback for personal cost)
 	var total_mem_cost: float = float(spell.buffer_cost)
 	var exo_needed: int = 0
 	var personal_needed: int = 0
 	if total_mem_cost > 0.0:
 		var avail_exo: float = float(GameState.get_exo_memory(kinesis.resonance_tag))
-		var split: Dictionary = ExtractionSystem.calculate_cast_cost(total_mem_cost, avail_exo)
+		var avail_assim: float = GameState.anatomy_system.assimilated_exo_memories if GameState.anatomy_system != null else 0.0
+		var split: Dictionary = ExtractionSystem.calculate_cast_cost(total_mem_cost, avail_exo, avail_assim)
 		exo_needed = int(floor(float(split["exo_used"])))
 		personal_needed = int(ceil(float(split["personal_required"])))
-		if GameState.get_experience(kinesis.resonance_tag) < personal_needed:
+		var avail_personal: int = GameState.get_experience(kinesis.resonance_tag)
+		if avail_personal >= personal_needed:
+			if exo_needed > 0:
+				GameState.spend_exo_memory(kinesis.resonance_tag, exo_needed)
+			GameState.spend_experience(kinesis.resonance_tag, personal_needed)
+		elif GameState.anatomy_system != null and float(avail_personal) + GameState.anatomy_system.assimilated_exo_memories >= float(personal_needed):
+			var shortfall: float = float(personal_needed - avail_personal)
+			if exo_needed > 0:
+				GameState.spend_exo_memory(kinesis.resonance_tag, exo_needed)
+			if avail_personal > 0:
+				GameState.spend_experience(kinesis.resonance_tag, avail_personal)
+			GameState.anatomy_system.consume_assimilated_exo_for_cast(shortfall)
+			combat_log_message.emit("FALSE SELF: Assimilated Exo-Memories paid the personal cost (Sense of Self eroded).")
+		else:
 			combat_log_message.emit("Insufficient personal Buffer for %s." % LocalizationManager.translate_key(spell.name_key))
 			return false
-		if exo_needed > 0:
-			GameState.spend_exo_memory(kinesis.resonance_tag, exo_needed)
-		GameState.spend_experience(kinesis.resonance_tag, personal_needed)
 
 	_spend_ap(spell.ap_cost)
 
@@ -747,13 +773,15 @@ func get_extraction_success_chance() -> float:
 		or state == CombatState.MORTALLY_WOUNDED
 		or enemy_is_fresh_corpse
 	)
+	var anatomy_bonus: float = GameState.anatomy_system.get_total_extraction_bonus() if GameState.anatomy_system != null else 0.0
 	return ExtractionSystem.calculate_extraction_chance(
 		runtime_parts,
 		part_hp,
 		is_helpless,
 		enemy_data.biology_state,
 		is_enemy_staggered(),
-		is_enemy_prone()
+		is_enemy_prone(),
+		anatomy_bonus
 	)
 
 
@@ -798,15 +826,17 @@ func perform_extract() -> bool:
 		intents_updated.emit(get_displayed_intents())
 		return true
 
+	var cor_discount: float = GameState.anatomy_system.get_extraction_corruption_discount() if GameState.anatomy_system != null else 0.0
+	var effective_cor_gain: float = maxf(1.0, EXTRACTION_CORRUPTION_GAIN - cor_discount)
 	GameState.add_exo_memory(enemy_data.exo_memory_tag, enemy_data.exo_memory_yield)
-	MindViceManager.add_corruption(EXTRACTION_CORRUPTION_GAIN)
+	MindViceManager.add_corruption(effective_cor_gain)
 	last_action_hit = true
 	last_extraction_succeeded = true
 	action_performed.emit(&"extract", GameEnums.AnatomicalSlot.HEAD, true, { "band": GameState.extraction_band })
 	combat_log_message.emit(
 		"Extracted +%d Exo-Memory (+%d Corruption)." % [
 			enemy_data.exo_memory_yield,
-			int(EXTRACTION_CORRUPTION_GAIN),
+			int(effective_cor_gain),
 		]
 	)
 	intents_updated.emit(get_displayed_intents())

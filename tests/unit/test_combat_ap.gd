@@ -306,6 +306,7 @@ func test_w08d_dynamic_extraction_probability_active_vs_helpless() -> void:
 
 	# 2. Mutilating legs + arms scales odds upward, clamped at 0.85 max in active combat
 	GameState.reset_state()
+	MindViceManager.reset_for_new_run()
 	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
 	_combat.start_combat(_make_test_enemy())
 	var kin: KinesisData = _make_kinesis(&"ext_kin", GameEnums.ResonanceTag.SPACE)

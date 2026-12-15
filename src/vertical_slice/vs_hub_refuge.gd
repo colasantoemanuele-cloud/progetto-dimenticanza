@@ -20,6 +20,7 @@ const BALLOON_SCENE: PackedScene = preload("res://scenes/ui/dialogue_balloon.tsc
 @onready var glitch_rect: ColorRect = $GlitchLayer/GlitchRect
 @onready var fade_rect: ColorRect = $FadeLayer/FadeRect
 @onready var prompt_label: Label = $HudLayer/PromptLabel
+@onready var inspect_hint_label: Label = get_node_or_null("HudLayer/InspectHintLabel") as Label
 @onready var inspect_panel: PanelContainer = $HudLayer/InspectPanel
 @onready var inspect_title_label: Label = $HudLayer/InspectPanel/InspectVBox/InspectTitleLabel
 @onready var inspect_body_label: Label = $HudLayer/InspectPanel/InspectVBox/InspectBodyLabel
@@ -30,6 +31,7 @@ var _last_portrait_material: ShaderMaterial = null
 var _lamp_time: float = 0.0
 var _transitioning: bool = false
 var _inspect_open: bool = false
+var _intro_hint_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -50,6 +52,10 @@ func _ready() -> void:
 		MindViceManager.mind_vice_updated.connect(_on_mind_vice_updated)
 
 	AudioManager.play_music_state(&"exploration")
+	if inspect_hint_label != null and DisplayServer.get_name() != "headless" and not bool(GameState.get_narrative_flag(&"refuge_inspect_hint_shown", false)):
+		GameState.set_narrative_flag(&"refuge_inspect_hint_shown", true)
+		inspect_hint_label.visible = true
+		_intro_hint_timer = 4.0
 	_refresh_atmosphere()
 	_fade_in()
 
@@ -90,6 +96,10 @@ func _process(delta: float) -> void:
 	_lamp_time += delta
 	if gaslamp_light != null:
 		gaslamp_light.energy = 1.35 + sin(_lamp_time * 5.2) * 0.06 + cos(_lamp_time * 11.7) * 0.03
+	if _intro_hint_timer > 0.0 and inspect_hint_label != null:
+		_intro_hint_timer -= delta
+		if _intro_hint_timer <= 0.0:
+			inspect_hint_label.visible = false
 	_update_context_prompt()
 
 

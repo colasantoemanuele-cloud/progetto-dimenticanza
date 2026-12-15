@@ -15,6 +15,7 @@ signal extraction_band_tuned(band: GameEnums.ExtractionBand)
 signal kinesis_unlocked(kinesis_id: StringName)
 signal implant_equipped(implant_id: StringName)
 signal narrative_flag_changed(flag_key: StringName, value: Variant)
+signal anatomy_changed()
 
 var obols: int = 0
 var player_max_hp: int = 100
@@ -30,10 +31,18 @@ var unlocked_kinesis: Array[KinesisData] = []
 var equipped_implants: Array[ImplantData] = []
 var klotho_carried: bool = false
 var narrative_flags: Dictionary = {}
+var anatomy_system: BodyAnatomySystem = BodyAnatomySystem.new()
 
 
 func _ready() -> void:
 	_init_tag_dictionaries()
+	if not MindViceManager.mind_vice_updated.is_connected(_on_mind_vice_updated):
+		MindViceManager.mind_vice_updated.connect(_on_mind_vice_updated)
+
+
+func _on_mind_vice_updated(_l: float, _luc: float, _f: float, _t: MindViceManager.ThresholdState) -> void:
+	if anatomy_system != null:
+		anatomy_system.sync_lobe_corruption_from_mind_vice(MindViceManager.livello_corruzione, extraction_band)
 
 
 func _init_tag_dictionaries() -> void:
@@ -60,6 +69,10 @@ func reset_state() -> void:
 	equipped_implants.clear()
 	klotho_carried = false
 	narrative_flags.clear()
+	if anatomy_system == null:
+		anatomy_system = BodyAnatomySystem.new()
+	else:
+		anatomy_system.reset_defaults()
 	state_reset.emit()
 
 
@@ -102,6 +115,8 @@ func set_extraction_band(band: GameEnums.ExtractionBand) -> bool:
 		return false
 
 	extraction_band = band
+	if anatomy_system != null:
+		anatomy_system.sync_lobe_corruption_from_mind_vice(MindViceManager.livello_corruzione, extraction_band)
 	extraction_band_tuned.emit(extraction_band)
 	return true
 
@@ -163,6 +178,8 @@ func add_exo_memory(tag: GameEnums.ResonanceTag, amount: int) -> void:
 	var current: int = int(exo_memories.get(tag, 0))
 	exo_memories[tag] = current + amount
 	exo_memories_changed.emit(tag, int(exo_memories[tag]))
+	if anatomy_system != null:
+		anatomy_system.process_exo_assimilation()
 
 
 func spend_exo_memory(tag: GameEnums.ResonanceTag, amount: int) -> bool:

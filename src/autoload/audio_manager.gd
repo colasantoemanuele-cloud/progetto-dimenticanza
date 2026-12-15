@@ -1,18 +1,22 @@
 extends Node
 
-## Adaptive 2-Layer Generative Horror Audio Manager (ADR-013, ADR-016, W08-D).
-## Layer 1: Ultra-subtle desolate sub-ambient bed (bgm_exploration.ogg) crossfading via AudioStreamInteractive
-##          with oppressive industrial combat bed (bgm_combat.ogg).
-## Layer 2: Randomized non-repeating pool of 10 atmospheric horror cues (assets/audio/ambient/amb_01..10.ogg)
-##          triggered at unpredictable 4.5s-15.0s intervals with pitch/volume variation during exploration,
-##          immediately suspended during combat.
-## Dynamic Mind Vice Heartbeat layer emerges progressively in CRACKED / FRACTURED / COLLAPSE thresholds.
+## Adaptive 3-Layer Horror Music & Generative Audio Manager (ADR-013, ADR-016, W08-E).
+## Layer 1: Continuous 48s FluidSynth dark ambient music (bgm_exploration.ogg) crossfading via
+##          AudioStreamInteractive with oppressive industrial combat (bgm_combat.ogg).
+## Layer 2: Synchronized 48s reactive tension layer (bgm_tension_layer.ogg) scaling smoothly
+##          from -40 dB (Lucid) up to -10 dB as Lucidity falls or Corruption rises.
+## Layer 3: Randomized anti-repeat pool of 10 atmospheric horror cues (assets/audio/ambient/amb_01..10.ogg)
+##          layered ABOVE Layer 1 + Layer 2 at unpredictable 7.0s-18.0s intervals (pitch 0.88-1.08,
+##          -16..-12 dB), suspended immediately during combat.
 
 const MUSIC_EXPLORATION_PATH: String = "res://assets/audio/music/bgm_exploration.ogg"
+const MUSIC_TENSION_LAYER_PATH: String = "res://assets/audio/music/bgm_tension_layer.ogg"
 const MUSIC_COMBAT_PATH: String = "res://assets/audio/music/bgm_combat.ogg"
 const HEARTBEAT_SILENT_DB: float = -80.0
-const AMBIENT_MIN_WAIT_SEC: float = 4.5
-const AMBIENT_MAX_WAIT_SEC: float = 15.0
+const TENSION_SILENT_DB: float = -40.0
+const TENSION_MAX_DB: float = -10.0
+const AMBIENT_MIN_WAIT_SEC: float = 7.0
+const AMBIENT_MAX_WAIT_SEC: float = 18.0
 
 const AMBIENT_CUE_PATHS: Array[String] = [
 	"res://assets/audio/ambient/amb_01.ogg",
@@ -45,6 +49,8 @@ signal ambient_cue_triggered(cue_index: int)
 
 var _interactive_stream: AudioStreamInteractive = null
 var _music_player: AudioStreamPlayer = null
+var _tension_stream: AudioStream = null
+var _tension_player: AudioStreamPlayer = null
 var _ambient_cue_player: AudioStreamPlayer = null
 var _heartbeat_player: AudioStreamPlayer = null
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -52,9 +58,10 @@ var _sfx_cache: Dictionary = {}
 var _ambient_cues: Array[AudioStream] = []
 var _ambient_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _last_ambient_index: int = -1
-var _ambient_wait_timer: float = 5.0
+var _ambient_wait_timer: float = 8.0
 var _current_music_state: StringName = &"exploration"
 var _mind_vice_distortion: float = 0.0
+var _tension_volume_db: float = TENSION_SILENT_DB
 var _heartbeat_volume_db: float = HEARTBEAT_SILENT_DB
 var _is_headless: bool = false
 
@@ -63,6 +70,7 @@ func _ready() -> void:
 	_is_headless = (DisplayServer.get_name() == "headless")
 	_ambient_rng.randomize()
 	_setup_interactive_music()
+	_setup_tension_layer()
 	_setup_ambient_cue_pool()
 	_setup_sfx_pool()
 	_setup_heartbeat_layer()
@@ -106,8 +114,17 @@ func _setup_interactive_music() -> void:
 	_music_player = AudioStreamPlayer.new()
 	_music_player.name = "InteractiveMusicPlayer"
 	_music_player.stream = _interactive_stream
-	_music_player.volume_db = -6.0
+	_music_player.volume_db = -4.0
 	add_child(_music_player)
+
+
+func _setup_tension_layer() -> void:
+	_tension_stream = _load_audio_stream(MUSIC_TENSION_LAYER_PATH, true)
+	_tension_player = AudioStreamPlayer.new()
+	_tension_player.name = "ReactiveTensionLayerPlayer"
+	_tension_player.stream = _tension_stream
+	_tension_player.volume_db = TENSION_SILENT_DB
+	add_child(_tension_player)
 
 
 func _setup_ambient_cue_pool() -> void:
@@ -119,9 +136,9 @@ func _setup_ambient_cue_pool() -> void:
 
 	_ambient_cue_player = AudioStreamPlayer.new()
 	_ambient_cue_player.name = "GenerativeAmbientCuePlayer"
-	_ambient_cue_player.volume_db = -9.0
+	_ambient_cue_player.volume_db = -14.0
 	add_child(_ambient_cue_player)
-	_ambient_wait_timer = _ambient_rng.randf_range(AMBIENT_MIN_WAIT_SEC, 8.5)
+	_ambient_wait_timer = _ambient_rng.randf_range(AMBIENT_MIN_WAIT_SEC, 11.5)
 
 
 func _setup_sfx_pool() -> void:
@@ -174,6 +191,14 @@ func get_ambient_cue_count() -> int:
 	return _ambient_cues.size()
 
 
+func get_tension_layer_stream() -> AudioStream:
+	return _tension_stream
+
+
+func get_tension_volume_db() -> float:
+	return _tension_volume_db
+
+
 func pick_next_ambient_cue_index() -> int:
 	var count: int = _ambient_cues.size()
 	if count <= 0:
@@ -195,8 +220,8 @@ func play_random_ambient_cue() -> bool:
 	_last_ambient_index = idx
 	if not _is_headless and _ambient_cue_player != null:
 		_ambient_cue_player.stream = _ambient_cues[idx]
-		_ambient_cue_player.pitch_scale = _ambient_rng.randf_range(0.85, 1.12)
-		_ambient_cue_player.volume_db = _ambient_rng.randf_range(-11.0, -7.5)
+		_ambient_cue_player.pitch_scale = _ambient_rng.randf_range(0.88, 1.08)
+		_ambient_cue_player.volume_db = _ambient_rng.randf_range(-16.0, -12.0)
 		_ambient_cue_player.play()
 	ambient_cue_triggered.emit(idx)
 	return true
@@ -216,15 +241,19 @@ func play_music_state(state_name: StringName) -> void:
 		return
 	_current_music_state = state_name
 
-	# Suspend exploration ambient cue layer immediately on entering combat
 	if _current_music_state == &"combat":
 		if _ambient_cue_player != null and _ambient_cue_player.playing:
 			_ambient_cue_player.stop()
+		if _tension_player != null and _tension_player.playing:
+			_tension_player.stop()
 	else:
 		_ambient_wait_timer = _ambient_rng.randf_range(AMBIENT_MIN_WAIT_SEC, AMBIENT_MAX_WAIT_SEC)
+		if not _is_headless and _tension_player != null and _tension_stream != null and not _tension_player.playing:
+			_tension_player.play()
+		_update_tension_layer_volume()
 
 	if _music_player != null and not _is_headless:
-		_music_player.volume_db = -6.5 if _current_music_state == &"exploration" else -3.5
+		_music_player.volume_db = -4.0 if _current_music_state == &"exploration" else -3.5
 		if not _music_player.playing:
 			_music_player.play()
 		var playback: AudioStreamPlayback = _music_player.get_stream_playback()
@@ -260,19 +289,33 @@ func play_sfx(sfx_id: StringName, pitch_variance: float = 0.06) -> bool:
 func set_mind_vice_distortion(intensity: float) -> void:
 	_mind_vice_distortion = clampf(intensity, 0.0, 1.0)
 	if _music_player != null:
-		var base_db: float = -6.5 if _current_music_state == &"exploration" else -3.5
-		_music_player.pitch_scale = 1.0 - (_mind_vice_distortion * 0.08)
-		_music_player.volume_db = base_db - (_mind_vice_distortion * 2.5)
+		var base_db: float = -4.0 if _current_music_state == &"exploration" else -3.5
+		_music_player.pitch_scale = 1.0 - (_mind_vice_distortion * 0.06)
+		_music_player.volume_db = base_db - (_mind_vice_distortion * 2.0)
+	_update_tension_layer_volume()
 	_update_heartbeat_from_intensity(_mind_vice_distortion)
 	distortion_changed.emit(_mind_vice_distortion)
 
 
 func _on_mind_vice_updated(_l: float, lucidity: float, _f: float, threshold: MindViceManager.ThresholdState) -> void:
+	_update_tension_layer_volume()
 	if threshold == MindViceManager.ThresholdState.LUCID:
 		_update_heartbeat_from_intensity(0.0)
 	else:
 		var hb_intensity: float = clampf((60.0 - lucidity) / 60.0, 0.12, 1.0)
 		_update_heartbeat_from_intensity(hb_intensity)
+
+
+func _update_tension_layer_volume() -> void:
+	# Layer 2 reactive tension rises smoothly from -40 dB to -10 dB as Lucidity falls OR Corruption rises
+	var luc_factor: float = clampf((100.0 - MindViceManager.get_current_lucidity()) / 100.0, 0.0, 1.0)
+	var cor_factor: float = clampf(MindViceManager.livello_corruzione / 100.0, 0.0, 1.0)
+	var drive: float = maxf(_mind_vice_distortion, maxf(luc_factor, cor_factor))
+	_tension_volume_db = lerpf(TENSION_SILENT_DB, TENSION_MAX_DB, drive)
+	if _tension_player != null:
+		_tension_player.volume_db = _tension_volume_db
+		if not _is_headless and _current_music_state == &"exploration" and _tension_stream != null and not _tension_player.playing:
+			_tension_player.play()
 
 
 func _update_heartbeat_from_intensity(intensity: float) -> void:
