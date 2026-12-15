@@ -685,6 +685,60 @@ func _render_body_part_diagnostic(sys: BodyAnatomySystem, mod: BodyModificationD
 
 	_detail_list.add_child(_make_stat_grid(rows))
 
+	# 6-Segment Modular Breakdown for SKIN / MUSCLES / BONES / SNP (Read-Only — Week 09 Milestone 3)
+	if mod.layer in BodyAnatomySystem.MODULAR_LAYERS and mod.sub_region == &"":
+		_detail_list.add_child(HSeparator.new())
+		_detail_list.add_child(_make_label("MODULAR 6-SEGMENT STATUS (0.25 REGIONAL / 1.5 FULL)", 13, COLOR_BRASS))
+		var seg_rows: Array[Array] = []
+		for seg: GameEnums.AnatomicalSlot in BodyAnatomySystem.MODULAR_SEGMENTS:
+			var smod: BodyModificationData = sys.get_regional_mod(mod.layer, seg)
+			var seg_label: String = String(GameEnums.get_slot_key(seg)).to_upper().replace("_", " ")
+			var smod_name: String = smod.name_key if smod != null else "Unmodified"
+			var stype: String = "[HUMAN]" if (smod == null or smod.is_baseline_human) else "[%s]" % GameEnums.GraftType.keys()[smod.graft_type]
+			seg_rows.append([seg_label, "%s %s" % [stype, smod_name]])
+		_detail_list.add_child(_make_stat_grid(seg_rows))
+
+	# Organ Telemetry & Hepatic/Organ Toxicity (masked to "???" if op_self_organs is burned)
+	if mod.layer == BodyModificationData.BodyLayer.ORGANS and GameState.inventory_system != null:
+		_detail_list.add_child(HSeparator.new())
+		var organs_forgotten: bool = MemoryChainManager != null and MemoryChainManager.is_domain_forgotten(&"self_organs")
+		var hep_str: String = "???%" if organs_forgotten else "%d%%" % int(round(GameState.inventory_system.hepatic_toxicity))
+		var stom_str: String = "???%" if organs_forgotten else "%d%%" % int(round(GameState.inventory_system.stomach_load))
+		var lung_str: String = "???%" if organs_forgotten else "%d%%" % int(round(GameState.inventory_system.lung_contamination))
+		_detail_list.add_child(_make_label("VISCERAL TOXICITY TELEMETRY", 13, COLOR_BRASS))
+		_detail_list.add_child(_make_stat_grid([
+			["Hepatic Toxicity (Liver)", hep_str],
+			["Gastric Load (Stomach)", stom_str],
+			["Spore Contamination (Lungs)", lung_str],
+		]))
+
+	# U-Curve Graft Saturation / Compensation / Apotheosis Panel (Read-Only)
+	_render_u_curve_panel(sys)
+
+
+func _render_u_curve_panel(sys: BodyAnatomySystem) -> void:
+	if sys == null:
+		return
+	var u: Dictionary = sys.evaluate_graft_u_curve(GameState.extraction_band)
+	_detail_list.add_child(HSeparator.new())
+	_detail_list.add_child(_make_label("GRAFT U-CURVE (SATURATION / COMPENSATION / APOTHEOSIS)", 13, COLOR_GOLD))
+	var zone_str: String = String(u["zone"])
+	if bool(u["apotheosis_active"]):
+		zone_str = "APOTHEOSIS — %s" % String(u["apotheosis_title"])
+	var pts_map: Dictionary = u["points_by_type"] as Dictionary
+	var pts_parts: PackedStringArray = PackedStringArray()
+	for gt: int in GameEnums.GraftType.values():
+		var val: float = float(pts_map.get(gt, 0.0))
+		if val > 0.0:
+			pts_parts.append("%s:%.2f" % [GameEnums.GraftType.keys()[gt], val])
+	var pts_summary: String = ", ".join(pts_parts) if not pts_parts.is_empty() else "0 Grafts (Pure Human Run)"
+	_detail_list.add_child(_make_stat_grid([
+		["Active Zone", zone_str],
+		["Net Excess / Grafts", "%.2f excess  (%d grafts)" % [float(u["excess"]), int(u["total_graft_units"])]],
+		["Points by Typology", pts_summary],
+		["Class Synergy Bonus", "+%d%%" % int(round(float(u["class_synergy_bonus"]) * 100.0))],
+	]))
+
 
 func _render_lobe_diagnostic(sys: BodyAnatomySystem, lobe: BrainLobeData) -> void:
 	if lobe == null:
@@ -762,6 +816,16 @@ func _render_lobe_diagnostic(sys: BodyAnatomySystem, lobe: BrainLobeData) -> voi
 
 	_detail_list.add_child(_make_stat_grid(rows))
 
+	var cortex_mod: BodyModificationData = sys.get_cortical_mod(lobe.lobe_type)
+	var cortex_name: String = cortex_mod.name_key if cortex_mod != null else "Unmodified Cortex"
+	var rank3_locked: bool = sys.is_lobe_rank3_blocked(lobe.lobe_type)
+	_detail_list.add_child(HSeparator.new())
+	_detail_list.add_child(_make_stat_grid([
+		["Cortical SNC Graft", cortex_name],
+		["Rank 3 Mastery Gate", "LOCKED (Atrophy >= 50% Cor)" if rank3_locked else "Open"],
+	]))
+	_render_u_curve_panel(sys)
+
 
 # ==============================================================================
 # TAB 2 — INVENTORY
@@ -771,11 +835,21 @@ func _refresh_inventory_page() -> void:
 	_clear_children(_inv_left_list)
 	_clear_children(_inv_right_list)
 
+	var obols_txt: String = MemoryChainManager.mask_domain_value(&"currency_oboli", "%d Obols" % GameState.obols) if MemoryChainManager != null else "%d Obols" % GameState.obols
+	var w_name: String = "Unarmed"
+	if GameState.inventory_system != null and GameState.inventory_system.equipped_weapon != null:
+		w_name = GameState.inventory_system.get_display_name(GameState.inventory_system.equipped_weapon)
+	var a_name: String = "None"
+	if GameState.inventory_system != null and GameState.inventory_system.equipped_armor != null:
+		a_name = GameState.inventory_system.get_display_name(GameState.inventory_system.equipped_armor)
+	var graft_cnt: int = GameState.anatomy_system.get_installed_graft_count() if GameState.anatomy_system != null else 0
+
 	_inv_left_list.add_child(_make_label("CURRENCY & EQUIPMENT", 18, COLOR_GOLD))
 	_inv_left_list.add_child(_make_stat_grid([
-		["Obols (Black Market Currency)", "%d Obols" % GameState.obols],
-		["Equipped Weapon", "Surgical Bone-Cleaver (1 AP Slash / 1 AP Severing Cut)"],
-		["Installed Implants", "%d equipped" % GameState.equipped_implants.size()],
+		["Obols (Black Market Currency)", obols_txt],
+		["Equipped Weapon", w_name],
+		["Equipped Armor", a_name],
+		["Installed Grafts", "%d (%s)" % [graft_cnt, "Pure Human Run" if graft_cnt == 0 else "Modified"]],
 	]))
 
 	_inv_left_list.add_child(HSeparator.new())
@@ -851,7 +925,7 @@ func _refresh_memories_page() -> void:
 	_clear_children(_mem_left_list)
 	_clear_children(_mem_right_list)
 
-	# Left: 6 Core Memories
+	# Left: 6 Core Memories + 30+ Operational Memories (Initial / Discovered / Burned ???)
 	_mem_left_list.add_child(_make_label(
 		"INTERNAL CORE MEMORIES (OBLIVION: %d%%)" % int(round(MindViceManager.cap_dimenticanza)),
 		18,
@@ -876,15 +950,53 @@ func _refresh_memories_page() -> void:
 			card.add_child(vb)
 			_mem_left_list.add_child(card)
 
-	# Right: Buffer, Exo-Memories, Assimilation & Field Notes
+	if MemoryChainManager != null:
+		_mem_left_list.add_child(HSeparator.new())
+		_mem_left_list.add_child(_make_label(
+			"OPERATIONAL MEMORIES (%d INTACT / %d BURNED ???)" % [
+				MemoryChainManager.get_intact_operational_count(),
+				MemoryChainManager.get_burned_operational_count(),
+			],
+			16,
+			COLOR_GOLD
+		))
+		for op: OperationalMemoryData in MemoryChainManager.operational_memories:
+			if op == null:
+				continue
+			var badge: String = "[STRONG EXP]" if op.is_strong_experience else ("[INITIAL]" if op.is_initial_baggage else "[DISCOVERED]")
+			if op.is_burned:
+				_mem_left_list.add_child(_make_label("• ???  %s — ERASED" % badge, 13, COLOR_CRIMSON))
+			else:
+				_mem_left_list.add_child(_make_label("• %s  %s" % [op.title_key, badge], 13, COLOR_IVORY))
+
+	# Right: Exo-Memories + 2->1 Parasite Conversion, Assimilation & Field Notes
 	var sys: BodyAnatomySystem = GameState.anatomy_system
-	_mem_right_list.add_child(_make_label("EXPERIENCE BUFFER & EXO-MEMORIES", 18, COLOR_GOLD))
-	var tag_rows: Array[Array] = []
+	var school_tag: GameEnums.ResonanceTag = GameEnums.get_tag_for_school(GameState.selected_macro_school)
+	var is_inextractor: bool = (GameState.extraction_band == GameEnums.ExtractionBand.NONE)
+	_mem_right_list.add_child(_make_label(
+		"EXO-MEMORIES & PARASITES (PARASITES: %d)" % (MemoryChainManager.parasite_memories if MemoryChainManager != null else 0),
+		18,
+		COLOR_GOLD
+	))
 	for tv: int in GameEnums.ResonanceTag.values():
 		var t: GameEnums.ResonanceTag = tv as GameEnums.ResonanceTag
 		var tname: String = "[%s]" % GameEnums.ResonanceTag.keys()[t]
-		tag_rows.append([tname, "Personal: %d   |   Exo: %d" % [GameState.get_experience(t), GameState.get_exo_memory(t)]])
-	_mem_right_list.add_child(_make_stat_grid(tag_rows))
+		var exo_cnt: int = GameState.get_exo_memory(t)
+		var row_hb: HBoxContainer = HBoxContainer.new()
+		row_hb.add_theme_constant_override("separation", 8)
+		var lbl: Label = _make_label("%s  Exo: %d  (Buf: %d)" % [tname, exo_cnt, GameState.get_experience(t)], 14, COLOR_GOLD if t == school_tag else COLOR_IVORY)
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_hb.add_child(lbl)
+		if t != school_tag and not is_inextractor and MemoryChainManager != null:
+			var conv_btn: Button = Button.new()
+			conv_btn.text = "2 -> 1 Parasite"
+			conv_btn.disabled = (exo_cnt < MemoryChainManager.PARASITE_EXO_RATIO)
+			conv_btn.pressed.connect(func() -> void:
+				MemoryChainManager.convert_wrong_exo_to_parasite(t, school_tag)
+				refresh_all()
+			)
+			row_hb.add_child(conv_btn)
+		_mem_right_list.add_child(row_hb)
 
 	_mem_right_list.add_child(HSeparator.new())
 	_mem_right_list.add_child(_make_label("EXO-ASSIMILATION (FALSE SELF — ADR-034)", 16, COLOR_VIOLET))

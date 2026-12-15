@@ -12,3 +12,4 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_cc")
+transition_to_sandbox_on_confirm = true

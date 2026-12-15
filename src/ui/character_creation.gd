@@ -24,6 +24,10 @@ const SCHOOL_ORDER: Array[GameEnums.MacroKinesisSchool] = [
 	GameEnums.MacroKinesisSchool.VOIDKINESIS,
 ]
 
+const SANDBOX_SCENE_PATH: String = "res://scenes/vertical_slice/vs_week09_sandbox.tscn"
+
+@export var transition_to_sandbox_on_confirm: bool = false
+
 var origins: Array[OriginData] = []
 var selected_origin_index: int = 0
 var selected_school: GameEnums.MacroKinesisSchool = GameEnums.MacroKinesisSchool.BIOKINESIS
@@ -156,9 +160,13 @@ func _build_clinical_dossier_ui() -> void:
 	root_vbox.add_child(footer)
 
 	_confirm_btn = Button.new()
-	_confirm_btn.text = "CONFERMA CARTELLA CLINICA & AVVIA RUN"
-	_confirm_btn.custom_minimum_size = Vector2(360, 46)
-	_confirm_btn.pressed.connect(func() -> void: confirm_selection())
+	_confirm_btn.text = "CONFERMA CARTELLA CLINICA & AVVIA SANDBOX"
+	_confirm_btn.custom_minimum_size = Vector2(390, 46)
+	_confirm_btn.pressed.connect(func() -> void:
+		var res: Dictionary = confirm_selection()
+		if bool(res.get("ok", false)) and transition_to_sandbox_on_confirm and get_tree() != null:
+			get_tree().change_scene_to_file(SANDBOX_SCENE_PATH)
+	)
 	footer.add_child(_confirm_btn)
 
 

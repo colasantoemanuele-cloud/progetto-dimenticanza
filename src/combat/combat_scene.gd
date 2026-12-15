@@ -453,9 +453,54 @@ func _add_sub_action_btn(text: String, is_disabled: bool, callback: Callable) ->
 
 
 func _on_spell_selected(kin: KinesisData, spell: KinesisSpellData) -> void:
+	# If clinical intake economy is active, open inline Operational Memory Sacrifice Picker inside SubMenuPanel!
+	if bool(GameState.get_narrative_flag(&"clinical_intake_completed", false)) and MemoryChainManager != null:
+		_open_operational_sacrifice_picker(kin, spell)
+		return
+	_proceed_with_spell_cast(kin, spell, [], false)
+
+
+func _open_operational_sacrifice_picker(kin: KinesisData, spell: KinesisSpellData) -> void:
+	for child: Node in _sub_items_list.get_children():
+		child.queue_free()
+	_sub_switch_btn.visible = false
+	var is_inex: bool = (GameState.extraction_band == GameEnums.ExtractionBand.NONE)
+	var needed: int = clampi(spell.ap_cost, 1, 2) if is_inex else 1
+	_sub_title_label.text = "SACRIFICA %d RICORDO OPERATIVO PER %s (IRREVERSIBILE -> ???)" % [needed, spell.name_key]
+
+	if not is_inex and MemoryChainManager.parasite_memories > 0:
+		_add_sub_action_btn(
+			"[USA RICORDO PARASSITA] (-4%% Sense of Self, +3%% Cor — Preserva Operativi; Disp: %d)" % MemoryChainManager.parasite_memories,
+			false,
+			func() -> void: _proceed_with_spell_cast(kin, spell, [], true)
+		)
+
+	var intact: Array[OperationalMemoryData] = MemoryChainManager.get_intact_operational_memories()
+	var max_show: int = mini(intact.size(), 10)
+	for i: int in range(max_show):
+		var op: OperationalMemoryData = intact[i]
+		var ids: Array[StringName] = [op.memory_id]
+		if needed == 2 and i + 1 < intact.size():
+			ids.append(intact[i + 1].memory_id)
+		elif needed == 2 and i > 0:
+			ids.append(intact[0].memory_id)
+		var label_txt: String = "BRUCIA: %s%s" % [
+			op.title_key,
+			" (+ %s)" % intact[mini(i + 1, intact.size() - 1)].title_key if needed == 2 and ids.size() == 2 else ""
+		]
+		_add_sub_action_btn(label_txt, ids.size() < needed, func() -> void: _proceed_with_spell_cast(kin, spell, ids, false))
+	_sub_panel.visible = true
+
+
+func _proceed_with_spell_cast(
+	kin: KinesisData,
+	spell: KinesisSpellData,
+	op_ids: Array[StringName],
+	use_parasite: bool
+) -> void:
 	_close_sub_menu()
 	if not spell.requires_target:
-		combat_manager.perform_kinesis_spell(kin, spell, _focused_slot)
+		combat_manager.perform_kinesis_spell(kin, spell, _focused_slot, op_ids, use_parasite)
 		AudioManager.play_sfx(&"ui_click", 0.05)
 		_refresh_all_ui()
 		return
@@ -465,6 +510,8 @@ func _on_spell_selected(kin: KinesisData, spell: KinesisSpellData) -> void:
 		"spell": spell,
 		"base_acc": spell.base_accuracy,
 		"sure_hit": spell.is_sure_hit,
+		"op_ids": op_ids,
+		"use_parasite": use_parasite,
 	})
 
 
@@ -586,10 +633,15 @@ func _confirm_aim_on_slot(slot: GameEnums.AnatomicalSlot) -> void:
 		&"wide_cleave":
 			combat_manager.perform_wide_cleave(slot)
 		&"kinesis_spell":
+			var op_ids_typed: Array[StringName] = []
+			for oid: Variant in (payload.get("op_ids", []) as Array):
+				op_ids_typed.append(oid as StringName)
 			combat_manager.perform_kinesis_spell(
 				payload["kinesis"] as KinesisData,
 				payload["spell"] as KinesisSpellData,
-				slot
+				slot,
+				op_ids_typed,
+				bool(payload.get("use_parasite", false))
 			)
 		&"legacy_kinesis":
 			combat_manager.perform_kinesis(
