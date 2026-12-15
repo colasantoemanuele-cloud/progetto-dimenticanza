@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_fucile_a_pressione_di_vapore"
+name_key = "Fucile a Pressione di Vapore"
+description_key = "Colpisce 2 arti insieme e spinge a `FAR`; ricarica `1 AP`."
+tier = 1
+obol_value = 12
+operational_memory_id = &"op_item_weapon_fucile_a_pressione_di_vapore"
+valid_distances = Array[int]([0, 1])
+base_damage = 22
+sever_multiplier = 1.5
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = true

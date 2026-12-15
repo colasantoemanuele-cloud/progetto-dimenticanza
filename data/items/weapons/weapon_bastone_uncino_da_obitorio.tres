@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_bastone_uncino_da_obitorio"
+name_key = "Bastone-Uncino da Obitorio"
+description_key = "Colpisce da `MID` e trascina a `MELEE` o fa inciampare (`PRONE`)."
+tier = 1
+obol_value = 12
+operational_memory_id = &"op_item_weapon_bastone_uncino_da_obitorio"
+valid_distances = Array[int]([0, 1])
+base_damage = 13
+sever_multiplier = 0.9
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = false

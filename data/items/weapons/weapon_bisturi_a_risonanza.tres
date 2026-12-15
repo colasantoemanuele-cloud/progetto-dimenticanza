@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_bisturi_a_risonanza"
+name_key = "Bisturi a Risonanza"
+description_key = "Vibrazione ad alta frequenza: ignora `DR` e `Guardia`; `+15%` mira su arti piccoli/`HEAD`."
+tier = 3
+obol_value = 36
+operational_memory_id = &"op_item_weapon_bisturi_a_risonanza"
+valid_distances = Array[int]([0])
+base_damage = 17
+sever_multiplier = 1.6
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = false

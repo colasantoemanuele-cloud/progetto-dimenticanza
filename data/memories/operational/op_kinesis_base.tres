@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="OperationalMemoryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/operational_memory_data.gd" id="1_om"]
+
+[resource]
+script = ExtResource("1_om")
+memory_id = &"op_kinesis_base"
+title_key = "Grammatica della Tua Cinesi"
+description_key = "Grammatica della Tua Cinesi"
+category = 3
+masked_entity_ids = Array[StringName]([])
+masked_ui_domains = Array[StringName]([&"kinesis_base"])
+is_initial_baggage = true
+is_strong_experience = false
+is_burned = false

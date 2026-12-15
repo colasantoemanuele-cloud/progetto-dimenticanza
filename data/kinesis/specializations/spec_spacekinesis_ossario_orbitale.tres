@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_spacekinesis_sig_tempesta_di_reliquie.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_spacekinesis_ossario_orbitale"
+name_key = "Ossario Orbitale"
+macro_school = 2
+extraction_band = 3
+is_pure_path = false
+passive_id = &"passive_ossario_orbitale"
+passive_description_key = "Arti mutilati/cadaveri generano scudo d'ossa orbitante."
+signature_spell = ExtResource("2_sp")

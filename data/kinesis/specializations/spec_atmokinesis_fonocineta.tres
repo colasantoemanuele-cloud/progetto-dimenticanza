@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_sig_risonanza_di_rottura.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_atmokinesis_fonocineta"
+name_key = "Fonocineta"
+macro_school = 1
+extraction_band = 1
+is_pure_path = false
+passive_id = &"passive_fonocineta"
+passive_description_key = "Infrasuoni generano ansia (-precisione nemica) e amplificano udito."
+signature_spell = ExtResource("2_sp")

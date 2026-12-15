@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_bio_04_biometric_gate"
+title_key = "Scanner Biometrico Clinico"
+inspect_text_key = "Scanner Biometrico Clinico — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"bio_scanner": {
+"min_rank": 2,
+"outcome_text_key": "Alteri l'impronta genetica sbloccando la porta.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_bio_04_biometric_gate",
+"grants_obols": 10
+}
+}

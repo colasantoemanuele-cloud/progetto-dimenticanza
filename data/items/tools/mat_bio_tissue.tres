@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_id"]
+
+[resource]
+script = ExtResource("1_id")
+item_id = &"mat_bio_tissue"
+name_key = "Tessuto Biologico"
+description_key = "Materiale chirurgico grezzo da escissione organica danneggiata."
+tier = 1
+obol_value = 10
+stackable = true

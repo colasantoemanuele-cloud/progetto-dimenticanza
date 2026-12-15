@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_materio_01_brass_reliquary"
+title_key = "Serratura Clinica & Reliquiario"
+inspect_text_key = "Serratura Clinica & Reliquiario — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"pick_lock": {
+"min_rank": 1,
+"outcome_text_key": "Scassini il reliquiario d'ottone con fili metallici.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_materio_01_brass_reliquary",
+"grants_obols": 10
+}
+}

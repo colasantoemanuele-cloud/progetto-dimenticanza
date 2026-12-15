@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_manganello_a_scarica"
+name_key = "Manganello a Scarica"
+description_key = "Danno elettrico extra su cyber/bagnati; stordisce un arto per 1 turno."
+tier = 1
+obol_value = 12
+operational_memory_id = &"op_item_weapon_manganello_a_scarica"
+valid_distances = Array[int]([0])
+base_damage = 13
+sever_multiplier = 0.4
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = false

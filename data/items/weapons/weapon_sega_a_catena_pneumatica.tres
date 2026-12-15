@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_sega_a_catena_pneumatica"
+name_key = "Sega a Catena Pneumatica"
+description_key = "Rumorosissima; trancia arti corazzati in un colpo solo (`2 AP`, consuma Olio/Carica)."
+tier = 3
+obol_value = 36
+operational_memory_id = &"op_item_weapon_sega_a_catena_pneumatica"
+valid_distances = Array[int]([0])
+base_damage = 28
+sever_multiplier = 2.2
+accuracy_modifier = 0.0
+ap_cost = 2
+is_two_handed = true

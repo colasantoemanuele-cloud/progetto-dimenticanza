@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ArmorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/armor_data.gd" id="1_ad"]
+
+[resource]
+script = ExtResource("1_ad")
+item_id = &"armor_tuta_anti_spore_da_serra"
+name_key = "Tuta Anti-Spore da Serra"
+description_key = "Dimezza danni da spore, gas e miasmi ai **Polmoni**; immunità a tossine cutanee."
+tier = 2
+obol_value = 30
+operational_memory_id = &"op_armor_coat"
+damage_reduction = 2
+evasion_modifier = -0.04
+causes_instability = false

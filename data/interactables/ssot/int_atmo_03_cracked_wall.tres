@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_atmo_03_cracked_wall"
+title_key = "Parete Crepata / Porta Marcia"
+inspect_text_key = "Parete Crepata / Porta Marcia — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"breach_wall": {
+"min_rank": 1,
+"outcome_text_key": "L'onda barometrica sfonda il muro rivelando una nicchia.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_atmo_03_cracked_wall",
+"grants_obols": 10
+}
+}

@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/data/enemy_data.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/data/anatomical_part_data.gd" id="2_part"]
+
+[sub_resource type="Resource" id="Part_head"]
+script = ExtResource("2_part")
+part_id = &"enemy_greenhouse_chimera_head"
+name_key = "Cranium"
+slot = 0
+max_hp = 23
+armor = 1
+evasion_penalty = -0.55
+is_brain_housing = true
+weak_resonance_tag = 2
+available_intents = Array[StringName]([])
+is_destroyed = false
+clean_excision_graft_id = &"graft_hound_mucosa"
+damaged_material_id = &"mat_bio_tissue"
+
+[sub_resource type="Resource" id="Part_left_arm"]
+script = ExtResource("2_part")
+part_id = &"enemy_greenhouse_chimera_left_arm"
+name_key = "Left Arm"
+slot = 1
+max_hp = 20
+armor = 1
+evasion_penalty = -0.1
+is_brain_housing = false
+weak_resonance_tag = -1
+available_intents = Array[StringName]([&"SLASH", &"GRAB"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_aberrant_muscle"
+damaged_material_id = &"mat_bio_tissue"
+
+[sub_resource type="Resource" id="Part_right_arm"]
+script = ExtResource("2_part")
+part_id = &"enemy_greenhouse_chimera_right_arm"
+name_key = "Right Arm"
+slot = 2
+max_hp = 20
+armor = 1
+evasion_penalty = -0.1
+is_brain_housing = false
+weak_resonance_tag = -1
+available_intents = Array[StringName]([&"SLASH"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_aberrant_muscle"
+damaged_material_id = &"mat_bio_tissue"
+
+[sub_resource type="Resource" id="Part_torso"]
+script = ExtResource("2_part")
+part_id = &"enemy_greenhouse_chimera_torso"
+name_key = "Torso"
+slot = 3
+max_hp = 58
+armor = 2
+evasion_penalty = 0.0
+is_brain_housing = false
+weak_resonance_tag = 1
+available_intents = Array[StringName]([&"DEFEND"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_bovine_heart"
+damaged_material_id = &"mat_bio_tissue"
+
+[sub_resource type="Resource" id="Part_left_leg"]
+script = ExtResource("2_part")
+part_id = &"enemy_greenhouse_chimera_left_leg"
+name_key = "Left Leg"
+slot = 4
+max_hp = 19
+armor = 1
+evasion_penalty = -0.05
+is_brain_housing = false
+weak_resonance_tag = 0
+available_intents = Array[StringName]([&"DEFEND"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_aberrant_muscle"
+damaged_material_id = &"mat_bio_tissue"
+
+[sub_resource type="Resource" id="Part_right_leg"]
+script = ExtResource("2_part")
+part_id = &"enemy_greenhouse_chimera_right_leg"
+name_key = "Right Leg"
+slot = 5
+max_hp = 19
+armor = 1
+evasion_penalty = -0.05
+is_brain_housing = false
+weak_resonance_tag = 0
+available_intents = Array[StringName]([&"DEFEND"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_aberrant_muscle"
+damaged_material_id = &"mat_bio_tissue"
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"enemy_greenhouse_chimera"
+name_key = "Chimera da Serra"
+enemy_tier = 2
+archetype_role = &"elite_regen"
+preferred_extraction_band = 4
+biology_state = 3
+parts = Array[ExtResource("2_part")]([SubResource("Part_head"), SubResource("Part_left_arm"), SubResource("Part_right_arm"), SubResource("Part_torso"), SubResource("Part_left_leg"), SubResource("Part_right_leg")])
+base_distance = 0
+obol_reward = 35
+exo_memory_tag = 1
+exo_memory_yield = 18
+is_boss = false
+boss_condition_drop_id = &""
+operational_memory_id = &""

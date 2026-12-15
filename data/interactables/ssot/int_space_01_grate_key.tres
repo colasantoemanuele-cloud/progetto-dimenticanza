@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_space_01_grate_key"
+title_key = "Chiave Oltre la Grata"
+inspect_text_key = "Chiave Oltre la Grata — richiede intervento cinetico o strumento adeguato."
+outcome_type = 0
+one_shot = true
+reactive_world_tags = {
+&"pull_distant": {
+"min_rank": 1,
+"outcome_text_key": "Attiri la chiave oltre le sbarre con uno strappo vettoriale.",
+"outcome_type": 0,
+"sets_flag": &"resolved_int_space_01_grate_key",
+"grants_obols": 0
+}
+}

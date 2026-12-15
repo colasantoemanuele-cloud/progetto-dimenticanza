@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CoreMemoryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/core_memory_data.gd" id="1_cm"]
+
+[resource]
+script = ExtResource("1_cm")
+memory_id = &"core_space_home"
+title_key = "La Strada di Casa"
+description_key = "La mappa delle aree esplorate sbiadisce"
+resonance_tag = 0
+is_beloved_anchor = false
+is_burned = false
+forgetfulness_weight = 15.0
+narrative_amputation_id = &"map_fade"

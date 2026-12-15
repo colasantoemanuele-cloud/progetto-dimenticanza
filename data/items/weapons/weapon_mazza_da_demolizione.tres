@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_mazza_da_demolizione"
+name_key = "Mazza da Demolizione"
+description_key = "Spezza armature/ossa (`-2 DR` permanente all'arto); `-12%` precisione."
+tier = 1
+obol_value = 12
+operational_memory_id = &"op_item_weapon_mazza_da_demolizione"
+valid_distances = Array[int]([0])
+base_damage = 22
+sever_multiplier = 0.8
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = true

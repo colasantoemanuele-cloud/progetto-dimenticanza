@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RelicData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/relic_data.gd" id="1_rd"]
+
+[resource]
+script = ExtResource("1_rd")
+item_id = &"relic_rosario_di_filo_chirurgico"
+name_key = "Rosario di Filo Chirurgico"
+description_key = "`-15%` Stress da orrore visivo/cadaveri, `+5%` resistenza Collasso."
+tier = 1
+obol_value = 25
+requires_zero_grafts = false
+max_hp_bonus = 0
+damage_reduction_bonus = 0
+accuracy_bonus = 0.0
+extraction_yield_bonus = 0.0
+self_erosion_reduction = 0.0
+excision_clean_threshold_override = 0.0

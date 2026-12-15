@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_chrono_06_suspect_chest"
+title_key = "Contenitore Sospetto Clinico"
+inspect_text_key = "Contenitore Sospetto Clinico — richiede intervento cinetico o strumento adeguato."
+outcome_type = 2
+one_shot = true
+reactive_world_tags = {
+&"appraise_container": {
+"min_rank": 1,
+"outcome_text_key": "Anticipi l'esito reale: Buono, Neutro o Cattivo.",
+"outcome_type": 2,
+"sets_flag": &"resolved_int_chrono_06_suspect_chest",
+"grants_obols": 0
+}
+}

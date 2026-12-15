@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_void_05_esoteric_seal"
+title_key = "Sigillo Esoterico & Campo Psichico"
+inspect_text_key = "Sigillo Esoterico & Campo Psichico — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"dispel_seal": {
+"min_rank": 2,
+"outcome_text_key": "Dissolvi il sigillo senza accumulare Corruzione.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_void_05_esoteric_seal",
+"grants_obols": 10
+}
+}

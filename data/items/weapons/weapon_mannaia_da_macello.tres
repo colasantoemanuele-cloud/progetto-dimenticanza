@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_mannaia_da_macello"
+name_key = "Mannaia da Macello"
+description_key = "Fendente pesante `2 AP` che può abbattere `PRONE`."
+tier = 1
+obol_value = 12
+operational_memory_id = &"op_item_weapon_mannaia_da_macello"
+valid_distances = Array[int]([0])
+base_damage = 17
+sever_multiplier = 1.6
+accuracy_modifier = 0.0
+ap_cost = 2
+is_two_handed = true

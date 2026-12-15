@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_chronokinesis_sig_ritorno_all_ancora.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_chronokinesis_ancora_temporale"
+name_key = "Ancora Temporale"
+macro_school = 3
+extraction_band = 0
+is_pure_path = false
+passive_id = &"passive_ancora_temporale"
+passive_description_key = "Fissa Punto di Ancoraggio fisico a inizio scontro."
+signature_spell = ExtResource("2_sp")

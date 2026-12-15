@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BodyModificationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/body_modification_data.gd" id="1_bm"]
+
+[resource]
+script = ExtResource("1_bm")
+mod_id = &"graft_upper_musculature_muscolatura_cucita_a_strati"
+name_key = "Muscolatura Cucita a Strati"
+description_key = "`+22 Max HP`, -rischio amputazioni, `+10 Cor`"
+graft_type = 1
+is_baseline_human = false
+layer = 1
+sub_region = &""
+slot_id = &"upper_musculature"
+is_regional_capable = true
+is_full_layer = true
+target_lobe = -1
+tier = 2
+max_hp_bonus = 22
+accuracy_bonus = 0.0
+evasion_bonus = 0.0
+sever_bonus = 0.1
+damage_reduction = 0
+passive_tags = Array[StringName]([])
+corruption_cost = 10.0
+dissociation_cost = 0.0
+instability_cost = 0.0
+self_erosion_cost = 0.0
+obol_upgrade_cost = 22

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="OperationalMemoryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/operational_memory_data.gd" id="1_om"]
+
+[resource]
+script = ExtResource("1_om")
+memory_id = &"op_map_sector1"
+title_key = "Topografia del Settore 1"
+description_key = "Topografia del Settore 1"
+category = 3
+masked_entity_ids = Array[StringName]([])
+masked_ui_domains = Array[StringName]([&"map_sector1"])
+is_initial_baggage = true
+is_strong_experience = false
+is_burned = false

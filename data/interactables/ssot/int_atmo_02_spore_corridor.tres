@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_atmo_02_spore_corridor"
+title_key = "Corridoio Saturo di Spore"
+inspect_text_key = "Corridoio Saturo di Spore — richiede intervento cinetico o strumento adeguato."
+outcome_type = 0
+one_shot = true
+reactive_world_tags = {
+&"clear_spores": {
+"min_rank": 1,
+"outcome_text_key": "Spazzi via la nube tossica liberando il passaggio.",
+"outcome_type": 0,
+"sets_flag": &"resolved_int_atmo_02_spore_corridor",
+"grants_obols": 0
+}
+}

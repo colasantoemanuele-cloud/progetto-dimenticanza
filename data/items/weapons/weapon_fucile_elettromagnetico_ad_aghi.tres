@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_fucile_elettromagnetico_ad_aghi"
+name_key = "Fucile Elettromagnetico ad Aghi"
+description_key = "Silenzioso, perforazione totale contro Automa/Cyber (`DR 3`), paralizza l'arto colpito (`Aghi d'Argento`)."
+tier = 3
+obol_value = 36
+operational_memory_id = &"op_item_weapon_fucile_elettromagnetico_ad_aghi"
+valid_distances = Array[int]([1, 2])
+base_damage = 22
+sever_multiplier = 1.4
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = true

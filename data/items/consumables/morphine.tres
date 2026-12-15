@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/consumable_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+item_id = &"morphine"
+name_key = "Fiala di Morfina"
+description_key = "`+20 HP`, annulla dolore 3 turni, `-10 Stress` (`+15% Tossicità`, `-5%` mira)."
+tier = 1
+obol_value = 8
+visual_appearance_key = "Ambra"
+stackable = true
+consumable_category = 1
+organ_load_target = 2
+hepatic_toxicity_delta = 15.0
+glass_appearance_key = "Ambra"
+ap_cost = 1
+hp_restore = 20
+lucidity_restore = 0.0
+corruption_delta = 0.0
+clears_hepatic_toxicity = false

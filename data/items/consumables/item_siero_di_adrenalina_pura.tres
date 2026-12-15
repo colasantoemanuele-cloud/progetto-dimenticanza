@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/consumable_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+item_id = &"item_siero_di_adrenalina_pura"
+name_key = "Siero di Adrenalina Pura"
+description_key = "`+2 AP` immediati e immunità a stordimento per 1 turno (`+35% Tossicità`, `-15 HP` a fine turno)."
+tier = 3
+obol_value = 24
+visual_appearance_key = "Rosso scuro — Tier 3"
+stackable = true
+consumable_category = 1
+organ_load_target = 2
+hepatic_toxicity_delta = 35.0
+glass_appearance_key = "Rosso scuro — Tier 3"
+ap_cost = 1
+hp_restore = 0
+lucidity_restore = 0.0
+corruption_delta = 0.0
+clears_hepatic_toxicity = false

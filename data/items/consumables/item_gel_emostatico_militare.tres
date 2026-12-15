@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/consumable_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+item_id = &"item_gel_emostatico_militare"
+name_key = "Gel Emostatico Militare"
+description_key = "`+45 HP`, chiude tutte le emorragie e rigenera `+15%` integrità `SKIN`."
+tier = 3
+obol_value = 24
+visual_appearance_key = "Tubo grigio — Tier 3"
+stackable = true
+consumable_category = 0
+organ_load_target = 0
+hepatic_toxicity_delta = 0.0
+glass_appearance_key = "Tubo grigio — Tier 3"
+ap_cost = 1
+hp_restore = 45
+lucidity_restore = 0.0
+corruption_delta = 0.0
+clears_hepatic_toxicity = false

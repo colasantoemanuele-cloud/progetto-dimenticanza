@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_atmo_01_power_panel"
+title_key = "Quadro Elettrico Clinico"
+inspect_text_key = "Quadro Elettrico Clinico — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"power_circuit": {
+"min_rank": 1,
+"outcome_text_key": "Riattivi il circuito alimentando il Tavolo Chirurgico.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_atmo_01_power_panel",
+"grants_obols": 10
+}
+}

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="KinesisSpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="1_ks"]
+
+[resource]
+script = ExtResource("1_ks")
+spell_id = &"spell_spacekinesis_sig_corridoio_infinito"
+name_key = "Corridoio Infinito"
+description_key = "Attacchi `MELEE` a vuoto 2 turni + calo lucidità | Out of combat: Semina inseguitori in anello spaziale."
+macro_school = 2
+spell_tier = 2
+required_band = 2
+specialization_id = &"spec_spacekinesis_labirintomante"
+required_lobe = 2
+ap_cost = 1
+buffer_cost = 6
+corruption_cost = 0.0
+base_damage = 20
+sever_multiplier = 1.0
+base_accuracy = 0.9
+is_sure_hit = false
+is_multi_part_cleave = false
+applies_bleed = false
+heals_self = 0
+self_armor_bonus = 0
+can_incinerate_corpse = false
+requires_target = true
+world_tags = Array[StringName]([&"pull_distant"])
+world_use_description_key = "Semina inseguitori in anello spaziale."
+rank_3_tactical_modifier_key = "RANK3_MASTERY_SPELL_SPACEKINESIS_SIG_CORRIDOIO_INFINITO"
+rank_3_sure_hit_on_wounded = true
+rank_3_silent_world_use = true

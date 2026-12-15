@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BodyModificationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/body_modification_data.gd" id="1_bm"]
+
+[resource]
+script = ExtResource("1_bm")
+mod_id = &"graft_tooth_left_canine_canino_d_acciaio_chirurgico"
+name_key = "Canino d'Acciaio Chirurgico"
+description_key = "alta perforazione corazze, `+5 Diss`"
+graft_type = 2
+is_baseline_human = false
+layer = 0
+sub_region = &"face"
+slot_id = &"tooth_left_canine"
+is_regional_capable = false
+is_full_layer = false
+target_lobe = -1
+tier = 1
+max_hp_bonus = 0
+accuracy_bonus = 0.0
+evasion_bonus = 0.0
+sever_bonus = 0.0
+damage_reduction = 0
+passive_tags = Array[StringName]([])
+corruption_cost = 0.0
+dissociation_cost = 5.0
+instability_cost = 0.0
+self_erosion_cost = 0.0
+obol_upgrade_cost = 16

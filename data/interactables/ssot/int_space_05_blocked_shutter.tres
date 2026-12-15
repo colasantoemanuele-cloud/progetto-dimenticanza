@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_space_05_blocked_shutter"
+title_key = "Macerie Pesanti & Saracinesca"
+inspect_text_key = "Macerie Pesanti & Saracinesca — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"lift_debris": {
+"min_rank": 1,
+"outcome_text_key": "Sollevi le macerie aprendo una scorciatoia permanente.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_space_05_blocked_shutter",
+"grants_obols": 10
+}
+}

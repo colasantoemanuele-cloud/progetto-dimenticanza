@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_sferza_di_nervi_galvanizzati"
+name_key = "Sferza di Nervi Galvanizzati"
+description_key = "Colpisce da `MID`, avvolge l'arto e applica shock sinaptico che interrompe Cinesi nemiche."
+tier = 3
+obol_value = 36
+operational_memory_id = &"op_item_weapon_sferza_di_nervi_galvanizzati"
+valid_distances = Array[int]([1])
+base_damage = 17
+sever_multiplier = 1.2
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = false

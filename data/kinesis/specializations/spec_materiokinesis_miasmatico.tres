@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_materiokinesis_sig_camera_d_etere.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_materiokinesis_miasmatico"
+name_key = "Miasmatico"
+macro_school = 4
+extraction_band = 2
+is_pure_path = false
+passive_id = &"passive_miasmatico"
+passive_description_key = "Fumi narcotici riducono mira nemica e rafforzano Polmoni."
+signature_spell = ExtResource("2_sp")

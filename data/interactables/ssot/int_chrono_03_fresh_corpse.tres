@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_chrono_03_fresh_corpse"
+title_key = "Cadavere Fresco / Deteriorato"
+inspect_text_key = "Cadavere Fresco / Deteriorato — richiede intervento cinetico o strumento adeguato."
+outcome_type = 0
+one_shot = true
+reactive_world_tags = {
+&"freeze_corpse": {
+"min_rank": 1,
+"outcome_text_key": "Stabilizzi il tessuto cerebrale per l'estrazione.",
+"outcome_type": 0,
+"sets_flag": &"resolved_int_chrono_03_fresh_corpse",
+"grants_obols": 0
+}
+}

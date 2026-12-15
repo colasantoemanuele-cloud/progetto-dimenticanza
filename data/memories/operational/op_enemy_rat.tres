@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="OperationalMemoryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/operational_memory_data.gd" id="1_om"]
+
+[resource]
+script = ExtResource("1_om")
+memory_id = &"op_enemy_rat"
+title_key = "Ratto del Condotto"
+description_key = "Ratto del Condotto"
+category = 2
+masked_entity_ids = Array[StringName]([&"enemy_rat", &"test_rat_mutant"])
+masked_ui_domains = Array[StringName]([])
+is_initial_baggage = true
+is_strong_experience = false
+is_burned = false

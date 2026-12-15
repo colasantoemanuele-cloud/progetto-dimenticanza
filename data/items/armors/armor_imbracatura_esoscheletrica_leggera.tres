@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ArmorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/armor_data.gd" id="1_ad"]
+
+[resource]
+script = ExtResource("1_ad")
+item_id = &"armor_imbracatura_esoscheletrica_leggera"
+name_key = "Imbracatura Esoscheletrica Leggera"
+description_key = "Sostiene il peso: permette di usare armi `2H` con `+10%` precisione e resiste a `STAGGERED`/`PRONE`."
+tier = 3
+obol_value = 45
+operational_memory_id = &"op_armor_coat"
+damage_reduction = 2
+evasion_modifier = 0.06
+causes_instability = false

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="KinesisSpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="1_ks"]
+
+[resource]
+script = ExtResource("1_ks")
+spell_id = &"spell_biokinesis_path_picco_tiroideo"
+name_key = "Picco Tiroideo"
+description_key = "`+1 AP` al turno dopo e immunità panico/stordimento senza Corruzione | Out of combat: Scatto esplosivo su trappole o forza porte a mani nude."
+macro_school = 0
+spell_tier = 1
+required_band = 0
+specialization_id = &""
+required_lobe = 0
+ap_cost = 1
+buffer_cost = 6
+corruption_cost = 4.0
+base_damage = 0
+sever_multiplier = 1.0
+base_accuracy = 0.9
+is_sure_hit = false
+is_multi_part_cleave = false
+applies_bleed = false
+heals_self = 0
+self_armor_bonus = 0
+can_incinerate_corpse = false
+requires_target = false
+world_tags = Array[StringName]([&"analyze_blood"])
+world_use_description_key = "Scatto esplosivo su trappole o forza porte a mani nude."
+rank_3_tactical_modifier_key = "RANK3_MASTERY_SPELL_BIOKINESIS_PATH_PICCO_TIROIDEO"
+rank_3_sure_hit_on_wounded = true
+rank_3_silent_world_use = true

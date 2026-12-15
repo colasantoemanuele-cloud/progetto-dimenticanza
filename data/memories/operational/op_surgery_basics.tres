@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="OperationalMemoryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/operational_memory_data.gd" id="1_om"]
+
+[resource]
+script = ExtResource("1_om")
+memory_id = &"op_surgery_basics"
+title_key = "Riconoscimento Innesti Comuni"
+description_key = "Riconoscimento Innesti Comuni"
+category = 3
+masked_entity_ids = Array[StringName]([])
+masked_ui_domains = Array[StringName]([&"surgery_basics"])
+is_initial_baggage = true
+is_strong_experience = false
+is_burned = false

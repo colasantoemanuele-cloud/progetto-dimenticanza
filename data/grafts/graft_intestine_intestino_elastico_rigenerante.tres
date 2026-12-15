@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BodyModificationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/body_modification_data.gd" id="1_bm"]
+
+[resource]
+script = ExtResource("1_bm")
+mod_id = &"graft_intestine_intestino_elastico_rigenerante"
+name_key = "Intestino Elastico Rigenerante"
+description_key = "-critici addome"
+graft_type = 0
+is_baseline_human = false
+layer = 2
+sub_region = &""
+slot_id = &"intestine"
+is_regional_capable = false
+is_full_layer = false
+target_lobe = -1
+tier = 1
+max_hp_bonus = 0
+accuracy_bonus = 0.0
+evasion_bonus = 0.0
+sever_bonus = 0.0
+damage_reduction = 0
+passive_tags = Array[StringName]([])
+corruption_cost = 6.0
+dissociation_cost = 0.0
+instability_cost = 0.0
+self_erosion_cost = 0.0
+obol_upgrade_cost = 16

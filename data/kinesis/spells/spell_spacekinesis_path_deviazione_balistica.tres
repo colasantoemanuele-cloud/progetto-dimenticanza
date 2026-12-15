@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="KinesisSpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="1_ks"]
+
+[resource]
+script = ExtResource("1_ks")
+spell_id = &"spell_spacekinesis_path_deviazione_balistica"
+name_key = "Deviazione Balistica"
+description_key = "Altissima chance di deviare il prossimo colpo (`MISS`) riflettendo parte dell'impatto | Out of combat: Devia dardi di trappole o fa rimbalzare oggetti/leve."
+macro_school = 2
+spell_tier = 1
+required_band = 1
+specialization_id = &""
+required_lobe = 2
+ap_cost = 1
+buffer_cost = 6
+corruption_cost = 0.0
+base_damage = 16
+sever_multiplier = 1.0
+base_accuracy = 0.9
+is_sure_hit = false
+is_multi_part_cleave = false
+applies_bleed = false
+heals_self = 0
+self_armor_bonus = 0
+can_incinerate_corpse = false
+requires_target = true
+world_tags = Array[StringName]([&"repair_valve", &"bridge_chasm"])
+world_use_description_key = "Devia dardi di trappole o fa rimbalzare oggetti/leve."
+rank_3_tactical_modifier_key = "RANK3_MASTERY_SPELL_SPACEKINESIS_PATH_DEVIAZIONE_BALISTICA"
+rank_3_sure_hit_on_wounded = true
+rank_3_silent_world_use = true
