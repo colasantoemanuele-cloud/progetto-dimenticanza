@@ -124,6 +124,7 @@ func interact() -> Dictionary:
 			AudioManager.play_sfx(&"ui_click", 0.05)
 
 	var text: String = LocalizationManager.translate_key(data.inspect_text_key)
+	GameState.add_discovered_note(data.interactable_id, title, text)
 	interacted.emit(data.interactable_id, data.outcome_type, text)
 	return {
 		"executed": true,

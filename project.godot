@@ -27,12 +27,12 @@ AudioManager="*res://src/autoload/audio_manager.gd"
 
 [display]
 
-window/size/viewport_width=640
-window/size/viewport_height=360
+window/size/viewport_width=1280
+window/size/viewport_height=720
 window/size/window_width_override=1280
 window/size/window_height_override=720
-window/stretch/mode="viewport"
-window/stretch/scale_mode="integer"
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
 
 [editor_plugins]
 
@@ -424,6 +424,10 @@ toggle_status_menu={
 "script": null
 )]
 }
+
+[gui]
+
+theme/custom="res://assets/ui/theme_dimenticanza.tres"
 
 [internationalization]
 

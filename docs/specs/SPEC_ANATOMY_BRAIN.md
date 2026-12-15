@@ -1,62 +1,69 @@
-# SPEC_ANATOMY_BRAIN.md — 5-Layer Modular Anatomy, Brain Lobes & Exo-Assimilation (ADR-033, ADR-034)
+# SPEC_ANATOMY_BRAIN.md — HD UI Architecture, 5-Tab Character Menu & 5-Layer Modular Organism (ADR-033, ADR-034)
 
-> **Spec ID:** `SPEC-W08E-ANATOMY-BRAIN`  
-> **Phase:** Phase 2 — Week 08-E (Layered Horror Music + 5-Layer Body/Brain Inspector + Lobe Trade-Offs + Exo-Assimilation)  
+> **Spec ID:** `SPEC-W08F-ANATOMY-BRAIN-HD`  
+> **Phase:** Phase 2 — Week 08-F (HD 1280x720 Crisp UI, 5-Tab Character Menu & Read-Only Anatomical Inspector)  
 > **Branch:** `feat/week-08`  
-> **ADRs Enforced:** `ADR-001`, `ADR-003`, `ADR-006`, `ADR-013`, `ADR-016`, `ADR-022`, `ADR-032`, `ADR-033`, `ADR-034`
+> **ADRs Enforced:** `ADR-001`, `ADR-003`, `ADR-006`, `ADR-013`, `ADR-016`, `ADR-022`, `ADR-029`, `ADR-032`, `ADR-033`, `ADR-034`
 
 ---
 
-## 1. Objective
+## 1. Objective & Display Architecture (HD UI + Crisp 2x Pixel Art World)
 
-Transform the protagonist's status screen (`scenes/ui/status_menu.tscn`) into a diegetic bio-punk gothic **5-Layer Anatomical & Brain Inspector**, backed by a pure, testable domain engine (`BodyAnatomySystem`) wired directly into `GameState`, `CombatManager`, `ExtractionSystem`, and `DialogueFilter`, paired with a continuous **3-Layer Dark Ambient Music & Reactive Tension** audio system.
-
----
-
-## 2. Data Schemas (`src/data/`)
-
-### A. `BodyModificationData` (`src/data/body_modification_data.gd`)
-- `enum BodyLayer`: `SKIN`, `MUSCLES`, `ORGANS`, `BONES`, `NERVOUS_SNP`, `NERVOUS_SNC`.
-- Exported fields: `mod_id: StringName`, `name_key: String`, `description_key: String`, `layer: BodyLayer`, `slot_id: StringName` (`&"epidermis"`, `&"upper_musculature"`, `&"heart"`, `&"lungs"`, `&"spine"`, `&"peripheral_reflexes"`, `&"extraction_graft"`), `is_cybernetic: bool`, `is_biological: bool`, `tier: int` (`1..3`), `max_hp_bonus: int`, `accuracy_bonus: float`, `sever_bonus: float`, `damage_reduction: int`, `dissociation_cost: float`, `obol_upgrade_cost: int`, `visual_tint: Color`.
-
-### B. `BrainLobeData` (`src/data/brain_lobe_data.gd`)
-- `enum BrainLobeType`: `FRONTAL_IDENTITY`, `LANGUAGE_BROCA_WERNICKE`, `TEMPORAL_HIPPOCAMPUS`, `PARIETAL_OCCIPITAL_SENSES`, `LIMBIC_INSTINCT`.
-- Exported fields: `lobe_type: BrainLobeType`, `name_key: String`, `description_key: String`, `upgrade_level: int` (`0..3`), `integrity: float` (`0.0..100.0`), `corruption_affinity: float` (`0.0..100.0`), `sense_bonus: float`, `extraction_bonus: float`, `language_penalty: float`.
+- **Native UI Viewport (`project.godot`):** `1280x720` with `display/window/stretch/mode = "canvas_items"`, `aspect = "keep"`, `default_texture_filter = 0` (`Nearest`), and 2D pixel snapping enabled.
+- **Exploration World (`2.0x` Pixel-Perfect Zoom):** Top-down exploration scenes (`vs_hub_refuge.tscn`, `vs_sector1_corridor.tscn`, `graybox_room.tscn`) render `640x360` world space through `Camera2D` with `zoom = Vector2(2.0, 2.0)` so pixel art stays razor-sharp at 2x integer scale while all `CanvasLayer` UI (Character Menu, Dialogue Balloon, Combat UI) renders crisp native `1280x720` typography (`13px–22px`).
+- **Centralized Gothic Theme (`assets/ui/theme_dimenticanza.tres`):** Obsidian `#0e0d15`, Panels `#15131f`, Brass `#9c7e44`, High-contrast Ivory `#f0e7d5`, Secondary `#b8ae9c`, `WORD_SMART` autowrap, zero clipped or truncated text.
 
 ---
 
-## 3. Domain Engine (`src/systems/body_anatomy_system.gd` & `GameState`)
+## 2. 5-Tab Character Menu (`scenes/ui/status_menu.tscn`, `[Tab]`/`[I]`/`[C]`/`[Esc]`/`[Start]`)
 
-1. **5-Layer Organism & Live Modification:**
-   - Default baseline slots: `epidermis` (`SKIN`), `upper_musculature` (`MUSCLES`), `heart` & `lungs` (`ORGANS`), `spine` (`BONES`), `peripheral_reflexes` (`NERVOUS_SNP`), `extraction_graft` (`NERVOUS_SNC`).
-   - `install_or_replace_mod(mod: BodyModificationData) -> bool`: validates Obol cost, swaps/installs modification in `slot_id`, applies `dissociation_cost` to `MindViceManager`, recalculates `GameState.player_max_hp`, and emits state signals.
-   - `upgrade_extraction_mod() -> bool`: upgrades Extraction Graft `Tier 1 -> 2 -> 3` (boosting base extraction chance by `+0.10` per tier above 1 and reducing extraction corruption gain by `1.0` per tier).
-   - `upgrade_kinesis_spell(spell_id: StringName) -> bool`: upgrades an individual `KinesisSpellData` up to rank 3 (enhancing `base_damage`, `sever_multiplier`, and `base_accuracy`, or easing `buffer_cost`).
-   - `upgrade_brain_lobe(lobe_type: BrainLobeData.BrainLobeType) -> bool`: invests Obols to reinforce a specific cerebral lobe (`upgrade_level` `0..3`), boosting its functional bonuses.
-2. **Asymmetric Lobe Corruption Curves (`ADR-033`):**
-   - `sync_lobe_corruption_from_mind_vice(corruption: float, band: GameEnums.ExtractionBand)`:
-     - **`LIMBIC_PREVERBAL` (Druid):** rising Corruption erodes `LANGUAGE_BROCA_WERNICKE.integrity` (triggering heightened pre-verbal tag degradation in `DialogueFilter`) while empowering `PARIETAL_OCCIPITAL_SENSES.sense_bonus` (`+accuracy` in `CombatManager`) and `LIMBIC_INSTINCT.extraction_bonus` (`+extraction odds`).
-     - **`BETA_GAMMA` (Telepath):** erodes `FRONTAL_IDENTITY` boundary stability while sharpening `PARIETAL_OCCIPITAL_SENSES` & `LANGUAGE_BROCA_WERNICKE`.
-     - **`THETA_DELTA` (Oneirophage):** erodes `TEMPORAL_HIPPOCAMPUS` waking anchor while expanding `LIMBIC_INSTINCT` dream resonance.
-     - **`POST_MORTEM` (Necromancer):** erodes `LIMBIC_INSTINCT` warmth while reinforcing `TEMPORAL_HIPPOCAMPUS` & `PARIETAL_OCCIPITAL_SENSES` anatomical precision.
-3. **Exo-Memory Assimilation (*False Self*, `ADR-034`):**
-   - `get_exo_to_personal_ratio() -> float`: compares total held Exo-Memories against intact personal Core Memory & Buffer mass.
-   - When ratio `>= 1.25`, `process_exo_assimilation()` converts a fraction of Exo-Memories into `assimilated_exo_memories: float`, visually displayed in the Hippocampus Archive.
-   - **Cast Cost Integration (`ExtractionSystem.calculate_cast_cost()` & `CombatManager`):** preserves ADR-003 (99% Rule — Exo-Memories alone never pay 100%). When personal Buffer is short or `assimilated_exo_memories > 0` is used to pay the mandatory personal share, each assimilated unit spent permanently reduces `FRONTAL_IDENTITY.integrity` (`sense_of_self`) and inflicts a Corruption spike (`+3.0` per cast).
+Quick tab cycling via `Q`/`E` or Gamepad `LB`/`RB` while menu is open:
+1. **`ANATOMY` (100% Read-Only Inspector):** Zero `INSTALL` / `UPGRADE` / `ENHANCE` buttons in the menu UI (surgical modifications happen exclusively at physical Surgical Tables/Clinics in Phase 3). Displays live anatomical layers, zoom views, tissue corruption, installed bio/cyber grafts, and real per-part statistics.
+2. **`INVENTORY`:** Obols, equipped weapons/implants, usable consumables (with out-of-combat `[USE]` support), and collected key items.
+3. **`MEMORIES`:** 6 Internal Core Memories (Intact vs Burned `???`), Experience Buffer & Exo-Memories per Tag, Exo-Assimilation / `Sense of Self %` diagnostic, and discovered Field Notes / Lore Clues from `WorldInteractable` inspections.
+4. **`KINESIS` (Read-Only Grimoire):** Active Extraction Band card + unlocked Kineses and full spell table (Rank, AP, Buffer, Corruption, Accuracy, Damage/Effect).
+5. **`SYSTEM`:** Live `EN <-> IT` locale toggle, Master/Music/SFX volume controls, Keyboard & Gamepad legend, and `[RESUME]`.
 
 ---
 
-## 4. 3-Layer Horror Music Architecture (`AudioManager`)
+## 3. Complete Anatomical Data Model (`BodyModificationData`, `BrainLobeData`, `BodyAnatomySystem`)
 
-- **Layer 1 (`assets/audio/music/bgm_exploration.ogg`):** Continuous 48-second dark ambient musical piece composed via `mido` + `fluidsynth` (`FluidR3_GM.sf2`) + FFmpeg cathedral reverb & analog warmth (`-16 LUFS`, seamless edge crossfade): sustained contrabass/cello minor-2nd & Phrygian chords, dark spectral pad, rare solemn low organ swells.
-- **Layer 2 (`assets/audio/music/bgm_tension_layer.ogg`):** Synchronized 48-second metallic tension drone & sub-harmonic pulse on a parallel `AudioStreamPlayer`, dynamically scaling from `-40 dB` (Lucid) up to `-10 dB` as Lucidity falls or Corruption rises.
-- **Layer 3 (`assets/audio/ambient/amb_01..10.ogg`):** Randomized non-repeating horror cue pool triggered at unpredictable `7.0s–18.0s` intervals (`-16` to `-12 dB`, pitch `0.88–1.08`) layered *above* Layer 1 + Layer 2 during exploration, immediately suspended during combat (`bgm_combat.ogg`).
+### A. Layer 1 — `SKIN (DERMA)` + Interactive Zooms
+- **Whole Body:** `epidermis`
+- **Zoom `FACE` (10 independent slots, `assets/art/ui/anatomy/skin/face_zoom.png`):**
+  - `left_eye`, `right_eye` (independent ocular slots)
+  - `left_ear`, `right_ear` (independent auditory slots)
+  - `nose`, `tongue`
+  - Multi-slot independent dentition: `tooth_left_canine`, `tooth_right_canine`, `teeth_upper_arch`, `teeth_lower_arch`
+- **Zoom `HANDS` (`assets/art/ui/anatomy/skin/hands_zoom.png`):** `left_hand`, `right_hand`
+- **Zoom `FEET` (`assets/art/ui/anatomy/skin/feet_zoom.png`):** `left_foot`, `right_foot`
+
+### B. Layer 2 — `MUSCLES` & Layer 4 — `BONES`
+- `upper_musculature` (striated musculature & tendons) and `spine` (skeletal frame & vertebral column), reporting real `Max HP`, `Accuracy`, `Sever`, `Damage Reduction`, `Dissociation`, and `Tissue Corruption %`.
+
+### C. Layer 3 — `ORGANS` (6 Selectable Organs with Individual Zoom Plates)
+Each organ maps 1:1 to `assets/art/ui/anatomy/organs/<organ_id>.png`:
+1. `heart` — Max HP & Bleed Resistance.
+2. `lungs` — Spore/Gas Resistance & Synaptic Stress Recovery.
+3. `liver` — Chemical/Toxin Filter & Corruption Mitigation.
+4. `stomach` — Consumable & Healing Efficacy.
+5. `intestine` — Biological Absorption & Visceral Infection Resistance.
+6. `thyroid` — Hormonal Metabolism, Accuracy/Reactivity & Resource Stability.
+
+### D. Layer 5 — `NERVOUS SYSTEM` (`SNP` vs `SNC` with 6 Selectable Brain Lobes)
+- **`SNP` (`peripheral_reflexes`):** Peripheral motor/sensory axon network.
+- **`SNC` (`BrainLobeType`, each mapped 1:1 to `assets/art/ui/anatomy/brain/<lobe_id>.png`):**
+  1. `FRONTAL` — Identity (`Sense of Self %`), Broca's Area (speech production), Synaptic Stress resistance, Kinesis control.
+  2. `TEMPORAL` — Hippocampus & Amygdala (Internal vs Exo-Memories, Buffer capacity, Exo-Assimilation), Wernicke's Area (speech comprehension).
+  3. `PARIETAL` — Somatosensory Cortex (Anatomical Aiming Accuracy, Sever Force, Somatic Dissociation tolerance).
+  4. `OCCIPITAL` — Visual Cortex (Enemy state reading, Resonance weakness detection, Environmental secret perception, Visual Hallucination index).
+  5. `LIMBIC` — Limbic System & Extraction Core (Active Neural Extraction Band, Extraction Graft Tier 1–3, Extraction Odds bonus, Language trade-off).
+  6. `CEREBELLUM_BRAINSTEM` — Cerebellum & Brainstem (Evasion, 0%-Lucidity Collapse resistance, Autonomic survival).
 
 ---
 
-## 5. Interactive `640x360` Anatomical Inspector (`scenes/ui/status_menu.tscn`)
+## 4. Domain Mutation APIs & Exo-Assimilation (`ADR-033`, `ADR-034`)
 
-- **Input Bindings (`project.godot`):** `toggle_status_menu` binds `Tab`, `Esc`, `I`, `C`, and Gamepad `Start`.
-- **Left Column:** 5 Layer buttons (`[1. SKIN]`, `[2. MUSCLES]`, `[3. ORGANS]`, `[4. BONES]`, `[5. NERVOUS]`) + `[SNP / SNC]` sub-toggle + `[SYSTEM]`.
-- **Center Plate:** Crisp 40-color Master Palette pixel-art anatomical plates (`assets/art/ui/anatomy/body_*.png`, `brain_snc_detail.png`, plus dynamic Corruption body-horror overlays driven by `MindViceManager.livello_corruzione` and `assimilated_exo_memories`) with clickable anatomical/lobe nodes.
-- **Right Detail & Modification Column:** Compact `MindViceBar`, `Sense of Self %`, HP, Obols, selected organ/lobe/graft/spell/memory details, and live `[INSTALL / REPLACE]`, `[UPGRADE GRAFT]`, `[ENHANCE SPELL]`, `[UPGRADE LOBE]` controls.
+- All surgical mutation methods (`install_or_replace_mod`, `upgrade_extraction_mod`, `upgrade_kinesis_spell`, `upgrade_brain_lobe`) remain fully implemented and tested inside `BodyAnatomySystem` for Phase 3 Surgical Tables/Clinics, while completely decoupled from the read-only `ANATOMY` inspector UI.
+- Asymmetric Corruption curves (`sync_lobe_corruption_from_mind_vice`) drive Druid Broca/Wernicke atrophy (`DialogueFilter`) vs Parietal/Occipital/Limbic empowerment (`CombatManager` & `ExtractionSystem`).
+- **ADR-034 False Self:** When Exo-to-Personal ratio `>= 1.25`, `process_exo_assimilation()` generates `assimilated_exo_memories` usable for personal spell cost at the expense of permanent `FRONTAL` `sense_of_self` erosion and MindVice Corruption spikes.

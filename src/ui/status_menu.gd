@@ -1,20 +1,29 @@
 class_name StatusMenu
 extends Control
 
-## Interactive 5-Layer Anatomical Body & Brain Inspector (ADR-033, ADR-034, W08-E).
-## Layers: SKIN, MUSCLES, ORGANS, BONES, NERVOUS SYSTEM (SNP peripheral <-> SNC detailed Brain),
-## plus live Body Horror visual corruption overlay, Extraction Graft/Spell/Lobe upgrades,
-## Hippocampus Internal vs Exo-Memories & False Self assimilation, and System settings.
+## 1280x720 Crisp HD 5-Tab Character Menu & 100% Read-Only Anatomical Inspector (ADR-033, ADR-034, W08-F).
+## Tabs: 0=ANATOMY (read-only 5 layers, 6 organs, 6 brain lobes, face/hands/feet zoom),
+##       1=INVENTORY, 2=MEMORIES, 3=KINESIS, 4=SYSTEM.
+## Quick tab cycling via Q / E or Gamepad LB / RB while open.
 
 signal menu_opened()
 signal menu_closed()
 
-const COLOR_IVORY: Color = Color(0.922, 0.890, 0.824, 1.0)
-const COLOR_BRASS: Color = Color(0.84, 0.70, 0.38, 1.0)
-const COLOR_CRIMSON: Color = Color(0.84, 0.24, 0.24, 1.0)
-const COLOR_EMERALD: Color = Color(0.45, 0.84, 0.62, 1.0)
-const COLOR_VIOLET: Color = Color(0.74, 0.56, 0.86, 1.0)
-const COLOR_MUTED: Color = Color(0.60, 0.58, 0.64, 1.0)
+enum MenuTab {
+	ANATOMY = 0,
+	INVENTORY = 1,
+	MEMORIES = 2,
+	KINESIS = 3,
+	SYSTEM = 4,
+}
+
+const COLOR_IVORY: Color = Color(0.941, 0.906, 0.835, 1.0)
+const COLOR_SECONDARY: Color = Color(0.722, 0.682, 0.612, 1.0)
+const COLOR_BRASS: Color = Color(0.839, 0.698, 0.380, 1.0)
+const COLOR_GOLD: Color = Color(0.950, 0.820, 0.480, 1.0)
+const COLOR_CRIMSON: Color = Color(0.900, 0.300, 0.300, 1.0)
+const COLOR_EMERALD: Color = Color(0.450, 0.840, 0.620, 1.0)
+const COLOR_VIOLET: Color = Color(0.740, 0.560, 0.860, 1.0)
 
 const PLATE_PATHS: Dictionary = {
 	BodyModificationData.BodyLayer.SKIN: "res://assets/art/ui/anatomy/body_skin.png",
@@ -24,55 +33,106 @@ const PLATE_PATHS: Dictionary = {
 	BodyModificationData.BodyLayer.NERVOUS_SNP: "res://assets/art/ui/anatomy/body_nervous_snp.png",
 	BodyModificationData.BodyLayer.NERVOUS_SNC: "res://assets/art/ui/anatomy/brain_snc_detail.png",
 }
+const SKIN_ZOOM_PLATES: Dictionary = {
+	&"face": "res://assets/art/ui/anatomy/skin/face_zoom.png",
+	&"hands": "res://assets/art/ui/anatomy/skin/hands_zoom.png",
+	&"feet": "res://assets/art/ui/anatomy/skin/feet_zoom.png",
+}
 const BODY_CORRUPTION_TEX: String = "res://assets/art/ui/anatomy/body_corruption_overlay.png"
 const BRAIN_CORRUPTION_TEX: String = "res://assets/art/ui/anatomy/brain_corruption_overlay.png"
 
+const CONSUMABLE_INFO: Dictionary = {
+	&"bandage": {
+		"name": "Surgical Bandage",
+		"desc": "Sterile gauze soaked in coagulant resin. Restores +30 Vitality (scaled by Stomach efficacy).",
+		"usable_ooc": true,
+	},
+	&"sedative": {
+		"name": "Clinical Sedative",
+		"desc": "Vial of pale nerve dampener. Soothes -25 Synaptic Stress without affecting Oblivion.",
+		"usable_ooc": true,
+	},
+}
+
+# Top header
+@onready var _btn_tab_anatomy: Button = $MainPanel/RootVBox/TopHeader/TabBar/BtnTabAnatomy
+@onready var _btn_tab_inventory: Button = $MainPanel/RootVBox/TopHeader/TabBar/BtnTabInventory
+@onready var _btn_tab_memories: Button = $MainPanel/RootVBox/TopHeader/TabBar/BtnTabMemories
+@onready var _btn_tab_kinesis: Button = $MainPanel/RootVBox/TopHeader/TabBar/BtnTabKinesis
+@onready var _btn_tab_system: Button = $MainPanel/RootVBox/TopHeader/TabBar/BtnTabSystem
 @onready var _vitals_header_label: Label = $MainPanel/RootVBox/TopHeader/VitalsHeaderLabel
-@onready var _system_toggle_btn: Button = $MainPanel/RootVBox/TopHeader/SystemToggleButton
 @onready var _close_hint_label: Label = $MainPanel/RootVBox/TopHeader/CloseHintLabel
 
-@onready var _workspace: Control = $MainPanel/RootVBox/ContentBox/InspectorWorkspace
+# Pages
+@onready var _anatomy_page: Control = $MainPanel/RootVBox/ContentBox/AnatomyPage
+@onready var _inventory_page: Control = $MainPanel/RootVBox/ContentBox/InventoryPage
+@onready var _memories_page: Control = $MainPanel/RootVBox/ContentBox/MemoriesPage
+@onready var _kinesis_page: Control = $MainPanel/RootVBox/ContentBox/KinesisPage
 @onready var _system_page: Control = $MainPanel/RootVBox/ContentBox/SystemPage
 
-@onready var _btn_skin: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/BtnLayerSkin
-@onready var _btn_muscles: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/BtnLayerMuscles
-@onready var _btn_organs: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/BtnLayerOrgans
-@onready var _btn_bones: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/BtnLayerBones
-@onready var _btn_nervous: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/BtnLayerNervous
-@onready var _nervous_sub_row: HBoxContainer = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/NervousSubRow
-@onready var _btn_snp: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/NervousSubRow/BtnNervousSnp
-@onready var _btn_snc: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/NervousSubRow/BtnNervousSnc
-@onready var _snc_sections_box: VBoxContainer = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox
-@onready var _btn_snc_graft: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox/BtnSncGraft
-@onready var _btn_snc_kinesis: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox/BtnSncKinesis
-@onready var _btn_snc_memories: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox/BtnSncMemories
-@onready var _btn_snc_lobes: Button = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/LeftNavPanel/LeftNavVBox/SncSectionsBox/BtnSncLobes
+# Anatomy left nav
+@onready var _btn_skin: Button = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/BtnLayerSkin
+@onready var _btn_muscles: Button = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/BtnLayerMuscles
+@onready var _btn_organs: Button = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/BtnLayerOrgans
+@onready var _btn_bones: Button = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/BtnLayerBones
+@onready var _btn_nervous: Button = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/BtnLayerNervous
+@onready var _nervous_sub_row: HBoxContainer = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/NervousSubRow
+@onready var _btn_snp: Button = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/NervousSubRow/BtnNervousSnp
+@onready var _btn_snc: Button = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/NervousSubRow/BtnNervousSnc
+@onready var _sub_list_title: Label = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/SubListTitle
+@onready var _sub_list_vbox: VBoxContainer = $MainPanel/RootVBox/ContentBox/AnatomyPage/LeftNavPanel/LeftNavVBox/SubListScroll/SubListVBox
 
-@onready var _plate_title_label: Label = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox/PlateTitleLabel
-@onready var _base_plate_tex: TextureRect = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox/PlateCanvas/BasePlateTexture
-@onready var _corruption_overlay_tex: TextureRect = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox/PlateCanvas/CorruptionOverlayTexture
-@onready var _hotspot_container: Control = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox/PlateCanvas/HotspotContainer
-@onready var _body_horror_label: Label = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/CenterPlatePanel/PlateVBox/BodyHorrorLabel
+# Anatomy center plate
+@onready var _breadcrumb_label: Label = $MainPanel/RootVBox/ContentBox/AnatomyPage/CenterPlatePanel/PlateVBox/PlateTopRow/BreadcrumbLabel
+@onready var _back_zoom_btn: Button = $MainPanel/RootVBox/ContentBox/AnatomyPage/CenterPlatePanel/PlateVBox/PlateTopRow/BackZoomButton
+@onready var _base_plate_tex: TextureRect = $MainPanel/RootVBox/ContentBox/AnatomyPage/CenterPlatePanel/PlateVBox/PlateCanvas/BasePlateTexture
+@onready var _corruption_overlay_tex: TextureRect = $MainPanel/RootVBox/ContentBox/AnatomyPage/CenterPlatePanel/PlateVBox/PlateCanvas/CorruptionOverlayTexture
+@onready var _hotspot_container: Control = $MainPanel/RootVBox/ContentBox/AnatomyPage/CenterPlatePanel/PlateVBox/PlateCanvas/HotspotContainer
+@onready var _body_horror_label: Label = $MainPanel/RootVBox/ContentBox/AnatomyPage/CenterPlatePanel/PlateVBox/BodyHorrorLabel
 
-@onready var _mind_vice_bar: MindViceBar = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/RightDetailPanel/RightDetailVBox/MindViceBar
-@onready var _detail_list: VBoxContainer = $MainPanel/RootVBox/ContentBox/InspectorWorkspace/RightDetailPanel/RightDetailVBox/DetailScroll/DetailList
+# Anatomy right detail (Read-Only)
+@onready var _mind_vice_bar: MindViceBar = $MainPanel/RootVBox/ContentBox/AnatomyPage/RightDetailPanel/RightDetailVBox/MindViceBar
+@onready var _detail_list: VBoxContainer = $MainPanel/RootVBox/ContentBox/AnatomyPage/RightDetailPanel/RightDetailVBox/DetailScroll/DetailList
 
-@onready var _lang_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/LangRow/LangButton
-@onready var _vol_down_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/VolRow/VolDownButton
-@onready var _vol_value_label: Label = $MainPanel/RootVBox/ContentBox/SystemPage/VolRow/VolValueLabel
-@onready var _vol_up_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/VolRow/VolUpButton
-@onready var _controls_label: Label = $MainPanel/RootVBox/ContentBox/SystemPage/ControlsLabel
+# Inventory / Memories / Kinesis lists
+@onready var _inv_left_list: VBoxContainer = $MainPanel/RootVBox/ContentBox/InventoryPage/InvLeftPanel/InvLeftScroll/InvLeftList
+@onready var _inv_right_list: VBoxContainer = $MainPanel/RootVBox/ContentBox/InventoryPage/InvRightPanel/InvRightScroll/InvRightList
+@onready var _mem_left_list: VBoxContainer = $MainPanel/RootVBox/ContentBox/MemoriesPage/MemLeftPanel/MemLeftScroll/MemLeftList
+@onready var _mem_right_list: VBoxContainer = $MainPanel/RootVBox/ContentBox/MemoriesPage/MemRightPanel/MemRightScroll/MemRightList
+@onready var _kinesis_list: VBoxContainer = $MainPanel/RootVBox/ContentBox/KinesisPage/KinesisScroll/KinesisList
 
-var _active_tab: int = 0
+# System page controls
+@onready var _lang_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/LangRow/LangButton
+@onready var _master_down_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/MasterVolRow/MasterDownBtn
+@onready var _master_val_label: Label = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/MasterVolRow/MasterValueLabel
+@onready var _master_up_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/MasterVolRow/MasterUpBtn
+@onready var _music_down_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/MusicVolRow/MusicDownBtn
+@onready var _music_val_label: Label = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/MusicVolRow/MusicValueLabel
+@onready var _music_up_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/MusicVolRow/MusicUpBtn
+@onready var _sfx_down_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/SfxVolRow/SfxDownBtn
+@onready var _sfx_val_label: Label = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/SfxVolRow/SfxValueLabel
+@onready var _sfx_up_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/SfxVolRow/SfxUpBtn
+@onready var _controls_label: Label = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/ControlsLabel
+@onready var _resume_btn: Button = $MainPanel/RootVBox/ContentBox/SystemPage/SystemVBox/ResumeRow/ResumeButton
+
+var _active_tab: int = MenuTab.ANATOMY
 var _active_layer: BodyModificationData.BodyLayer = BodyModificationData.BodyLayer.SKIN
-var _active_snc_section: StringName = &"lobes"
+var _active_zoom: StringName = &""  # &"", &"face", &"hands", &"feet", &"organ:<id>", &"lobe:<id>"
 var _selected_slot_id: StringName = &"epidermis"
-var _system_view_open: bool = false
+var _selected_lobe_type: BrainLobeData.BrainLobeType = BrainLobeData.BrainLobeType.FRONTAL
 var _master_volume_pct: int = 100
+var _inventory_feedback: String = ""
 
 
 func _ready() -> void:
 	visible = false
+
+	_btn_tab_anatomy.pressed.connect(select_tab.bind(MenuTab.ANATOMY))
+	_btn_tab_inventory.pressed.connect(select_tab.bind(MenuTab.INVENTORY))
+	_btn_tab_memories.pressed.connect(select_tab.bind(MenuTab.MEMORIES))
+	_btn_tab_kinesis.pressed.connect(select_tab.bind(MenuTab.KINESIS))
+	_btn_tab_system.pressed.connect(select_tab.bind(MenuTab.SYSTEM))
+
 	_btn_skin.pressed.connect(select_layer.bind(BodyModificationData.BodyLayer.SKIN))
 	_btn_muscles.pressed.connect(select_layer.bind(BodyModificationData.BodyLayer.MUSCLES))
 	_btn_organs.pressed.connect(select_layer.bind(BodyModificationData.BodyLayer.ORGANS))
@@ -80,16 +140,16 @@ func _ready() -> void:
 	_btn_nervous.pressed.connect(select_layer.bind(BodyModificationData.BodyLayer.NERVOUS_SNC))
 	_btn_snp.pressed.connect(select_layer.bind(BodyModificationData.BodyLayer.NERVOUS_SNP))
 	_btn_snc.pressed.connect(select_layer.bind(BodyModificationData.BodyLayer.NERVOUS_SNC))
+	_back_zoom_btn.pressed.connect(exit_zoom)
 
-	_btn_snc_graft.pressed.connect(_select_snc_section.bind(&"graft"))
-	_btn_snc_kinesis.pressed.connect(_select_snc_section.bind(&"kinesis"))
-	_btn_snc_memories.pressed.connect(_select_snc_section.bind(&"memories"))
-	_btn_snc_lobes.pressed.connect(_select_snc_section.bind(&"lobes"))
-
-	_system_toggle_btn.pressed.connect(_on_system_toggle_pressed)
 	_lang_btn.pressed.connect(_on_lang_toggle_pressed)
-	_vol_down_btn.pressed.connect(_on_volume_delta.bind(-10))
-	_vol_up_btn.pressed.connect(_on_volume_delta.bind(10))
+	_master_down_btn.pressed.connect(_on_master_volume_delta.bind(-10))
+	_master_up_btn.pressed.connect(_on_master_volume_delta.bind(10))
+	_music_down_btn.pressed.connect(_on_music_volume_delta.bind(-10))
+	_music_up_btn.pressed.connect(_on_music_volume_delta.bind(10))
+	_sfx_down_btn.pressed.connect(_on_sfx_volume_delta.bind(-10))
+	_sfx_up_btn.pressed.connect(_on_sfx_volume_delta.bind(10))
+	_resume_btn.pressed.connect(close_menu)
 
 	if not LocalizationManager.locale_changed.is_connected(_on_locale_changed):
 		LocalizationManager.locale_changed.connect(_on_locale_changed)
@@ -98,8 +158,39 @@ func _ready() -> void:
 	if not GameState.anatomy_changed.is_connected(_on_anatomy_changed):
 		GameState.anatomy_changed.connect(_on_anatomy_changed)
 
-	select_layer(BodyModificationData.BodyLayer.ORGANS)
-	refresh_all()
+	select_layer(BodyModificationData.BodyLayer.SKIN)
+	select_tab(MenuTab.ANATOMY)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventKey:
+		var k: InputEventKey = event as InputEventKey
+		if k.pressed and not k.echo:
+			if k.keycode == KEY_Q:
+				select_tab((_active_tab + 4) % 5)
+				get_viewport().set_input_as_handled()
+				return
+			if k.keycode == KEY_E:
+				select_tab((_active_tab + 1) % 5)
+				get_viewport().set_input_as_handled()
+				return
+			if k.keycode == KEY_BACKSPACE and _active_tab == MenuTab.ANATOMY and not _active_zoom.is_empty():
+				exit_zoom()
+				get_viewport().set_input_as_handled()
+				return
+	elif event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed:
+			if jb.button_index == JOY_BUTTON_LEFT_SHOULDER:
+				select_tab((_active_tab + 4) % 5)
+				get_viewport().set_input_as_handled()
+				return
+			if jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+				select_tab((_active_tab + 1) % 5)
+				get_viewport().set_input_as_handled()
+				return
 
 
 func is_menu_open() -> bool:
@@ -110,8 +201,9 @@ func open_menu() -> void:
 	if visible:
 		return
 	visible = true
+	_inventory_feedback = ""
 	refresh_all()
-	_btn_organs.call_deferred("grab_focus")
+	_btn_tab_anatomy.call_deferred("grab_focus")
 	AudioManager.play_sfx(&"ui_click", 0.04)
 	menu_opened.emit()
 
@@ -132,23 +224,8 @@ func toggle_menu() -> bool:
 	return true
 
 
-## Backward-compatible tab selector (0=Body/Status, 1=Hippocampus/Memories, 2=Kinesis/Graft, 3=System).
 func select_tab(tab_index: int) -> void:
-	_active_tab = clampi(tab_index, 0, 3)
-	match _active_tab:
-		0:
-			_system_view_open = false
-			_active_layer = BodyModificationData.BodyLayer.ORGANS
-		1:
-			_system_view_open = false
-			_active_layer = BodyModificationData.BodyLayer.NERVOUS_SNC
-			_active_snc_section = &"memories"
-		2:
-			_system_view_open = false
-			_active_layer = BodyModificationData.BodyLayer.NERVOUS_SNC
-			_active_snc_section = &"kinesis"
-		3:
-			_system_view_open = true
+	_active_tab = clampi(tab_index, 0, 4)
 	refresh_all()
 
 
@@ -156,10 +233,13 @@ func get_active_tab() -> int:
 	return _active_tab
 
 
+func get_tab_names() -> Array[String]:
+	return ["ANATOMY", "INVENTORY", "MEMORIES", "KINESIS", "SYSTEM"]
+
+
 func select_layer(layer: BodyModificationData.BodyLayer) -> void:
-	_system_view_open = false
 	_active_layer = layer
-	_active_tab = 0 if layer != BodyModificationData.BodyLayer.NERVOUS_SNC else 2
+	_active_zoom = &""
 	match layer:
 		BodyModificationData.BodyLayer.SKIN:
 			_selected_slot_id = &"epidermis"
@@ -173,23 +253,69 @@ func select_layer(layer: BodyModificationData.BodyLayer) -> void:
 			_selected_slot_id = &"peripheral_reflexes"
 		BodyModificationData.BodyLayer.NERVOUS_SNC:
 			_selected_slot_id = &"extraction_graft"
-	AudioManager.play_sfx(&"ui_click", 0.04)
+			_selected_lobe_type = BrainLobeData.BrainLobeType.FRONTAL
 	refresh_all()
 
 
-func _select_snc_section(section: StringName) -> void:
-	_system_view_open = false
+func get_active_layer() -> BodyModificationData.BodyLayer:
+	return _active_layer
+
+
+func enter_zoom(zoom_id: StringName, initial_slot: StringName = &"") -> void:
+	_active_zoom = zoom_id
+	if zoom_id == &"face":
+		_active_layer = BodyModificationData.BodyLayer.SKIN
+		_selected_slot_id = initial_slot if not initial_slot.is_empty() else &"left_eye"
+	elif zoom_id == &"hands":
+		_active_layer = BodyModificationData.BodyLayer.SKIN
+		_selected_slot_id = initial_slot if not initial_slot.is_empty() else &"left_hand"
+	elif zoom_id == &"feet":
+		_active_layer = BodyModificationData.BodyLayer.SKIN
+		_selected_slot_id = initial_slot if not initial_slot.is_empty() else &"left_foot"
+	elif String(zoom_id).begins_with("organ:"):
+		_active_layer = BodyModificationData.BodyLayer.ORGANS
+		_selected_slot_id = StringName(String(zoom_id).trim_prefix("organ:"))
+	elif String(zoom_id).begins_with("lobe:"):
+		_active_layer = BodyModificationData.BodyLayer.NERVOUS_SNC
+		var lid: StringName = StringName(String(zoom_id).trim_prefix("lobe:"))
+		for lobe: BrainLobeData in GameState.anatomy_system.get_all_lobes_ordered():
+			if lobe.lobe_id == lid:
+				_selected_lobe_type = lobe.lobe_type
+				break
+	refresh_all()
+
+
+func exit_zoom() -> void:
+	_active_zoom = &""
+	if _active_layer == BodyModificationData.BodyLayer.SKIN:
+		_selected_slot_id = &"epidermis"
+	refresh_all()
+
+
+func get_active_zoom() -> StringName:
+	return _active_zoom
+
+
+func select_slot(slot_id: StringName) -> void:
+	_selected_slot_id = slot_id
+	refresh_all()
+
+
+func get_selected_slot_id() -> StringName:
+	return _selected_slot_id
+
+
+func select_lobe(lobe_type: BrainLobeData.BrainLobeType, open_zoom: bool = true) -> void:
 	_active_layer = BodyModificationData.BodyLayer.NERVOUS_SNC
-	_active_snc_section = section
-	AudioManager.play_sfx(&"ui_click", 0.04)
+	_selected_lobe_type = lobe_type
+	var lobe: BrainLobeData = GameState.anatomy_system.get_lobe(lobe_type)
+	if open_zoom and lobe != null:
+		_active_zoom = StringName("lobe:%s" % String(lobe.lobe_id))
 	refresh_all()
 
 
-func _on_system_toggle_pressed() -> void:
-	_system_view_open = not _system_view_open
-	_active_tab = 3 if _system_view_open else 0
-	AudioManager.play_sfx(&"ui_click", 0.04)
-	refresh_all()
+func get_selected_lobe_type() -> BrainLobeData.BrainLobeType:
+	return _selected_lobe_type
 
 
 func get_visual_corruption_alpha() -> float:
@@ -198,147 +324,96 @@ func get_visual_corruption_alpha() -> float:
 	return _corruption_overlay_tex.modulate.a
 
 
-func get_active_layer() -> BodyModificationData.BodyLayer:
-	return _active_layer
+## Verification helper: confirms Anatomy tab exposes zero install/upgrade/enhance buttons (Read-Only).
+func has_any_upgrade_button_in_anatomy() -> bool:
+	return _scan_for_upgrade_buttons(_anatomy_page)
+
+
+func _scan_for_upgrade_buttons(node: Node) -> bool:
+	if node == null:
+		return false
+	if node is Button:
+		var txt: String = (node as Button).text.to_upper()
+		if "INSTALL" in txt or "UPGRADE" in txt or "ENHANCE" in txt:
+			return true
+	for child: Node in node.get_children():
+		if _scan_for_upgrade_buttons(child):
+			return true
+	return false
 
 
 func refresh_all() -> void:
-	if not is_node_ready():
+	if _vitals_header_label == null:
 		return
 
-	var anat: BodyAnatomySystem = GameState.anatomy_system
-	var self_pct: int = int(round(anat.sense_of_self)) if anat != null else 100
-	_vitals_header_label.text = "HP %d/%d  |  OBOLS %d  |  SELF %d%%" % [
+	var sys: BodyAnatomySystem = GameState.anatomy_system
+	var self_pct: int = int(round(sys.sense_of_self)) if sys != null else 100
+	_vitals_header_label.text = "HP %d/%d   |   OBOLS: %d   |   SELF: %d%%" % [
 		GameState.player_hp,
 		GameState.player_max_hp,
 		GameState.obols,
 		self_pct,
 	]
-	_system_toggle_btn.text = "BACK" if _system_view_open else LocalizationManager.translate_key("MENU_TAB_SYSTEM")
-	_close_hint_label.text = "[TAB/I/ESC]"
 
-	_workspace.visible = not _system_view_open
-	_system_page.visible = _system_view_open
+	# Highlight active top tab
+	var tab_btns: Array[Button] = [
+		_btn_tab_anatomy,
+		_btn_tab_inventory,
+		_btn_tab_memories,
+		_btn_tab_kinesis,
+		_btn_tab_system,
+	]
+	for idx: int in range(tab_btns.size()):
+		tab_btns[idx].modulate = COLOR_GOLD if idx == _active_tab else COLOR_IVORY
 
-	if _system_view_open:
-		_refresh_system_tab()
+	_anatomy_page.visible = (_active_tab == MenuTab.ANATOMY)
+	_inventory_page.visible = (_active_tab == MenuTab.INVENTORY)
+	_memories_page.visible = (_active_tab == MenuTab.MEMORIES)
+	_kinesis_page.visible = (_active_tab == MenuTab.KINESIS)
+	_system_page.visible = (_active_tab == MenuTab.SYSTEM)
+
+	match _active_tab:
+		MenuTab.ANATOMY:
+			_refresh_anatomy_page()
+		MenuTab.INVENTORY:
+			_refresh_inventory_page()
+		MenuTab.MEMORIES:
+			_refresh_memories_page()
+		MenuTab.KINESIS:
+			_refresh_kinesis_page()
+		MenuTab.SYSTEM:
+			_refresh_system_page()
+
+
+# ==============================================================================
+# TAB 1 — ANATOMY (100% READ-ONLY INSPECTOR)
+# ==============================================================================
+
+func _refresh_anatomy_page() -> void:
+	var sys: BodyAnatomySystem = GameState.anatomy_system
+	if sys == null:
 		return
 
-	_refresh_nav_buttons()
-	_refresh_center_plate()
-	_refresh_right_details()
-
-
-func _refresh_nav_buttons() -> void:
+	_btn_skin.modulate = COLOR_GOLD if _active_layer == BodyModificationData.BodyLayer.SKIN else COLOR_IVORY
+	_btn_muscles.modulate = COLOR_GOLD if _active_layer == BodyModificationData.BodyLayer.MUSCLES else COLOR_IVORY
+	_btn_organs.modulate = COLOR_GOLD if _active_layer == BodyModificationData.BodyLayer.ORGANS else COLOR_IVORY
+	_btn_bones.modulate = COLOR_GOLD if _active_layer == BodyModificationData.BodyLayer.BONES else COLOR_IVORY
 	var is_nervous: bool = (
 		_active_layer == BodyModificationData.BodyLayer.NERVOUS_SNP
 		or _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC
 	)
+	_btn_nervous.modulate = COLOR_GOLD if is_nervous else COLOR_IVORY
 	_nervous_sub_row.visible = is_nervous
-	_snc_sections_box.visible = (_active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC)
+	_btn_snp.modulate = COLOR_GOLD if _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNP else COLOR_IVORY
+	_btn_snc.modulate = COLOR_GOLD if _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC else COLOR_IVORY
 
-	_btn_skin.add_theme_color_override("font_color", COLOR_BRASS if _active_layer == BodyModificationData.BodyLayer.SKIN else COLOR_IVORY)
-	_btn_muscles.add_theme_color_override("font_color", COLOR_BRASS if _active_layer == BodyModificationData.BodyLayer.MUSCLES else COLOR_IVORY)
-	_btn_organs.add_theme_color_override("font_color", COLOR_BRASS if _active_layer == BodyModificationData.BodyLayer.ORGANS else COLOR_IVORY)
-	_btn_bones.add_theme_color_override("font_color", COLOR_BRASS if _active_layer == BodyModificationData.BodyLayer.BONES else COLOR_IVORY)
-	_btn_nervous.add_theme_color_override("font_color", COLOR_BRASS if is_nervous else COLOR_IVORY)
-	_btn_snp.add_theme_color_override("font_color", COLOR_BRASS if _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNP else COLOR_MUTED)
-	_btn_snc.add_theme_color_override("font_color", COLOR_BRASS if _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC else COLOR_MUTED)
-
-	_btn_snc_graft.add_theme_color_override("font_color", COLOR_EMERALD if _active_snc_section == &"graft" else COLOR_IVORY)
-	_btn_snc_kinesis.add_theme_color_override("font_color", COLOR_EMERALD if _active_snc_section == &"kinesis" else COLOR_IVORY)
-	_btn_snc_memories.add_theme_color_override("font_color", COLOR_EMERALD if _active_snc_section == &"memories" else COLOR_IVORY)
-	_btn_snc_lobes.add_theme_color_override("font_color", COLOR_EMERALD if _active_snc_section == &"lobes" else COLOR_IVORY)
+	_refresh_mind_vice_bar()
+	_refresh_anatomy_sub_list(sys)
+	_refresh_anatomy_plate_and_hotspots(sys)
+	_refresh_anatomy_detail_panel(sys)
 
 
-func _refresh_center_plate() -> void:
-	var anat: BodyAnatomySystem = GameState.anatomy_system
-	var tex_path: String = String(PLATE_PATHS.get(_active_layer, PLATE_PATHS[BodyModificationData.BodyLayer.SKIN]))
-	if ResourceLoader.exists(tex_path):
-		_base_plate_tex.texture = ResourceLoader.load(tex_path) as Texture2D
-
-	var is_brain: bool = (_active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC)
-	var cor_path: String = BRAIN_CORRUPTION_TEX if is_brain else BODY_CORRUPTION_TEX
-	if ResourceLoader.exists(cor_path):
-		_corruption_overlay_tex.texture = ResourceLoader.load(cor_path) as Texture2D
-
-	# Live Body Horror Visual Corruption driven by MindVice corruption, somatic dissociation & False Self!
-	var horror_intensity: float = anat.get_body_horror_intensity() if anat != null else 0.0
-	_corruption_overlay_tex.modulate = Color(1.0, 1.0, 1.0, clampf(horror_intensity * 0.95, 0.0, 0.95))
-	_base_plate_tex.modulate = Color.WHITE.lerp(Color(0.86, 0.66, 0.72, 1.0), horror_intensity * 0.65)
-
-	match _active_layer:
-		BodyModificationData.BodyLayer.SKIN:
-			_plate_title_label.text = "1. SKIN — EPIDERMIS"
-		BodyModificationData.BodyLayer.MUSCLES:
-			_plate_title_label.text = "2. MUSCLES — FIBERS"
-		BodyModificationData.BodyLayer.ORGANS:
-			_plate_title_label.text = "3. ORGANS — VISCERA"
-		BodyModificationData.BodyLayer.BONES:
-			_plate_title_label.text = "4. BONES — SKELETON"
-		BodyModificationData.BodyLayer.NERVOUS_SNP:
-			_plate_title_label.text = "5A. SNP — PERIPHERAL"
-		BodyModificationData.BodyLayer.NERVOUS_SNC:
-			_plate_title_label.text = "5B. SNC — CEREBRUM"
-
-	var mut_pct: int = int(round(horror_intensity * 100.0))
-	if mut_pct >= 60:
-		_body_horror_label.text = "MUTATION: %d%% [SEVERE]" % mut_pct
-		_body_horror_label.add_theme_color_override("font_color", COLOR_CRIMSON)
-	elif mut_pct >= 25:
-		_body_horror_label.text = "MUTATION: %d%% [SPREADING]" % mut_pct
-		_body_horror_label.add_theme_color_override("font_color", COLOR_BRASS)
-	else:
-		_body_horror_label.text = "TISSUE: STABLE (%d%%)" % mut_pct
-		_body_horror_label.add_theme_color_override("font_color", COLOR_EMERALD)
-
-	_rebuild_hotspots()
-
-
-func _rebuild_hotspots() -> void:
-	for child: Node in _hotspot_container.get_children():
-		child.queue_free()
-
-	if _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC:
-		_add_hotspot("Frontal", Vector2(0.18, 0.28), _select_snc_section.bind(&"lobes"), _active_snc_section == &"lobes")
-		_add_hotspot("Senses", Vector2(0.58, 0.24), _select_snc_section.bind(&"kinesis"), _active_snc_section == &"kinesis")
-		_add_hotspot("Hippo", Vector2(0.32, 0.58), _select_snc_section.bind(&"memories"), _active_snc_section == &"memories")
-		_add_hotspot("Graft", Vector2(0.42, 0.78), _select_snc_section.bind(&"graft"), _active_snc_section == &"graft")
-	elif _active_layer == BodyModificationData.BodyLayer.ORGANS:
-		_add_hotspot("Heart", Vector2(0.42, 0.34), _select_body_slot.bind(&"heart"), _selected_slot_id == &"heart")
-		_add_hotspot("Lungs", Vector2(0.24, 0.44), _select_body_slot.bind(&"lungs"), _selected_slot_id == &"lungs")
-	elif _active_layer == BodyModificationData.BodyLayer.SKIN:
-		_add_hotspot("Dermis", Vector2(0.34, 0.36), _select_body_slot.bind(&"epidermis"), true)
-	elif _active_layer == BodyModificationData.BodyLayer.MUSCLES:
-		_add_hotspot("Fibers", Vector2(0.34, 0.36), _select_body_slot.bind(&"upper_musculature"), true)
-	elif _active_layer == BodyModificationData.BodyLayer.BONES:
-		_add_hotspot("Spine", Vector2(0.34, 0.40), _select_body_slot.bind(&"spine"), true)
-	elif _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNP:
-		_add_hotspot("Plexus", Vector2(0.34, 0.42), _select_body_slot.bind(&"peripheral_reflexes"), true)
-
-
-func _add_hotspot(label_txt: String, norm_pos: Vector2, callback: Callable, is_active: bool) -> void:
-	var btn: Button = Button.new()
-	btn.text = label_txt
-	btn.add_theme_font_size_override("font_size", 7)
-	btn.add_theme_color_override("font_color", COLOR_BRASS if is_active else COLOR_IVORY)
-	btn.layout_mode = 1
-	btn.anchor_left = norm_pos.x
-	btn.anchor_top = norm_pos.y
-	btn.anchor_right = minf(0.98, norm_pos.x + 0.36)
-	btn.anchor_bottom = minf(0.96, norm_pos.y + 0.12)
-	btn.pressed.connect(callback)
-	_hotspot_container.add_child(btn)
-
-
-func _select_body_slot(slot_id: StringName) -> void:
-	_selected_slot_id = slot_id
-	AudioManager.play_sfx(&"ui_click", 0.04)
-	_refresh_center_plate()
-	_refresh_right_details()
-
-
-func _refresh_right_details() -> void:
+func _refresh_mind_vice_bar() -> void:
 	if _mind_vice_bar != null:
 		_mind_vice_bar.apply_vice_state(
 			MindViceManager.get_left_pressure(),
@@ -347,225 +422,582 @@ func _refresh_right_details() -> void:
 			MindViceManager.get_threshold()
 		)
 
-	for child: Node in _detail_list.get_children():
-		child.queue_free()
 
-	var anat: BodyAnatomySystem = GameState.anatomy_system
-	if anat == null:
-		return
+func _refresh_anatomy_sub_list(sys: BodyAnatomySystem) -> void:
+	_clear_children(_sub_list_vbox)
 
-	if _active_layer != BodyModificationData.BodyLayer.NERVOUS_SNC:
-		_populate_body_layer_details(anat)
+	match _active_layer:
+		BodyModificationData.BodyLayer.SKIN:
+			if _active_zoom == &"face":
+				_sub_list_title.text = "FACE SLOTS (10)"
+				for slot_id: StringName in sys.get_face_slots():
+					var mod: BodyModificationData = sys.get_mod_in_slot(slot_id)
+					var label_txt: String = _short_slot_label(slot_id, mod)
+					_add_sub_nav_btn(label_txt, _selected_slot_id == slot_id, select_slot.bind(slot_id))
+			elif _active_zoom == &"hands":
+				_sub_list_title.text = "HANDS (2)"
+				for slot_id: StringName in sys.get_hand_slots():
+					var mod: BodyModificationData = sys.get_mod_in_slot(slot_id)
+					_add_sub_nav_btn(_short_slot_label(slot_id, mod), _selected_slot_id == slot_id, select_slot.bind(slot_id))
+			elif _active_zoom == &"feet":
+				_sub_list_title.text = "FEET (2)"
+				for slot_id: StringName in sys.get_foot_slots():
+					var mod: BodyModificationData = sys.get_mod_in_slot(slot_id)
+					_add_sub_nav_btn(_short_slot_label(slot_id, mod), _selected_slot_id == slot_id, select_slot.bind(slot_id))
+			else:
+				_sub_list_title.text = "DERMA & EXTREMITIES"
+				_add_sub_nav_btn("Epidermis (Full Body)", _selected_slot_id == &"epidermis", select_slot.bind(&"epidermis"))
+				_add_sub_nav_btn("> Zoom: FACE (10 slots)", false, enter_zoom.bind(&"face"))
+				_add_sub_nav_btn("> Zoom: HANDS (L / R)", false, enter_zoom.bind(&"hands"))
+				_add_sub_nav_btn("> Zoom: FEET (L / R)", false, enter_zoom.bind(&"feet"))
+
+		BodyModificationData.BodyLayer.MUSCLES:
+			_sub_list_title.text = "MUSCULATURE"
+			_add_sub_nav_btn("Striated Musculature", true, select_slot.bind(&"upper_musculature"))
+
+		BodyModificationData.BodyLayer.ORGANS:
+			_sub_list_title.text = "VISCERAL ORGANS (6)"
+			for org_id: StringName in sys.get_organ_slots():
+				var mod: BodyModificationData = sys.get_mod_in_slot(org_id)
+				var is_sel: bool = (_selected_slot_id == org_id and _active_zoom == StringName("organ:%s" % String(org_id)))
+				_add_sub_nav_btn(_short_slot_label(org_id, mod), is_sel, enter_zoom.bind(StringName("organ:%s" % String(org_id))))
+
+		BodyModificationData.BodyLayer.BONES:
+			_sub_list_title.text = "SKELETAL FRAME"
+			_add_sub_nav_btn("Vertebral Column", true, select_slot.bind(&"spine"))
+
+		BodyModificationData.BodyLayer.NERVOUS_SNP:
+			_sub_list_title.text = "PERIPHERAL (SNP)"
+			_add_sub_nav_btn("Motor & Sensory Plexus", true, select_slot.bind(&"peripheral_reflexes"))
+
+		BodyModificationData.BodyLayer.NERVOUS_SNC:
+			_sub_list_title.text = "CEREBRAL LOBES (6)"
+			for lobe: BrainLobeData in sys.get_all_lobes_ordered():
+				var short_name: String = _short_lobe_label(lobe)
+				var is_sel: bool = (_selected_lobe_type == lobe.lobe_type and _active_zoom == StringName("lobe:%s" % String(lobe.lobe_id)))
+				_add_sub_nav_btn(short_name, is_sel, select_lobe.bind(lobe.lobe_type, true))
+
+
+func _add_sub_nav_btn(label_txt: String, is_selected: bool, callback: Callable) -> void:
+	var btn: Button = Button.new()
+	btn.text = label_txt
+	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn.custom_minimum_size = Vector2(0, 30)
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.modulate = COLOR_GOLD if is_selected else COLOR_IVORY
+	btn.pressed.connect(callback)
+	_sub_list_vbox.add_child(btn)
+
+
+func _refresh_anatomy_plate_and_hotspots(sys: BodyAnatomySystem) -> void:
+	# Resolve plate path & breadcrumb
+	var plate_path: String = String(PLATE_PATHS.get(_active_layer, PLATE_PATHS[BodyModificationData.BodyLayer.SKIN]))
+	var is_brain_cor: bool = (_active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC)
+	_back_zoom_btn.visible = not _active_zoom.is_empty()
+
+	if _active_layer == BodyModificationData.BodyLayer.SKIN:
+		if _active_zoom == &"face":
+			plate_path = String(SKIN_ZOOM_PLATES[&"face"])
+			_back_zoom_btn.text = "< BACK TO BODY"
+			_breadcrumb_label.text = "SKIN > FACE > %s" % String(_selected_slot_id).to_upper().replace("_", " ")
+		elif _active_zoom == &"hands":
+			plate_path = String(SKIN_ZOOM_PLATES[&"hands"])
+			_back_zoom_btn.text = "< BACK TO BODY"
+			_breadcrumb_label.text = "SKIN > HANDS > %s" % String(_selected_slot_id).to_upper().replace("_", " ")
+		elif _active_zoom == &"feet":
+			plate_path = String(SKIN_ZOOM_PLATES[&"feet"])
+			_back_zoom_btn.text = "< BACK TO BODY"
+			_breadcrumb_label.text = "SKIN > FEET > %s" % String(_selected_slot_id).to_upper().replace("_", " ")
+		else:
+			_breadcrumb_label.text = "SKIN (DERMA) — FULL BODY"
+	elif _active_layer == BodyModificationData.BodyLayer.MUSCLES:
+		_breadcrumb_label.text = "MUSCLES — STRIATED SYSTEM"
+	elif _active_layer == BodyModificationData.BodyLayer.BONES:
+		_breadcrumb_label.text = "BONES — SKELETAL AXIS"
+	elif _active_layer == BodyModificationData.BodyLayer.ORGANS:
+		if String(_active_zoom).begins_with("organ:"):
+			var mod: BodyModificationData = sys.get_mod_in_slot(_selected_slot_id)
+			if mod != null and not mod.plate_path.is_empty():
+				plate_path = mod.plate_path
+			_back_zoom_btn.text = "< BACK TO ORGANS"
+			_breadcrumb_label.text = "ORGANS > %s" % String(_selected_slot_id).to_upper()
+		else:
+			_breadcrumb_label.text = "ORGANS — VISCERAL ATLAS (6)"
+	elif _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNP:
+		_breadcrumb_label.text = "NERVOUS SYSTEM — SNP PERIPHERAL"
+	elif _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC:
+		if String(_active_zoom).begins_with("lobe:"):
+			var lobe: BrainLobeData = sys.get_lobe(_selected_lobe_type)
+			if lobe != null and not lobe.plate_path.is_empty():
+				plate_path = lobe.plate_path
+			_back_zoom_btn.text = "< BACK TO BRAIN"
+			_breadcrumb_label.text = "SNC BRAIN > %s" % (String(lobe.lobe_id).to_upper().replace("_", " ") if lobe != null else "LOBE")
+		else:
+			_breadcrumb_label.text = "NERVOUS SYSTEM — SNC CEREBRAL ATLAS (6)"
+
+	if ResourceLoader.exists(plate_path):
+		_base_plate_tex.texture = ResourceLoader.load(plate_path) as Texture2D
+
+	# Body Horror corruption overlay (shown cleanly on full body & full brain plates)
+	var horror: float = sys.get_body_horror_intensity()
+	var show_overlay: bool = _active_zoom.is_empty() or String(_active_zoom).begins_with("lobe:")
+	var overlay_path: String = BRAIN_CORRUPTION_TEX if is_brain_cor else BODY_CORRUPTION_TEX
+	if show_overlay and ResourceLoader.exists(overlay_path):
+		_corruption_overlay_tex.texture = ResourceLoader.load(overlay_path) as Texture2D
+		_corruption_overlay_tex.modulate = Color(1.0, 1.0, 1.0, clampf(horror * 0.92, 0.0, 0.92))
 	else:
-		match _active_snc_section:
-			&"graft":
-				_populate_snc_graft_details(anat)
-			&"kinesis":
-				_populate_snc_kinesis_details(anat)
-			&"memories":
-				_populate_snc_memories_details(anat)
-			_:
-				_populate_snc_lobes_details(anat)
+		_corruption_overlay_tex.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+	var tissue_cor: int = int(round(sys.get_tissue_corruption_pct(_selected_slot_id)))
+	var dissoc: int = int(round(MindViceManager.dissociazione_somatica))
+	_body_horror_label.text = "TISSUE CORRUPTION: %d%%   |   DISSOCIATION: %d%%" % [tissue_cor, dissoc]
+	_body_horror_label.add_theme_color_override("font_color", COLOR_CRIMSON if tissue_cor >= 45 else COLOR_SECONDARY)
+
+	# Build subtle, non-obstructive reticle hotspot pins over the plate
+	_rebuild_hotspots()
 
 
-func _populate_body_layer_details(anat: BodyAnatomySystem) -> void:
-	var installed: Array[BodyModificationData] = anat.get_mods_for_layer(_active_layer)
-	_add_detail_header("INSTALLED TISSUE / AUGMENT")
-	for mod: BodyModificationData in installed:
-		var kind: String = "[CYBER]" if mod.is_cybernetic else "[BIO]"
-		_add_detail_line("%s %s (Tier %d)" % [mod.name_key, kind, mod.tier], COLOR_BRASS if mod.slot_id == _selected_slot_id else COLOR_IVORY)
-		_add_detail_line("  %s" % mod.description_key, COLOR_MUTED)
-		var stats: String = "  HP+%d | Acc+%d%% | Sev+%.2f | DR+%d" % [
-			mod.max_hp_bonus,
-			int(round(mod.accuracy_bonus * 100.0)),
-			mod.sever_bonus,
-			mod.damage_reduction,
-		]
-		_add_detail_line(stats, COLOR_EMERALD)
+func _rebuild_hotspots() -> void:
+	_clear_children(_hotspot_container)
 
-	var upgrades: Array[BodyModificationData] = anat.get_available_upgrades_for_layer(_active_layer)
-	if not upgrades.is_empty():
-		_add_detail_header("AVAILABLE GRAFT / REPLACEMENT")
-		for upg: BodyModificationData in upgrades:
-			_add_detail_line(upg.name_key, COLOR_IVORY)
-			_add_detail_line("  %s" % upg.description_key, COLOR_MUTED)
-			var can_afford: bool = GameState.obols >= upg.obol_upgrade_cost
-			_add_action_button(
-				"INSTALL (%d Obols)" % upg.obol_upgrade_cost,
-				not can_afford,
-				_on_install_mod_pressed.bind(upg)
-			)
+	if _active_layer == BodyModificationData.BodyLayer.SKIN:
+		if _active_zoom.is_empty():
+			_add_pin("FACE", Vector2(0.50, 0.14), enter_zoom.bind(&"face"))
+			_add_pin("HANDS", Vector2(0.24, 0.54), enter_zoom.bind(&"hands"))
+			_add_pin("FEET", Vector2(0.50, 0.90), enter_zoom.bind(&"feet"))
+		elif _active_zoom == &"face":
+			_add_pin("L.EYE", Vector2(0.37, 0.37), select_slot.bind(&"left_eye"), _selected_slot_id == &"left_eye")
+			_add_pin("R.EYE", Vector2(0.63, 0.37), select_slot.bind(&"right_eye"), _selected_slot_id == &"right_eye")
+			_add_pin("L.EAR", Vector2(0.18, 0.46), select_slot.bind(&"left_ear"), _selected_slot_id == &"left_ear")
+			_add_pin("R.EAR", Vector2(0.82, 0.46), select_slot.bind(&"right_ear"), _selected_slot_id == &"right_ear")
+			_add_pin("NOSE", Vector2(0.50, 0.50), select_slot.bind(&"nose"), _selected_slot_id == &"nose")
+			_add_pin("TONGUE", Vector2(0.50, 0.74), select_slot.bind(&"tongue"), _selected_slot_id == &"tongue")
+			_add_pin("L.CAN", Vector2(0.36, 0.64), select_slot.bind(&"tooth_left_canine"), _selected_slot_id == &"tooth_left_canine")
+			_add_pin("R.CAN", Vector2(0.64, 0.64), select_slot.bind(&"tooth_right_canine"), _selected_slot_id == &"tooth_right_canine")
+			_add_pin("UP.ARC", Vector2(0.50, 0.62), select_slot.bind(&"teeth_upper_arch"), _selected_slot_id == &"teeth_upper_arch")
+			_add_pin("LO.ARC", Vector2(0.50, 0.83), select_slot.bind(&"teeth_lower_arch"), _selected_slot_id == &"teeth_lower_arch")
+		elif _active_zoom == &"hands":
+			_add_pin("LEFT HAND", Vector2(0.29, 0.54), select_slot.bind(&"left_hand"), _selected_slot_id == &"left_hand")
+			_add_pin("RIGHT HAND", Vector2(0.71, 0.54), select_slot.bind(&"right_hand"), _selected_slot_id == &"right_hand")
+		elif _active_zoom == &"feet":
+			_add_pin("LEFT FOOT", Vector2(0.30, 0.55), select_slot.bind(&"left_foot"), _selected_slot_id == &"left_foot")
+			_add_pin("RIGHT FOOT", Vector2(0.70, 0.55), select_slot.bind(&"right_foot"), _selected_slot_id == &"right_foot")
+
+	elif _active_layer == BodyModificationData.BodyLayer.ORGANS and _active_zoom.is_empty():
+		_add_pin("THYROID", Vector2(0.50, 0.24), enter_zoom.bind(&"organ:thyroid"))
+		_add_pin("LUNGS", Vector2(0.41, 0.34), enter_zoom.bind(&"organ:lungs"))
+		_add_pin("HEART", Vector2(0.56, 0.36), enter_zoom.bind(&"organ:heart"))
+		_add_pin("LIVER", Vector2(0.43, 0.45), enter_zoom.bind(&"organ:liver"))
+		_add_pin("STOMACH", Vector2(0.57, 0.46), enter_zoom.bind(&"organ:stomach"))
+		_add_pin("INTESTINE", Vector2(0.50, 0.56), enter_zoom.bind(&"organ:intestine"))
+
+	elif _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC and _active_zoom.is_empty():
+		_add_pin("FRONTAL", Vector2(0.32, 0.36), select_lobe.bind(BrainLobeData.BrainLobeType.FRONTAL, true))
+		_add_pin("PARIETAL", Vector2(0.58, 0.28), select_lobe.bind(BrainLobeData.BrainLobeType.PARIETAL, true))
+		_add_pin("OCCIPITAL", Vector2(0.77, 0.46), select_lobe.bind(BrainLobeData.BrainLobeType.OCCIPITAL, true))
+		_add_pin("TEMPORAL", Vector2(0.45, 0.62), select_lobe.bind(BrainLobeData.BrainLobeType.TEMPORAL, true))
+		_add_pin("LIMBIC", Vector2(0.53, 0.49), select_lobe.bind(BrainLobeData.BrainLobeType.LIMBIC, true))
+		_add_pin("STEM", Vector2(0.66, 0.74), select_lobe.bind(BrainLobeData.BrainLobeType.CEREBELLUM_BRAINSTEM, true))
+
+
+func _add_pin(short_label: String, norm_pos: Vector2, callback: Callable, is_selected: bool = false) -> void:
+	var btn: Button = Button.new()
+	btn.text = short_label
+	btn.add_theme_font_size_override("font_size", 11)
+	btn.anchor_left = clampf(norm_pos.x - 0.09, 0.02, 0.80)
+	btn.anchor_right = clampf(norm_pos.x + 0.09, 0.20, 0.98)
+	btn.anchor_top = clampf(norm_pos.y - 0.032, 0.02, 0.92)
+	btn.anchor_bottom = clampf(norm_pos.y + 0.032, 0.08, 0.98)
+
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.18, 0.14, 0.08, 0.86) if is_selected else Color(0.055, 0.051, 0.082, 0.72)
+	sb.border_width_left = 1
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.border_color = COLOR_GOLD if is_selected else Color(0.72, 0.58, 0.32, 0.82)
+	sb.corner_radius_top_left = 3
+	sb.corner_radius_top_right = 3
+	sb.corner_radius_bottom_left = 3
+	sb.corner_radius_bottom_right = 3
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	btn.add_theme_stylebox_override("normal", sb)
+	btn.add_theme_color_override("font_color", COLOR_GOLD if is_selected else COLOR_IVORY)
+	btn.pressed.connect(callback)
+	_hotspot_container.add_child(btn)
+
+
+func _refresh_anatomy_detail_panel(sys: BodyAnatomySystem) -> void:
+	_clear_children(_detail_list)
+
+	if _active_layer == BodyModificationData.BodyLayer.NERVOUS_SNC:
+		_render_lobe_diagnostic(sys, sys.get_lobe(_selected_lobe_type))
 	else:
-		_add_detail_line("Layer surgically maximized for this sector.", COLOR_EMERALD)
+		var mod: BodyModificationData = sys.get_mod_in_slot(_selected_slot_id)
+		_render_body_part_diagnostic(sys, mod)
 
-
-func _populate_snc_graft_details(anat: BodyAnatomySystem) -> void:
-	_add_detail_header("EXTRACTION GRAFT (BRAINSTEM / LIMBIC)")
-	_add_detail_line("Band: %s" % _extraction_band_name(GameState.extraction_band), COLOR_EMERALD)
-	_add_detail_line("Current Tier: %d / 3" % anat.extraction_graft_tier, COLOR_BRASS)
-	_add_detail_line(
-		"Bonus: +%d%% Active Extract Odds | -%d Corruption/Extract" % [
-			int(round(anat.get_total_extraction_bonus() * 100.0)),
-			int(anat.get_extraction_corruption_discount()),
-		],
-		COLOR_IVORY
+	_add_spacer(_detail_list, 6)
+	var note: Label = _make_label(
+		"Diagnostic Read-Only. Surgical grafts and neural enhancements require a physical Surgical Table or Clinic.",
+		13,
+		COLOR_SECONDARY
 	)
-	if anat.extraction_graft_tier < 3:
-		_add_action_button(
-			"UPGRADE GRAFT -> Tier %d (12 Obols)" % (anat.extraction_graft_tier + 1),
-			GameState.obols < 12,
-			_on_upgrade_graft_pressed
-		)
-	else:
-		_add_detail_line("Extraction Graft tuned to maximum mortal tolerance.", COLOR_EMERALD)
+	_detail_list.add_child(note)
 
 
-func _populate_snc_kinesis_details(anat: BodyAnatomySystem) -> void:
-	_add_detail_header("KINESIS NODES & SPELL ENHANCEMENT")
-	if GameState.unlocked_kinesis.is_empty():
-		_add_detail_line("No Kinesis awakened.", COLOR_MUTED)
+func _render_body_part_diagnostic(sys: BodyAnatomySystem, mod: BodyModificationData) -> void:
+	if mod == null:
+		_detail_list.add_child(_make_label("No anatomical data in slot.", 15, COLOR_SECONDARY))
 		return
+
+	_detail_list.add_child(_make_label(mod.name_key, 20, COLOR_GOLD))
+
+	var tissue_cor: float = sys.get_tissue_corruption_pct(mod.slot_id)
+	var kind_tag: String = "[CYBERNETIC]" if mod.is_cybernetic else "[BIOLOGICAL]"
+	if tissue_cor >= 50.0:
+		kind_tag += "   [CORRUPTED]"
+	var badge_col: Color = COLOR_CRIMSON if tissue_cor >= 50.0 else (COLOR_BRASS if mod.is_cybernetic else COLOR_EMERALD)
+	_detail_list.add_child(_make_label("%s   |   Tier %d/3   |   Tissue Corruption: %d%%" % [kind_tag, mod.tier, int(round(tissue_cor))], 14, badge_col))
+
+	_detail_list.add_child(_make_label(mod.description_key, 15, COLOR_IVORY))
+	_detail_list.add_child(HSeparator.new())
+	_detail_list.add_child(_make_label("DIAGNOSTIC METRICS", 14, COLOR_BRASS))
+
+	var rows: Array[Array] = [
+		["Anatomical Slot", String(mod.slot_id).to_upper().replace("_", " ")],
+		["Max Vitality Bonus", "+%d HP" % mod.max_hp_bonus],
+		["Targeting Accuracy", "+%d%%" % int(round(mod.accuracy_bonus * 100.0))],
+		["Dismember / Sever Force", "+%d%%" % int(round(mod.sever_bonus * 100.0))],
+		["Damage Reduction", "+%d DR" % mod.damage_reduction],
+		["Somatic Dissociation", "+%.1f%%" % mod.dissociation_cost],
+	]
+	if mod.slot_id == &"heart" or mod.bleed_resist > 0.0:
+		rows.append(["Bleed Resistance", "+%d%%" % int(round(mod.bleed_resist * 100.0))])
+	if mod.slot_id in [&"lungs", &"liver", &"intestine", &"nose"] or mod.toxin_resist > 0.0:
+		rows.append(["Toxin / Spore Filter", "+%d%%" % int(round(mod.toxin_resist * 100.0))])
+	if mod.slot_id in [&"lungs", &"thyroid"] or mod.stress_recovery_bonus > 0.0:
+		rows.append(["Stress Recovery", "+%d%%" % int(round(mod.stress_recovery_bonus * 100.0))])
+	if mod.slot_id in [&"stomach", &"intestine"] or mod.consumable_efficacy_bonus > 0.0:
+		rows.append(["Consumable Efficacy", "+%d%%" % int(round(mod.consumable_efficacy_bonus * 100.0))])
+
+	_detail_list.add_child(_make_stat_grid(rows))
+
+
+func _render_lobe_diagnostic(sys: BodyAnatomySystem, lobe: BrainLobeData) -> void:
+	if lobe == null:
+		return
+
+	_detail_list.add_child(_make_label(lobe.name_key, 19, COLOR_GOLD))
+	var integrity_col: Color = COLOR_CRIMSON if lobe.integrity < 55.0 else COLOR_EMERALD
+	_detail_list.add_child(_make_label(
+		"Integrity: %d%%   |   Corruption Affinity: %d%%   |   Rank: %d/3" % [
+			int(round(lobe.integrity)),
+			int(round(lobe.corruption_affinity)),
+			lobe.upgrade_level,
+		],
+		14,
+		integrity_col
+	))
+	_detail_list.add_child(_make_label(lobe.description_key, 15, COLOR_IVORY))
+	_detail_list.add_child(HSeparator.new())
+	_detail_list.add_child(_make_label("CEREBRAL REGION TELEMETRY", 14, COLOR_BRASS))
+
+	var rows: Array[Array] = []
+	match lobe.lobe_type:
+		BrainLobeData.BrainLobeType.FRONTAL:
+			rows = [
+				["Sense of Self", "%d%%" % int(round(sys.sense_of_self))],
+				["Broca Speech Production", "%d%%" % int(round(lobe.broca_integrity))],
+				["Permanent Self Erosion", "-%d%%" % int(round(sys.permanent_self_erosion))],
+				["Active Kineses / Cap", "%d / %d (ADR-006)" % [GameState.unlocked_kinesis.size(), GameState.MAX_UNLOCKED_KINESIS]],
+				["Executive Accuracy", "+%d%%" % int(round(lobe.sense_bonus * 100.0))],
+			]
+		BrainLobeData.BrainLobeType.TEMPORAL:
+			var intact_cnt: int = 0
+			for m: CoreMemoryData in GameState.core_memories:
+				if m != null and not m.is_burned:
+					intact_cnt += 1
+			var total_exo: int = 0
+			for tv: int in GameEnums.ResonanceTag.values():
+				total_exo += GameState.get_exo_memory(tv as GameEnums.ResonanceTag)
+			rows = [
+				["Intact Core Memories", "%d / %d" % [intact_cnt, maxi(6, GameState.core_memories.size())]],
+				["Held Exo-Memories", "%d units" % total_exo],
+				["Assimilated (False Self)", "%.1f units" % sys.assimilated_exo_memories],
+				["Exo / Personal Ratio", "%.2fx (Threshold 1.25x)" % sys.get_exo_to_personal_ratio()],
+				["Wernicke Comprehension", "%d%%" % int(round(lobe.wernicke_integrity))],
+			]
+		BrainLobeData.BrainLobeType.PARIETAL:
+			rows = [
+				["Anatomical Aiming", "+%d%%" % int(round(lobe.sense_bonus * 100.0))],
+				["Limb Sever Force", "+%d%%" % int(round(lobe.sever_bonus * 100.0))],
+				["Dissociation Tolerance", "%d%%" % int(round(lobe.dissociation_tolerance * 100.0))],
+				["Current Dissociation", "%d%%" % int(round(MindViceManager.dissociazione_somatica))],
+			]
+		BrainLobeData.BrainLobeType.OCCIPITAL:
+			var lying_txt: String = "ACTIVE (UI Unreliable)" if MindViceManager.is_ui_lying() else "Stable"
+			rows = [
+				["Visual Targeting", "+%d%%" % int(round(lobe.sense_bonus * 100.0))],
+				["Hallucination Index", "%d%%" % int(round(lobe.hallucination_index * 100.0))],
+				["Perception Reliability", lying_txt],
+				["Resonance Detection", "Active"],
+			]
+		BrainLobeData.BrainLobeType.LIMBIC:
+			rows = [
+				["Extraction Band", _format_band_name(GameState.extraction_band)],
+				["Extraction Graft Tier", "Tier %d / 3" % sys.extraction_graft_tier],
+				["Band Requirement", _format_band_req(GameState.extraction_band)],
+				["Extraction Odds Bonus", "+%d%%" % int(round(sys.get_total_extraction_bonus() * 100.0))],
+				["Language Trade-Off Penalty", "-%d%%" % int(round(lobe.language_penalty * 100.0))],
+			]
+		BrainLobeData.BrainLobeType.CEREBELLUM_BRAINSTEM:
+			rows = [
+				["Reflex Evasion Bonus", "+%d%%" % int(round(lobe.evasion_bonus * 100.0))],
+				["Collapse Resistance", "%d%%" % int(round(lobe.collapse_resistance * 100.0))],
+				["Autonomic Pulse State", MindViceManager.get_threshold_label(MindViceManager.get_threshold())],
+			]
+
+	_detail_list.add_child(_make_stat_grid(rows))
+
+
+# ==============================================================================
+# TAB 2 — INVENTORY
+# ==============================================================================
+
+func _refresh_inventory_page() -> void:
+	_clear_children(_inv_left_list)
+	_clear_children(_inv_right_list)
+
+	_inv_left_list.add_child(_make_label("CURRENCY & EQUIPMENT", 18, COLOR_GOLD))
+	_inv_left_list.add_child(_make_stat_grid([
+		["Obols (Black Market Currency)", "%d Obols" % GameState.obols],
+		["Equipped Weapon", "Surgical Bone-Cleaver (1 AP Slash / 1 AP Severing Cut)"],
+		["Installed Implants", "%d equipped" % GameState.equipped_implants.size()],
+	]))
+
+	_inv_left_list.add_child(HSeparator.new())
+	_inv_left_list.add_child(_make_label("CONSUMABLES", 18, COLOR_GOLD))
+
+	if not _inventory_feedback.is_empty():
+		_inv_left_list.add_child(_make_label(_inventory_feedback, 14, COLOR_EMERALD))
+
+	var any_cons: bool = false
+	for item_key: Variant in GameState.consumables.keys():
+		var item_id: StringName = item_key as StringName
+		var count: int = GameState.get_consumable_count(item_id)
+		if count <= 0:
+			continue
+		any_cons = true
+		var meta: Dictionary = CONSUMABLE_INFO.get(item_id, {
+			"name": String(item_id).capitalize(),
+			"desc": "Field supply item.",
+			"usable_ooc": false,
+		}) as Dictionary
+		var row_panel: PanelContainer = PanelContainer.new()
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		row_panel.add_child(hb)
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_child(_make_label("%s  x%d" % [String(meta["name"]), count], 16, COLOR_IVORY))
+		vb.add_child(_make_label(String(meta["desc"]), 14, COLOR_SECONDARY))
+		hb.add_child(vb)
+
+		if bool(meta.get("usable_ooc", false)):
+			var use_btn: Button = Button.new()
+			use_btn.text = "USE"
+			use_btn.custom_minimum_size = Vector2(84, 36)
+			use_btn.pressed.connect(_on_use_consumable.bind(item_id))
+			hb.add_child(use_btn)
+		_inv_left_list.add_child(row_panel)
+
+	if not any_cons:
+		_inv_left_list.add_child(_make_label("No consumables carried.", 15, COLOR_SECONDARY))
+
+	# Right column: Key Items
+	_inv_right_list.add_child(_make_label("KEY ITEMS & RELICS", 18, COLOR_GOLD))
+	var key_items: Array[Dictionary] = GameState.get_key_items_list()
+	if key_items.is_empty():
+		_inv_right_list.add_child(_make_label(
+			"No key items recovered yet. Inspect corpses, reliquaries, and clinical cabinets in the sectors.",
+			15,
+			COLOR_SECONDARY
+		))
+	else:
+		for ki: Dictionary in key_items:
+			var card: PanelContainer = PanelContainer.new()
+			var vb: VBoxContainer = VBoxContainer.new()
+			vb.add_child(_make_label(String(ki["name"]), 16, COLOR_GOLD))
+			vb.add_child(_make_label(String(ki["desc"]), 14, COLOR_IVORY))
+			card.add_child(vb)
+			_inv_right_list.add_child(card)
+
+
+func _on_use_consumable(item_id: StringName) -> void:
+	_inventory_feedback = GameState.use_consumable_out_of_combat(item_id)
+	AudioManager.play_sfx(&"ui_click", 0.04)
+	refresh_all()
+
+
+# ==============================================================================
+# TAB 3 — MEMORIES (INTERNAL CORE, BUFFER/EXO, ASSIMILATION & FIELD NOTES)
+# ==============================================================================
+
+func _refresh_memories_page() -> void:
+	_clear_children(_mem_left_list)
+	_clear_children(_mem_right_list)
+
+	# Left: 6 Core Memories
+	_mem_left_list.add_child(_make_label(
+		"INTERNAL CORE MEMORIES (OBLIVION: %d%%)" % int(round(MindViceManager.cap_dimenticanza)),
+		18,
+		COLOR_GOLD
+	))
+	if GameState.core_memories.is_empty():
+		_mem_left_list.add_child(_make_label("No Core Memories forged yet.", 15, COLOR_SECONDARY))
+	else:
+		for mem: CoreMemoryData in GameState.core_memories:
+			if mem == null:
+				continue
+			var card: PanelContainer = PanelContainer.new()
+			var vb: VBoxContainer = VBoxContainer.new()
+			var tag_name: String = GameEnums.ResonanceTag.keys()[mem.resonance_tag]
+			if mem.is_burned:
+				vb.add_child(_make_label("[%s]  ???  —  OBLITERATED" % tag_name, 15, COLOR_CRIMSON))
+				vb.add_child(_make_label("Irreversibly burned into Oblivion (ADR-001).", 13, COLOR_SECONDARY))
+			else:
+				vb.add_child(_make_label("[%s]  %s" % [tag_name, LocalizationManager.translate_key(mem.title_key)], 15, COLOR_IVORY))
+				if not mem.description_key.is_empty():
+					vb.add_child(_make_label(LocalizationManager.translate_key(mem.description_key), 13, COLOR_SECONDARY))
+			card.add_child(vb)
+			_mem_left_list.add_child(card)
+
+	# Right: Buffer, Exo-Memories, Assimilation & Field Notes
+	var sys: BodyAnatomySystem = GameState.anatomy_system
+	_mem_right_list.add_child(_make_label("EXPERIENCE BUFFER & EXO-MEMORIES", 18, COLOR_GOLD))
+	var tag_rows: Array[Array] = []
+	for tv: int in GameEnums.ResonanceTag.values():
+		var t: GameEnums.ResonanceTag = tv as GameEnums.ResonanceTag
+		var tname: String = "[%s]" % GameEnums.ResonanceTag.keys()[t]
+		tag_rows.append([tname, "Personal: %d   |   Exo: %d" % [GameState.get_experience(t), GameState.get_exo_memory(t)]])
+	_mem_right_list.add_child(_make_stat_grid(tag_rows))
+
+	_mem_right_list.add_child(HSeparator.new())
+	_mem_right_list.add_child(_make_label("EXO-ASSIMILATION (FALSE SELF — ADR-034)", 16, COLOR_VIOLET))
+	if sys != null:
+		var ratio: float = sys.get_exo_to_personal_ratio()
+		_mem_right_list.add_child(_make_stat_grid([
+			["Sense of Self", "%d%%" % int(round(sys.sense_of_self))],
+			["Exo / Personal Ratio", "%.2fx (Assimilation >= 1.25x)" % ratio],
+			["Assimilated Exo-Memories", "%.1f units" % sys.assimilated_exo_memories],
+		]))
+		if sys.assimilated_exo_memories > 0.0 or ratio >= BodyAnatomySystem.EXO_ASSIMILATION_RATIO_THRESHOLD:
+			_mem_right_list.add_child(_make_label(
+				"WARNING: Foreign Exo-Memories are bleeding into self-identity. Casting with them erodes Sense of Self permanently.",
+				14,
+				COLOR_CRIMSON
+			))
+
+	_mem_right_list.add_child(HSeparator.new())
+	_mem_right_list.add_child(_make_label("FIELD NOTES & LORE CLUES", 16, COLOR_GOLD))
+	if GameState.discovered_notes.is_empty():
+		_mem_right_list.add_child(_make_label("Inspect objects and graffiti in the world to record notes here.", 14, COLOR_SECONDARY))
+	else:
+		for note_dict: Dictionary in GameState.discovered_notes:
+			var card: PanelContainer = PanelContainer.new()
+			var vb: VBoxContainer = VBoxContainer.new()
+			vb.add_child(_make_label(String(note_dict.get("title", "Note")), 15, COLOR_BRASS))
+			vb.add_child(_make_label(String(note_dict.get("body", "")), 14, COLOR_IVORY))
+			card.add_child(vb)
+			_mem_right_list.add_child(card)
+
+
+# ==============================================================================
+# TAB 4 — KINESIS (READ-ONLY GRIMOIRE)
+# ==============================================================================
+
+func _refresh_kinesis_page() -> void:
+	_clear_children(_kinesis_list)
+	var sys: BodyAnatomySystem = GameState.anatomy_system
+
+	_kinesis_list.add_child(_make_label("NEURAL EXTRACTION BAND (SINGLE-BAND TUNING)", 18, COLOR_GOLD))
+	var tier_val: int = sys.extraction_graft_tier if sys != null else 1
+	_kinesis_list.add_child(_make_stat_grid([
+		["Active Band", _format_band_name(GameState.extraction_band)],
+		["Requirements", _format_band_req(GameState.extraction_band)],
+		["Extraction Graft Tier", "Tier %d / 3 (Read-Only)" % tier_val],
+		["Unlocked Kineses", "%d / %d Mortal SNC Cap" % [GameState.unlocked_kinesis.size(), GameState.MAX_UNLOCKED_KINESIS]],
+	]))
+
+	_kinesis_list.add_child(HSeparator.new())
+	_kinesis_list.add_child(_make_label("UNLOCKED KINESIS GRIMOIRE", 18, COLOR_GOLD))
+
+	if GameState.unlocked_kinesis.is_empty():
+		_kinesis_list.add_child(_make_label("No Kinesis awakened yet.", 15, COLOR_SECONDARY))
+		return
+
 	for kin: KinesisData in GameState.unlocked_kinesis:
 		if kin == null:
 			continue
-		_add_detail_line("%s [%s]" % [kin.name_key, _tag_label(kin.resonance_tag)], COLOR_BRASS)
+		var tag_name: String = GameEnums.ResonanceTag.keys()[kin.resonance_tag]
+		_kinesis_list.add_child(_make_label(
+			"%s   —   Resonance: [%s]" % [LocalizationManager.translate_key(kin.name_key), tag_name],
+			17,
+			COLOR_BRASS
+		))
 		for sp: KinesisSpellData in kin.spells:
 			if sp == null:
 				continue
-			var rank: int = anat.get_spell_rank(sp.spell_id)
-			var sp_name: String = LocalizationManager.translate_key(sp.name_key)
-			_add_detail_line(
-				"  • %s [Rank %d/3 | %d AP | Buf %d]" % [sp_name, rank, sp.ap_cost, sp.buffer_cost],
+			var rank: int = sys.get_spell_rank(sp.spell_id) if sys != null else 1
+			var card: PanelContainer = PanelContainer.new()
+			var vb: VBoxContainer = VBoxContainer.new()
+			vb.add_theme_constant_override("separation", 4)
+			var acc_str: String = "Sure-Hit" if sp.is_sure_hit else "%d%% Base Acc" % int(round(sp.base_accuracy * 100.0))
+			vb.add_child(_make_label(
+				"%s  [Rank %d/3]   |   %d AP   |   Buffer: %d   |   Corr: +%d   |   %s" % [
+					LocalizationManager.translate_key(sp.name_key),
+					rank,
+					sp.ap_cost,
+					sp.buffer_cost,
+					int(round(sp.corruption_cost)),
+					acc_str,
+				],
+				15,
 				COLOR_IVORY
-			)
-			if rank < 3:
-				_add_action_button(
-					"ENHANCE %s -> R%d (10 Obols)" % [sp_name, rank + 1],
-					GameState.obols < 10,
-					_on_upgrade_spell_pressed.bind(sp.spell_id)
-				)
+			))
+			var effect_parts: Array[String] = []
+			if sp.base_damage > 0:
+				effect_parts.append("Power: %d" % sp.base_damage)
+			if sp.sever_multiplier > 1.0:
+				effect_parts.append("Sever: x%.2f" % sp.sever_multiplier)
+			if sp.heals_self > 0:
+				effect_parts.append("Heal: +%d HP" % sp.heals_self)
+			if sp.self_armor_bonus > 0:
+				effect_parts.append("Armor: +%d" % sp.self_armor_bonus)
+			if sp.applies_bleed:
+				effect_parts.append("Inflicts Bleed")
+			var desc_txt: String = LocalizationManager.translate_key(sp.description_key)
+			if not effect_parts.is_empty():
+				desc_txt = "%s  (%s)" % [desc_txt, ", ".join(effect_parts)]
+			vb.add_child(_make_label(desc_txt, 14, COLOR_SECONDARY))
+			card.add_child(vb)
+			_kinesis_list.add_child(card)
 
 
-func _populate_snc_memories_details(anat: BodyAnatomySystem) -> void:
-	_add_detail_header("HIPPOCAMPUS — INTERNAL CORE MEMORIES")
-	for mem: CoreMemoryData in GameState.core_memories:
-		if mem == null:
-			continue
-		var tag_str: String = _tag_label(mem.resonance_tag)
-		if mem.is_burned:
-			_add_detail_line("[%s] %s" % [tag_str, LocalizationManager.translate_key("MENU_MEMORY_BURNED")], COLOR_CRIMSON)
-		else:
-			var star: String = " *" if mem.is_beloved_anchor else ""
-			_add_detail_line("[%s] %s%s" % [tag_str, mem.title_key, star], COLOR_IVORY)
+# ==============================================================================
+# TAB 5 — SYSTEM
+# ==============================================================================
 
-	_add_detail_header("EXO-MEMORIES & FALSE SELF (ADR-034)")
-	var ratio: float = anat.get_exo_to_personal_ratio()
-	var assim_col: Color = COLOR_CRIMSON if anat.assimilated_exo_memories > 0.0 else COLOR_VIOLET
-	_add_detail_line(
-		"Sense of Self: %d%%  |  Assimilated Exo: %d" % [int(round(anat.sense_of_self)), int(round(anat.assimilated_exo_memories))],
-		assim_col
-	)
-	_add_detail_line(
-		"Exo/Personal Ratio: %.2f (Threshold: %.2f)" % [ratio, BodyAnatomySystem.EXO_ASSIMILATION_RATIO_THRESHOLD],
-		COLOR_BRASS if ratio >= 1.0 else COLOR_MUTED
-	)
-	if anat.assimilated_exo_memories > 0.0:
-		_add_detail_line("WARNING: Foreign memories masquerading as your own!", COLOR_CRIMSON)
-
-	for tag_val: int in GameEnums.ResonanceTag.values():
-		var tag: GameEnums.ResonanceTag = tag_val as GameEnums.ResonanceTag
-		_add_detail_line(
-			"  [%s] Buf:%d | Exo:%d" % [_tag_label(tag), GameState.get_experience(tag), GameState.get_exo_memory(tag)],
-			COLOR_BRASS
-		)
-
-
-func _populate_snc_lobes_details(anat: BodyAnatomySystem) -> void:
-	_add_detail_header("CEREBRAL LOBES & CORRUPTION TRADE-OFFS")
-	var order: Array[BrainLobeData.BrainLobeType] = [
-		BrainLobeData.BrainLobeType.FRONTAL_IDENTITY,
-		BrainLobeData.BrainLobeType.LANGUAGE_BROCA_WERNICKE,
-		BrainLobeData.BrainLobeType.TEMPORAL_HIPPOCAMPUS,
-		BrainLobeData.BrainLobeType.PARIETAL_OCCIPITAL_SENSES,
-		BrainLobeData.BrainLobeType.LIMBIC_INSTINCT,
-	]
-	for lt: BrainLobeData.BrainLobeType in order:
-		var lobe: BrainLobeData = anat.get_lobe(lt)
-		if lobe == null:
-			continue
-		var col: Color = COLOR_CRIMSON if lobe.integrity < 60.0 else COLOR_IVORY
-		_add_detail_line("%s [R%d/3]" % [lobe.name_key, lobe.upgrade_level], COLOR_BRASS)
-		var trade_str: String = "  Integ:%d%% | Cor:%d%%" % [int(round(lobe.integrity)), int(round(lobe.corruption_affinity))]
-		if lobe.language_penalty > 0.01:
-			trade_str += " | Lang:-%d%%" % int(round(lobe.language_penalty * 100.0))
-		if lobe.sense_bonus > 0.005:
-			trade_str += " | Sense:+%d%%" % int(round(lobe.sense_bonus * 100.0))
-		if lobe.extraction_bonus > 0.005:
-			trade_str += " | Ext:+%d%%" % int(round(lobe.extraction_bonus * 100.0))
-		_add_detail_line(trade_str, col)
-		if lobe.upgrade_level < 3:
-			_add_action_button(
-				"UPGRADE LOBE -> R%d (12 Obols)" % (lobe.upgrade_level + 1),
-				GameState.obols < 12,
-				_on_upgrade_lobe_pressed.bind(lt)
-			)
-
-
-func _add_detail_header(txt: String) -> void:
-	var lbl: Label = Label.new()
-	lbl.text = txt
-	lbl.add_theme_font_size_override("font_size", 8)
-	lbl.add_theme_color_override("font_color", COLOR_BRASS)
-	_detail_list.add_child(lbl)
-
-
-func _add_detail_line(txt: String, col: Color) -> void:
-	var lbl: Label = Label.new()
-	lbl.text = txt
-	lbl.add_theme_font_size_override("font_size", 7)
-	lbl.add_theme_color_override("font_color", col)
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_list.add_child(lbl)
-
-
-func _add_action_button(txt: String, is_disabled: bool, callback: Callable) -> void:
-	var btn: Button = Button.new()
-	btn.text = txt
-	btn.disabled = is_disabled
-	btn.add_theme_font_size_override("font_size", 7)
-	btn.add_theme_color_override("font_color", COLOR_MUTED if is_disabled else COLOR_EMERALD)
-	btn.pressed.connect(callback)
-	_detail_list.add_child(btn)
-
-
-func _on_install_mod_pressed(mod: BodyModificationData) -> void:
-	if GameState.anatomy_system.install_or_replace_mod(mod, true):
-		AudioManager.play_sfx(&"etcher_save", 0.04)
-		refresh_all()
-
-
-func _on_upgrade_graft_pressed() -> void:
-	if GameState.anatomy_system.upgrade_extraction_mod(12):
-		AudioManager.play_sfx(&"etcher_save", 0.04)
-		refresh_all()
-
-
-func _on_upgrade_spell_pressed(spell_id: StringName) -> void:
-	if GameState.anatomy_system.upgrade_kinesis_spell(spell_id, 10):
-		AudioManager.play_sfx(&"etcher_save", 0.04)
-		refresh_all()
-
-
-func _on_upgrade_lobe_pressed(lobe_type: BrainLobeData.BrainLobeType) -> void:
-	if GameState.anatomy_system.upgrade_brain_lobe(lobe_type, 12):
-		AudioManager.play_sfx(&"etcher_save", 0.04)
-		refresh_all()
-
-
-func _refresh_system_tab() -> void:
-	var loc: String = LocalizationManager.get_current_locale().to_upper()
-	_lang_btn.text = "%s: %s" % [LocalizationManager.translate_key("MENU_LANG_TOGGLE"), loc]
-	_vol_value_label.text = "%s: %d%%" % [LocalizationManager.translate_key("MENU_AUDIO_VOL"), _master_volume_pct]
+func _refresh_system_page() -> void:
+	var loc: String = LocalizationManager.get_current_locale()
+	_lang_btn.text = "English [EN]" if loc == "en" else "Italiano [IT]"
+	_master_val_label.text = "%d%%" % _master_volume_pct
+	_music_val_label.text = "%d%%" % AudioManager.get_music_volume_pct()
+	_sfx_val_label.text = "%d%%" % AudioManager.get_sfx_volume_pct()
 	_controls_label.text = LocalizationManager.translate_key("MENU_CONTROLS_TEXT")
 
 
@@ -576,17 +1008,26 @@ func _on_lang_toggle_pressed() -> void:
 	refresh_all()
 
 
-func _on_volume_delta(delta: int) -> void:
+func _on_master_volume_delta(delta: int) -> void:
 	_master_volume_pct = clampi(_master_volume_pct + delta, 0, 100)
 	var bus_idx: int = AudioServer.get_bus_index("Master")
 	if bus_idx >= 0:
-		if _master_volume_pct <= 0:
-			AudioServer.set_bus_mute(bus_idx, true)
-		else:
-			AudioServer.set_bus_mute(bus_idx, false)
-			AudioServer.set_bus_volume_db(bus_idx, linear_to_db(float(_master_volume_pct) / 100.0))
+		var db: float = linear_to_db(maxf(0.001, float(_master_volume_pct) / 100.0)) if _master_volume_pct > 0 else -80.0
+		AudioServer.set_bus_volume_db(bus_idx, db)
 	AudioManager.play_sfx(&"ui_click", 0.04)
-	_refresh_system_tab()
+	refresh_all()
+
+
+func _on_music_volume_delta(delta: int) -> void:
+	AudioManager.set_music_volume_pct(AudioManager.get_music_volume_pct() + delta)
+	AudioManager.play_sfx(&"ui_click", 0.04)
+	refresh_all()
+
+
+func _on_sfx_volume_delta(delta: int) -> void:
+	AudioManager.set_sfx_volume_pct(AudioManager.get_sfx_volume_pct() + delta)
+	AudioManager.play_sfx(&"ui_click", 0.04)
+	refresh_all()
 
 
 func _on_locale_changed(_new_locale: String) -> void:
@@ -603,32 +1044,101 @@ func _on_anatomy_changed() -> void:
 		refresh_all()
 
 
-static func _extraction_band_name(band: GameEnums.ExtractionBand) -> String:
-	match band:
-		GameEnums.ExtractionBand.BETA_GAMMA:
-			return "Beta-Gamma (Telepath)"
-		GameEnums.ExtractionBand.THETA_DELTA:
-			return "Theta-Delta (Oneirophage)"
-		GameEnums.ExtractionBand.POST_MORTEM:
-			return "Post-Mortem (Necromancer)"
-		GameEnums.ExtractionBand.LIMBIC_PREVERBAL:
-			return "Limbic-Preverbal (Druid)"
+# ==============================================================================
+# UI BUILDERS & FORMATTERS
+# ==============================================================================
+
+func _clear_children(container: Node) -> void:
+	if container == null:
+		return
+	for child: Node in container.get_children():
+		child.queue_free()
+
+
+func _make_label(txt: String, font_sz: int, col: Color) -> Label:
+	var lbl: Label = Label.new()
+	lbl.text = txt
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", font_sz)
+	lbl.add_theme_color_override("font_color", col)
+	return lbl
+
+
+func _make_stat_grid(rows: Array[Array]) -> GridContainer:
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 6)
+	for pair: Array in rows:
+		var k_lbl: Label = Label.new()
+		k_lbl.text = String(pair[0])
+		k_lbl.add_theme_font_size_override("font_size", 14)
+		k_lbl.add_theme_color_override("font_color", COLOR_SECONDARY)
+		k_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v_lbl: Label = Label.new()
+		v_lbl.text = String(pair[1])
+		v_lbl.add_theme_font_size_override("font_size", 14)
+		v_lbl.add_theme_color_override("font_color", COLOR_IVORY)
+		v_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(k_lbl)
+		grid.add_child(v_lbl)
+	return grid
+
+
+func _add_spacer(parent: Node, h: float) -> void:
+	var s: Control = Control.new()
+	s.custom_minimum_size = Vector2(0, h)
+	parent.add_child(s)
+
+
+func _short_slot_label(slot_id: StringName, mod: BodyModificationData) -> String:
+	var pretty: String = String(slot_id).replace("_", " ").capitalize()
+	if mod != null and mod.tier > 1:
+		return "%s [T%d]" % [pretty, mod.tier]
+	return pretty
+
+
+func _short_lobe_label(lobe: BrainLobeData) -> String:
+	match lobe.lobe_type:
+		BrainLobeData.BrainLobeType.FRONTAL:
+			return "Frontal (%d%%)" % int(round(lobe.integrity))
+		BrainLobeData.BrainLobeType.TEMPORAL:
+			return "Temporal (%d%%)" % int(round(lobe.integrity))
+		BrainLobeData.BrainLobeType.PARIETAL:
+			return "Parietal (%d%%)" % int(round(lobe.integrity))
+		BrainLobeData.BrainLobeType.OCCIPITAL:
+			return "Occipital (%d%%)" % int(round(lobe.integrity))
+		BrainLobeData.BrainLobeType.LIMBIC:
+			return "Limbic (%d%%)" % int(round(lobe.integrity))
+		BrainLobeData.BrainLobeType.CEREBELLUM_BRAINSTEM:
+			return "Cerebellum / Stem (%d%%)" % int(round(lobe.integrity))
 		_:
-			return "None (Un-tuned / The Shell)"
+			return lobe.name_key
 
 
-static func _tag_label(tag: GameEnums.ResonanceTag) -> String:
-	match tag:
-		GameEnums.ResonanceTag.SPACE:
-			return "SPACE"
-		GameEnums.ResonanceTag.AFFECTION:
-			return "AFFECTION"
-		GameEnums.ResonanceTag.PASSION:
-			return "PASSION"
-		GameEnums.ResonanceTag.STILLNESS:
-			return "STILLNESS"
-		GameEnums.ResonanceTag.KNOWLEDGE:
-			return "KNOWLEDGE"
-		GameEnums.ResonanceTag.IDENTITY:
-			return "IDENTITY"
-	return "UNKNOWN"
+func _format_band_name(band: GameEnums.ExtractionBand) -> String:
+	match band:
+		GameEnums.ExtractionBand.LIMBIC_PREVERBAL:
+			return "DRUID [LIMBIC PREVERBAL]"
+		GameEnums.ExtractionBand.BETA_GAMMA:
+			return "TELEPATH [BETA-GAMMA]"
+		GameEnums.ExtractionBand.THETA_DELTA:
+			return "ONEIROPHAGE [THETA-DELTA]"
+		GameEnums.ExtractionBand.POST_MORTEM:
+			return "NECROMANCER [POST-MORTEM]"
+		_:
+			return "THE SHELL [NONE]"
+
+
+func _format_band_req(band: GameEnums.ExtractionBand) -> String:
+	match band:
+		GameEnums.ExtractionBand.LIMBIC_PREVERBAL:
+			return "Living Animal + Intact Brain"
+		GameEnums.ExtractionBand.BETA_GAMMA:
+			return "Awake Human + Intact Brain"
+		GameEnums.ExtractionBand.THETA_DELTA:
+			return "Sleeping / Unconscious + Intact Brain"
+		GameEnums.ExtractionBand.POST_MORTEM:
+			return "Fresh Corpse + Intact Brain"
+		_:
+			return "Extraction Physically Blocked"

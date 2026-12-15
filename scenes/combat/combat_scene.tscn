@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/combat/combat_scene.gd" id="1_scene"]
 [ext_resource type="Script" path="res://src/combat/combat_manager.gd" id="2_mgr"]
@@ -6,75 +6,76 @@
 [ext_resource type="PackedScene" path="res://scenes/combat/enemy_anatomical_rig.tscn" id="4_rig"]
 [ext_resource type="Shader" path="res://assets/shaders/mind_vice_glitch.gdshader" id="5_glitch"]
 [ext_resource type="Script" path="res://src/combat/combat_vfx_controller.gd" id="6_vfx"]
+[ext_resource type="Theme" path="res://assets/ui/theme_dimenticanza.tres" id="7_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_Panel"]
 bg_color = Color(0.063, 0.059, 0.094, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
 border_color = Color(0.612, 0.494, 0.267, 1)
-content_margin_left = 6.0
-content_margin_top = 4.0
-content_margin_right = 6.0
-content_margin_bottom = 4.0
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_TopBar"]
-bg_color = Color(0.063, 0.059, 0.094, 0.94)
-border_width_bottom = 1
-border_color = Color(0.612, 0.494, 0.267, 0.75)
-content_margin_left = 10.0
-content_margin_top = 3.0
-content_margin_right = 10.0
-content_margin_bottom = 3.0
+bg_color = Color(0.063, 0.059, 0.094, 0.96)
+border_width_bottom = 2
+border_color = Color(0.612, 0.494, 0.267, 0.8)
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_DockBtn"]
-bg_color = Color(0.094, 0.086, 0.133, 1)
+bg_color = Color(0.100, 0.092, 0.145, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.612, 0.494, 0.267, 0.9)
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_DockBtnHover"]
-bg_color = Color(0.16, 0.14, 0.21, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.84, 0.70, 0.38, 1)
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
+bg_color = Color(0.175, 0.155, 0.235, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.86, 0.72, 0.40, 1)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_OvercastBtn"]
-bg_color = Color(0.18, 0.055, 0.075, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.76, 0.26, 0.24, 1)
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
+bg_color = Color(0.20, 0.060, 0.082, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.80, 0.28, 0.26, 1)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_Tooltip"]
-bg_color = Color(0.063, 0.059, 0.094, 0.94)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.72, 0.56, 0.28, 1)
-content_margin_left = 8.0
-content_margin_top = 2.0
-content_margin_right = 8.0
-content_margin_bottom = 2.0
+bg_color = Color(0.063, 0.059, 0.094, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.74, 0.58, 0.30, 1)
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_glitch"]
 shader = ExtResource("5_glitch")
@@ -88,6 +89,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("7_theme")
 script = ExtResource("1_scene")
 default_enemy = ExtResource("3_rat")
 
@@ -102,18 +104,18 @@ color = Color(0.055, 0.050, 0.082, 1)
 
 [node name="StageBackdrop" type="ColorRect" parent="."]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 30.0
-offset_right = 624.0
-offset_bottom = 258.0
+offset_left = 32.0
+offset_top = 56.0
+offset_right = 1248.0
+offset_bottom = 524.0
 color = Color(0.082, 0.075, 0.118, 1)
 
 [node name="StageFloorGlow" type="ColorRect" parent="."]
 layout_mode = 0
-offset_left = 156.0
-offset_top = 200.0
-offset_right = 484.0
-offset_bottom = 232.0
+offset_left = 312.0
+offset_top = 404.0
+offset_right = 968.0
+offset_bottom = 468.0
 color = Color(0.118, 0.098, 0.145, 0.55)
 
 [node name="CombatManager" type="Node" parent="."]
@@ -121,166 +123,166 @@ script = ExtResource("2_mgr")
 
 [node name="TopBar" type="PanelContainer" parent="."]
 layout_mode = 0
-offset_right = 640.0
-offset_bottom = 28.0
+offset_right = 1280.0
+offset_bottom = 50.0
 theme_override_styles/panel = SubResource("StyleBox_TopBar")
 
 [node name="LeftStats" type="HBoxContainer" parent="TopBar"]
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_constants/separation = 12
+theme_override_constants/separation = 20
 
 [node name="HpLabel" type="Label" parent="TopBar/LeftStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 17
 text = "HP 100/100"
 
 [node name="CenterStats" type="HBoxContainer" parent="TopBar"]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 6
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="ApTag" type="Label" parent="TopBar/CenterStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.65, 0.36, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.84, 0.70, 0.38, 1)
+theme_override_font_sizes/font_size = 17
 text = "AP"
 
 [node name="ApGem1" type="ColorRect" parent="TopBar/CenterStats"]
-custom_minimum_size = Vector2(10, 10)
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 size_flags_vertical = 4
 color = Color(0.92, 0.76, 0.34, 1)
 
 [node name="ApGem2" type="ColorRect" parent="TopBar/CenterStats"]
-custom_minimum_size = Vector2(10, 10)
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 size_flags_vertical = 4
 color = Color(0.92, 0.76, 0.34, 1)
 
 [node name="ApGem3" type="ColorRect" parent="TopBar/CenterStats"]
 visible = false
-custom_minimum_size = Vector2(10, 10)
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 size_flags_vertical = 4
 color = Color(0.92, 0.76, 0.34, 1)
 
 [node name="BreakBadge" type="Label" parent="TopBar/CenterStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.74, 0.38, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.94, 0.76, 0.40, 1)
+theme_override_font_sizes/font_size = 15
 text = "  [Break +1]"
 
 [node name="RightStats" type="HBoxContainer" parent="TopBar"]
 layout_mode = 2
 size_flags_horizontal = 8
-theme_override_constants/separation = 8
+theme_override_constants/separation = 14
 alignment = 2
 
 [node name="DistLabel" type="Label" parent="TopBar/RightStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.82, 0.90, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.76, 0.84, 0.94, 1)
+theme_override_font_sizes/font_size = 16
 text = "DIST: MID"
 
 [node name="RightDivider" type="Label" parent="TopBar/RightStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.612, 0.494, 0.267, 0.9)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.612, 0.494, 0.267, 0.95)
+theme_override_font_sizes/font_size = 16
 text = "|"
 
 [node name="MindBadge" type="Label" parent="TopBar/RightStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 16
 text = "MIND: LUCID"
 
 [node name="CenterStage" type="Control" parent="."]
 layout_mode = 0
-offset_top = 30.0
-offset_right = 640.0
-offset_bottom = 260.0
+offset_top = 54.0
+offset_right = 1280.0
+offset_bottom = 524.0
 
 [node name="AimHintLabel" type="Label" parent="CenterStage"]
 visible = false
 layout_mode = 0
-offset_left = 18.0
-offset_top = 1.0
-offset_right = 622.0
-offset_bottom = 14.0
-theme_override_colors/font_color = Color(0.94, 0.78, 0.36, 1)
-theme_override_font_sizes/font_size = 7
+offset_left = 40.0
+offset_top = 4.0
+offset_right = 1240.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.95, 0.80, 0.40, 1)
+theme_override_font_sizes/font_size = 15
 text = "AIM MODE"
 horizontal_alignment = 1
 
 [node name="EnemyTitleLabel" type="Label" parent="CenterStage"]
 layout_mode = 0
-offset_left = 120.0
-offset_top = 13.0
-offset_right = 520.0
-offset_bottom = 27.0
-theme_override_colors/font_color = Color(0.84, 0.74, 0.56, 1)
-theme_override_font_sizes/font_size = 9
+offset_left = 240.0
+offset_top = 28.0
+offset_right = 1040.0
+offset_bottom = 58.0
+theme_override_colors/font_color = Color(0.90, 0.78, 0.56, 1)
+theme_override_font_sizes/font_size = 20
 text = "Sewer Rat-Mutant"
 horizontal_alignment = 1
 
 [node name="EnemyAnatomicalRig" parent="CenterStage" instance=ExtResource("4_rig")]
-custom_minimum_size = Vector2(168, 168)
+custom_minimum_size = Vector2(336, 336)
 layout_mode = 0
-offset_left = 236.0
-offset_top = 30.0
-offset_right = 404.0
-offset_bottom = 198.0
+offset_left = 472.0
+offset_top = 64.0
+offset_right = 808.0
+offset_bottom = 400.0
 
 [node name="ExtractBanner" type="PanelContainer" parent="CenterStage"]
 visible = false
 layout_mode = 0
-offset_left = 74.0
-offset_top = 2.0
-offset_right = 566.0
-offset_bottom = 44.0
+offset_left = 180.0
+offset_top = 6.0
+offset_right = 1100.0
+offset_bottom = 96.0
 theme_override_styles/panel = SubResource("StyleBox_Tooltip")
 
 [node name="ExtractVBox" type="VBoxContainer" parent="CenterStage/ExtractBanner"]
 layout_mode = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 3
 
 [node name="ExtractHeaderLabel" type="Label" parent="CenterStage/ExtractBanner/ExtractVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.80, 0.42, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.95, 0.82, 0.44, 1)
+theme_override_font_sizes/font_size = 16
 text = "EXTRACTOR: DRUID [LIMBIC PREVERBAL]"
 horizontal_alignment = 1
 
 [node name="ExtractReqLabel" type="Label" parent="CenterStage/ExtractBanner/ExtractVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.80, 0.78, 0.74, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.84, 0.80, 0.74, 1)
+theme_override_font_sizes/font_size = 14
 text = "Requires: Living Animal + Intact Brain"
 horizontal_alignment = 1
 
 [node name="ExtractStatusLabel" type="Label" parent="CenterStage/ExtractBanner/ExtractVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.84, 0.62, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 14
 text = "[OK] Animal   |   [OK] Brain Intact"
 horizontal_alignment = 1
 
 [node name="AimTooltipPanel" type="PanelContainer" parent="CenterStage"]
 visible = false
 layout_mode = 0
-offset_left = 128.0
-offset_top = 202.0
-offset_right = 512.0
-offset_bottom = 224.0
+offset_left = 260.0
+offset_top = 412.0
+offset_right = 1020.0
+offset_bottom = 456.0
 theme_override_styles/panel = SubResource("StyleBox_Tooltip")
 
 [node name="AimTooltipLabel" type="Label" parent="CenterStage/AimTooltipPanel"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 16
 text = "Left Foreclaw — Intact [LIKELY]"
 horizontal_alignment = 1
 
@@ -296,87 +298,88 @@ script = ExtResource("6_vfx")
 
 [node name="CompactLog" type="VBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 262.0
-offset_right = 624.0
-offset_bottom = 294.0
-theme_override_constants/separation = 1
+offset_left = 36.0
+offset_top = 532.0
+offset_right = 1244.0
+offset_bottom = 612.0
+theme_override_constants/separation = 4
 
 [node name="LogPrevLabel" type="Label" parent="CompactLog"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.64, 0.60, 0.56, 0.72)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.70, 0.66, 0.60, 0.82)
+theme_override_font_sizes/font_size = 15
 text = ""
 clip_text = true
 
 [node name="LogCurrLabel" type="Label" parent="CompactLog"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 16
 text = ""
 clip_text = true
 
 [node name="SubMenuPanel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 16.0
-offset_top = 186.0
-offset_right = 624.0
-offset_bottom = 312.0
+offset_left = 44.0
+offset_top = 340.0
+offset_right = 1236.0
+offset_bottom = 616.0
 theme_override_styles/panel = SubResource("StyleBox_Panel")
 
 [node name="SubVBox" type="VBoxContainer" parent="SubMenuPanel"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 8
 
 [node name="SubHeaderRow" type="HBoxContainer" parent="SubMenuPanel/SubVBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="SubTitleLabel" type="Label" parent="SubMenuPanel/SubVBox/SubHeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.84, 0.70, 0.38, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.86, 0.72, 0.40, 1)
+theme_override_font_sizes/font_size = 18
 text = "KINESIS"
 
 [node name="SubSwitchButton" type="Button" parent="SubMenuPanel/SubVBox/SubHeaderRow"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 text = "Switch"
 
 [node name="SubCloseButton" type="Button" parent="SubMenuPanel/SubVBox/SubHeaderRow"]
+custom_minimum_size = Vector2(44, 34)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.70, 0.62, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.84, 0.78, 0.70, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 text = "X"
 
 [node name="SubItemsList" type="VBoxContainer" parent="SubMenuPanel/SubVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 2
+theme_override_constants/separation = 6
 
 [node name="CommandDock" type="PanelContainer" parent="."]
 layout_mode = 0
-offset_left = 8.0
-offset_top = 316.0
-offset_right = 632.0
-offset_bottom = 354.0
+offset_left = 20.0
+offset_top = 626.0
+offset_right = 1260.0
+offset_bottom = 704.0
 theme_override_styles/panel = SubResource("StyleBox_Panel")
 
 [node name="DockRow" type="HBoxContainer" parent="CommandDock"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 10
 
 [node name="PhysicalButton" type="Button" parent="CommandDock/DockRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "PHYSICAL"
@@ -384,8 +387,8 @@ text = "PHYSICAL"
 [node name="KinesisButton" type="Button" parent="CommandDock/DockRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "KINESIS"
@@ -393,8 +396,8 @@ text = "KINESIS"
 [node name="ExtractButton" type="Button" parent="CommandDock/DockRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "EXTRACT"
@@ -402,8 +405,8 @@ text = "EXTRACT"
 [node name="ItemsButton" type="Button" parent="CommandDock/DockRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "ITEMS"
@@ -411,8 +414,8 @@ text = "ITEMS"
 [node name="TacticsButton" type="Button" parent="CommandDock/DockRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "TACTICS"
@@ -420,8 +423,8 @@ text = "TACTICS"
 [node name="OvercastButton" type="Button" parent="CommandDock/DockRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.96, 0.44, 0.42, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.98, 0.48, 0.46, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_OvercastBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "OVERCAST"
@@ -429,8 +432,8 @@ text = "OVERCAST"
 [node name="EndTurnButton" type="Button" parent="CommandDock/DockRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.94, 0.82, 0.48, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.95, 0.84, 0.50, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "END TURN"
@@ -438,59 +441,62 @@ text = "END TURN"
 [node name="IncapacitatedPanel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 48.0
-offset_top = 246.0
-offset_right = 592.0
-offset_bottom = 352.0
+offset_left = 100.0
+offset_top = 496.0
+offset_right = 1180.0
+offset_bottom = 700.0
 theme_override_styles/panel = SubResource("StyleBox_Panel")
 
 [node name="IncapVBox" type="VBoxContainer" parent="IncapacitatedPanel"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="IncapTitleLabel" type="Label" parent="IncapacitatedPanel/IncapVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.78, 0.36, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.95, 0.80, 0.40, 1)
+theme_override_font_sizes/font_size = 18
 text = "TARGET INCAPACITATED — ALL OFFENSIVE LIMBS SEVERED"
 horizontal_alignment = 1
 
 [node name="IncapDescLabel" type="Label" parent="IncapacitatedPanel/IncapVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.80, 0.74, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.88, 0.84, 0.78, 1)
+theme_override_font_sizes/font_size = 15
 text = "The creature can no longer fight back. Choose its fate (0 AP):"
 horizontal_alignment = 1
 
 [node name="IncapButtonRow" type="HBoxContainer" parent="IncapacitatedPanel/IncapVBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="FinishOffButton" type="Button" parent="IncapacitatedPanel/IncapVBox/IncapButtonRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.94, 0.44, 0.42, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.96, 0.46, 0.44, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_OvercastBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "[FINISH OFF] (0 AP)"
 
 [node name="IncapExtractButton" type="Button" parent="IncapacitatedPanel/IncapVBox/IncapButtonRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.56, 0.88, 0.68, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "[EXTRACT] (0 AP)"
 
 [node name="LeaveItButton" type="Button" parent="IncapacitatedPanel/IncapVBox/IncapButtonRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.88, 0.84, 0.76, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.92, 0.88, 0.80, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 theme_override_styles/hover = SubResource("StyleBox_DockBtnHover")
 text = "[LEAVE IT] (0 AP)"
@@ -498,60 +504,62 @@ text = "[LEAVE IT] (0 AP)"
 [node name="OvercastModal" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 72.0
-offset_top = 48.0
-offset_right = 568.0
-offset_bottom = 296.0
+offset_left = 140.0
+offset_top = 84.0
+offset_right = 1140.0
+offset_bottom = 604.0
 theme_override_styles/panel = SubResource("StyleBox_Panel")
 
 [node name="ModalVBox" type="VBoxContainer" parent="OvercastModal"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 12
 
 [node name="ModalTitle" type="Label" parent="OvercastModal/ModalVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.38, 0.36, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.96, 0.42, 0.40, 1)
+theme_override_font_sizes/font_size = 19
 text = "OVERCAST [0 AP] — SACRIFICE A CORE MEMORY FOREVER"
 horizontal_alignment = 1
 
 [node name="MemoryList" type="VBoxContainer" parent="OvercastModal/ModalVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 3
+theme_override_constants/separation = 8
 
 [node name="CancelButton" type="Button" parent="OvercastModal/ModalVBox"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 text = "Cancel"
 
 [node name="ResultBanner" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 144.0
-offset_top = 122.0
-offset_right = 496.0
-offset_bottom = 212.0
+offset_left = 280.0
+offset_top = 240.0
+offset_right = 1000.0
+offset_bottom = 440.0
 theme_override_styles/panel = SubResource("StyleBox_Panel")
 
 [node name="ResultVBox" type="VBoxContainer" parent="ResultBanner"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 18
 alignment = 1
 
 [node name="ResultLabel" type="Label" parent="ResultBanner/ResultVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.84, 0.50, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.95, 0.84, 0.50, 1)
+theme_override_font_sizes/font_size = 22
 text = "VICTORY"
 horizontal_alignment = 1
 
 [node name="RestartButton" type="Button" parent="ResultBanner/ResultVBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.922, 0.89, 0.824, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 text = "Continue / Restart"
 

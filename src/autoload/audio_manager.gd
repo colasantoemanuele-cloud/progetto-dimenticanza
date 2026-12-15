@@ -58,6 +58,8 @@ var _sfx_cache: Dictionary = {}
 var _ambient_cues: Array[AudioStream] = []
 var _ambient_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _last_ambient_index: int = -1
+var _music_volume_pct: int = 100
+var _sfx_volume_pct: int = 100
 var _ambient_wait_timer: float = 8.0
 var _current_music_state: StringName = &"exploration"
 var _mind_vice_distortion: float = 0.0
@@ -341,3 +343,29 @@ func get_heartbeat_volume_db() -> float:
 
 func is_heartbeat_audible() -> bool:
 	return _heartbeat_volume_db > -60.0
+
+
+func set_music_volume_pct(pct: int) -> void:
+	_music_volume_pct = clampi(pct, 0, 100)
+	var offset_db: float = linear_to_db(maxf(0.001, float(_music_volume_pct) / 100.0)) if _music_volume_pct > 0 else -80.0
+	if _music_player != null:
+		var base_db: float = -4.0 if _current_music_state == &"exploration" else -3.5
+		_music_player.volume_db = base_db - (_mind_vice_distortion * 2.0) + offset_db
+	if _tension_player != null:
+		_tension_player.volume_db = _tension_volume_db + offset_db
+
+
+func get_music_volume_pct() -> int:
+	return _music_volume_pct
+
+
+func set_sfx_volume_pct(pct: int) -> void:
+	_sfx_volume_pct = clampi(pct, 0, 100)
+	var sfx_db: float = linear_to_db(maxf(0.001, float(_sfx_volume_pct) / 100.0)) if _sfx_volume_pct > 0 else -80.0
+	for p: AudioStreamPlayer in _sfx_players:
+		if p != null:
+			p.volume_db = sfx_db
+
+
+func get_sfx_volume_pct() -> int:
+	return _sfx_volume_pct

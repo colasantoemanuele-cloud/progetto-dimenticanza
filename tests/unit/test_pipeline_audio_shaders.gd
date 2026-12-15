@@ -39,6 +39,21 @@ const ANATOMY_UI_ASSETS: Array[String] = [
 	"res://assets/art/ui/anatomy/body_corruption_overlay.png",
 	"res://assets/art/ui/anatomy/brain_snc_detail.png",
 	"res://assets/art/ui/anatomy/brain_corruption_overlay.png",
+	"res://assets/art/ui/anatomy/skin/face_zoom.png",
+	"res://assets/art/ui/anatomy/skin/hands_zoom.png",
+	"res://assets/art/ui/anatomy/skin/feet_zoom.png",
+	"res://assets/art/ui/anatomy/organs/heart.png",
+	"res://assets/art/ui/anatomy/organs/lungs.png",
+	"res://assets/art/ui/anatomy/organs/liver.png",
+	"res://assets/art/ui/anatomy/organs/stomach.png",
+	"res://assets/art/ui/anatomy/organs/intestine.png",
+	"res://assets/art/ui/anatomy/organs/thyroid.png",
+	"res://assets/art/ui/anatomy/brain/frontal.png",
+	"res://assets/art/ui/anatomy/brain/temporal.png",
+	"res://assets/art/ui/anatomy/brain/parietal.png",
+	"res://assets/art/ui/anatomy/brain/occipital.png",
+	"res://assets/art/ui/anatomy/brain/limbic.png",
+	"res://assets/art/ui/anatomy/brain/cerebellum_brainstem.png",
 ]
 
 

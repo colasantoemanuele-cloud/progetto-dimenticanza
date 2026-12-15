@@ -1,26 +1,31 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/ui/dialogue_balloon.gd" id="1_balloon"]
+[ext_resource type="Theme" path="res://assets/ui/theme_dimenticanza.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_balloon"]
-bg_color = Color(0.05, 0.04, 0.07, 0.96)
+bg_color = Color(0.055, 0.051, 0.082, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.56, 0.45, 0.24, 1)
-content_margin_left = 8.0
-content_margin_top = 6.0
-content_margin_right = 8.0
-content_margin_bottom = 6.0
+border_color = Color(0.612, 0.494, 0.267, 1)
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
-bg_color = Color(0.09, 0.08, 0.11, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.72, 0.58, 0.32, 1)
+bg_color = Color(0.09, 0.08, 0.12, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.74, 0.60, 0.34, 1)
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
 
 [node name="DialogueBalloon" type="CanvasLayer"]
 layer = 20
@@ -34,28 +39,29 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("2_theme")
 
 [node name="BalloonPanel" type="PanelContainer" parent="RootControl"]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 236.0
-offset_right = 624.0
-offset_bottom = 350.0
+offset_left = 64.0
+offset_top = 478.0
+offset_right = 1216.0
+offset_bottom = 696.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_balloon")
 
 [node name="HBox" type="HBoxContainer" parent="RootControl/BalloonPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 18
 
 [node name="PortraitFrame" type="PanelContainer" parent="RootControl/BalloonPanel/HBox"]
-custom_minimum_size = Vector2(52, 52)
+custom_minimum_size = Vector2(108, 108)
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
 
 [node name="PortraitRect" type="TextureRect" parent="RootControl/BalloonPanel/HBox/PortraitFrame"]
 texture_filter = 1
-custom_minimum_size = Vector2(48, 48)
+custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -63,13 +69,13 @@ stretch_mode = 5
 [node name="TextVBox" type="VBoxContainer" parent="RootControl/BalloonPanel/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 3
+theme_override_constants/separation = 8
 
 [node name="SpeakerLabel" type="RichTextLabel" parent="RootControl/BalloonPanel/HBox/TextVBox"]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
-theme_override_colors/default_color = Color(0.84, 0.70, 0.42, 1)
-theme_override_font_sizes/normal_font_size = 9
+theme_override_colors/default_color = Color(0.94, 0.80, 0.46, 1)
+theme_override_font_sizes/normal_font_size = 18
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
@@ -77,18 +83,18 @@ scroll_active = false
 [node name="LineLabel" type="RichTextLabel" parent="RootControl/BalloonPanel/HBox/TextVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/default_color = Color(0.92, 0.89, 0.82, 1)
-theme_override_font_sizes/normal_font_size = 9
+theme_override_colors/default_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/normal_font_size = 16
 bbcode_enabled = true
 scroll_active = false
 
 [node name="ResponsesBox" type="VBoxContainer" parent="RootControl/BalloonPanel/HBox/TextVBox"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 6
 
 [node name="ContinueHint" type="Label" parent="RootControl/BalloonPanel/HBox/TextVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.62, 0.50, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.722, 0.682, 0.612, 1)
+theme_override_font_sizes/font_size = 13
 text = "[E / Space / A] Continue"
 horizontal_alignment = 2

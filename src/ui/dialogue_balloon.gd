@@ -81,7 +81,7 @@ func _render_line(line: DialogueLine) -> void:
 			if not resp.is_allowed:
 				continue
 			var btn: Button = Button.new()
-			btn.add_theme_font_size_override("font_size", 8)
+			btn.add_theme_font_size_override("font_size", 15)
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.text = "> " + DialogueFilter.filter_line(resp.text, { "speaker_id": speaker_id })
 			btn.pressed.connect(_on_response_selected.bind(resp.next_id))

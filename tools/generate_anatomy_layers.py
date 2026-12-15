@@ -375,6 +375,202 @@ def generate_brain_plates() -> None:
     _save_plate(Image.fromarray(bcor_arr, mode="RGBA"), "brain_corruption_overlay.png")
 
 
+def _save_subplate(img: Image.Image, subdir: str, filename: str) -> None:
+    target_dir = OUT_DIR / subdir
+    target_dir.mkdir(parents=True, exist_ok=True)
+    path = target_dir / filename
+    q = quantize_to_master_palette(img)
+    q.save(path, "PNG")
+    ok, msg = verify_png(path)
+    print(f"[anatomy_art] {path}: {msg}")
+    if not ok:
+        raise RuntimeError(f"Palette lock failed on {path}: {msg}")
+
+
+def generate_skin_zoom_plates() -> None:
+    w, h = 160, 160
+
+    # 1. FACE ZOOM (10 independent slots: 2 eyes, 2 ears, nose, tongue, 4 dental slots)
+    face = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(face)
+    # Ears
+    d.ellipse([18, 54, 38, 92], fill=C_FLS2, outline=C_VOID)
+    d.ellipse([23, 62, 34, 84], fill=C_FLS1, outline=C_FLS0)
+    d.ellipse([122, 54, 142, 92], fill=C_FLS2, outline=C_VOID)
+    d.ellipse([126, 62, 137, 84], fill=C_FLS1, outline=C_FLS0)
+    # Head oval & jaw
+    d.ellipse([32, 14, 128, 138], fill=C_FLS3, outline=C_VOID)
+    d.ellipse([42, 22, 118, 96], fill=C_FLS4)
+    # Eyes (independent left & right orbits)
+    for ex in (58, 102):
+        d.ellipse([ex - 14, 52, ex + 14, 68], fill=C_FLS1, outline=C_VOID)
+        d.ellipse([ex - 11, 55, ex + 11, 65], fill=C_IVOR, outline=C_VOID)
+        d.ellipse([ex - 5, 56, ex + 5, 64], fill=C_IND2, outline=C_VOID)
+        d.rectangle([ex - 2, 58, ex + 1, 61], fill=C_VOID)
+        d.point((ex - 2, 57), fill=C_IVOR)
+    # Nose bridge & nostrils
+    d.polygon([(80, 62), (71, 88), (89, 88)], fill=C_FLS2, outline=C_FLS0)
+    d.ellipse([73, 84, 78, 88], fill=C_FLS0)
+    d.ellipse([82, 84, 87, 88], fill=C_FLS0)
+    # Open clinical mouth showing upper arch, lower arch, 2 canines & tongue
+    d.rounded_rectangle([54, 98, 106, 128], radius=8, fill=C_BLD0, outline=C_VOID)
+    # Tongue
+    d.ellipse([66, 112, 94, 126], fill=C_BLD3, outline=C_BLD1)
+    d.line([80, 113, 80, 124], fill=C_BLD1)
+    # Upper dental arch & two distinct canines
+    for tx in (68, 74, 80, 86):
+        d.rectangle([tx, 100, tx + 5, 107], fill=C_IVOR, outline=C_VOID)
+    d.polygon([(60, 100), (67, 100), (63, 111)], fill=C_BRS5, outline=C_VOID)  # Left canine
+    d.polygon([(93, 100), (100, 100), (97, 111)], fill=C_BRS5, outline=C_VOID)  # Right canine
+    # Lower dental arch
+    for tx in (64, 71, 78, 85, 92):
+        d.rectangle([tx, 121, tx + 5, 126], fill=C_ASH4, outline=C_VOID)
+    _save_subplate(face, "skin", "face_zoom.png")
+
+    # 2. HANDS ZOOM (Left & Right palms/digits)
+    hands = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hands)
+    for cx, flip in ((46, 1), (114, -1)):
+        # Wrist + palm
+        hd.rectangle([cx - 12, 112, cx + 12, 146], fill=C_FLS2, outline=C_VOID)
+        hd.rounded_rectangle([cx - 18, 66, cx + 18, 116], radius=6, fill=C_FLS3, outline=C_VOID)
+        # 4 fingers
+        for i, (dx, fy) in enumerate(((-14, 24), (-5, 18), (5, 21), (14, 30))):
+            hd.rounded_rectangle([cx + dx - 3, fy, cx + dx + 3, 72], radius=2, fill=C_FLS4, outline=C_VOID)
+        # Thumb
+        tx = cx + flip * 22
+        hd.polygon([(cx + flip * 14, 82), (tx, 64), (tx + flip * 5, 70), (cx + flip * 16, 100)], fill=C_FLS3, outline=C_VOID)
+        # Palm crease & veins
+        hd.line([cx - 11, 86, cx + 11, 92], fill=C_FLS1)
+        hd.line([cx - 8, 98, cx + 10, 102], fill=C_FLS1)
+    _save_subplate(hands, "skin", "hands_zoom.png")
+
+    # 3. FEET ZOOM (Left & Right anatomical feet)
+    feet = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(feet)
+    for cx, inner in ((48, 1), (112, -1)):
+        # Ankle & foot silhouette
+        fd.ellipse([cx - 16, 98, cx + 16, 142], fill=C_FLS2, outline=C_VOID)
+        fd.polygon([(cx - 18, 52), (cx + 18, 52), (cx + 14, 114), (cx - 14, 114)], fill=C_FLS3, outline=C_VOID)
+        # 5 toes (big toe on inner side)
+        toe_offsets = [(-12, 34, 6), (-4, 38, 4), (3, 41, 4), (9, 44, 3), (15, 48, 3)]
+        if inner == 1:
+            toe_offsets = [(12, 34, 6), (4, 38, 4), (-3, 41, 4), (-9, 44, 3), (-15, 48, 3)]
+        for dx, ty, rad in toe_offsets:
+            fd.ellipse([cx + dx - rad, ty, cx + dx + rad, ty + rad * 2 + 4], fill=C_FLS4, outline=C_VOID)
+    _save_subplate(feet, "skin", "feet_zoom.png")
+
+
+def generate_organ_zoom_plates() -> None:
+    w, h = 160, 160
+
+    def _new() -> tuple[Image.Image, ImageDraw.ImageDraw]:
+        im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        return im, ImageDraw.Draw(im)
+
+    # 1. HEART
+    im, d = _new()
+    d.rectangle([68, 18, 82, 54], fill=C_BLD2, outline=C_VOID)  # Aorta
+    d.rectangle([86, 24, 98, 56], fill=C_IND2, outline=C_VOID)  # Vena cava
+    d.polygon([(46, 54), (82, 42), (114, 62), (98, 126), (76, 142), (48, 102)], fill=C_BLD3, outline=C_VOID)
+    d.polygon([(54, 62), (78, 54), (96, 72), (82, 126), (56, 96)], fill=C_BLD4)
+    d.line([(72, 52), (76, 86), (68, 118)], fill=C_BLD1, width=3)
+    d.line([(76, 86), (96, 102)], fill=C_BLD1, width=2)
+    _save_subplate(im, "organs", "heart.png")
+
+    # 2. LUNGS
+    im, d = _new()
+    d.rectangle([74, 16, 86, 68], fill=C_ASH4, outline=C_VOID)  # Trachea
+    for y in range(22, 66, 7):
+        d.line([75, y, 85, y], fill=C_ASH2)
+    d.polygon([(74, 48), (38, 58), (24, 104), (36, 138), (68, 132), (70, 68)], fill=C_FLS2, outline=C_VOID)
+    d.polygon([(86, 48), (122, 58), (136, 104), (124, 138), (92, 132), (90, 68)], fill=C_FLS2, outline=C_VOID)
+    d.line([(74, 62), (50, 88), (42, 118)], fill=C_BLD2, width=2)
+    d.line([(86, 62), (110, 88), (118, 118)], fill=C_BLD2, width=2)
+    _save_subplate(im, "organs", "lungs.png")
+
+    # 3. LIVER
+    im, d = _new()
+    d.polygon([(26, 74), (62, 44), (124, 48), (134, 72), (108, 112), (54, 118), (28, 98)], fill=C_BLD2, outline=C_VOID)
+    d.polygon([(38, 76), (66, 54), (112, 56), (98, 96), (52, 102)], fill=C_BLD3)
+    d.line([(86, 50), (80, 112)], fill=C_BLD0, width=3)  # Falciform ligament
+    d.ellipse([96, 102, 118, 122], fill=C_MYC2, outline=C_VOID)  # Gallbladder
+    _save_subplate(im, "organs", "liver.png")
+
+    # 4. STOMACH
+    im, d = _new()
+    d.rectangle([70, 16, 84, 48], fill=C_FLS2, outline=C_VOID)
+    d.polygon([(70, 44), (44, 56), (34, 92), (56, 130), (104, 132), (126, 104), (110, 88), (88, 96), (84, 48)], fill=C_FLS3, outline=C_VOID)
+    d.arc([48, 62, 106, 120], 90, 270, fill=C_BLD2, width=2)
+    d.arc([58, 72, 102, 114], 90, 260, fill=C_FLS1, width=2)
+    _save_subplate(im, "organs", "stomach.png")
+
+    # 5. INTESTINE
+    im, d = _new()
+    # Outer colon frame
+    d.rounded_rectangle([26, 28, 134, 132], radius=16, fill=C_FLS2, outline=C_VOID)
+    d.rounded_rectangle([46, 48, 114, 112], radius=10, fill=C_BLD0, outline=C_VOID)
+    # Coiled small intestine loops
+    for row in range(54, 104, 12):
+        d.rounded_rectangle([50, row, 110, row + 10], radius=4, fill=C_FLS3, outline=C_VOID)
+        d.line([54, row + 4, 106, row + 4], fill=C_FLS4)
+    _save_subplate(im, "organs", "intestine.png")
+
+    # 6. THYROID
+    im, d = _new()
+    d.rectangle([68, 18, 92, 142], fill=C_ASH3, outline=C_VOID)  # Trachea behind gland
+    for y in range(24, 138, 9):
+        d.line([70, y, 90, y], fill=C_ASH2, width=2)
+    # Butterfly lobes + isthmus
+    d.ellipse([36, 42, 74, 114], fill=C_BRS4, outline=C_VOID)
+    d.ellipse([86, 42, 124, 114], fill=C_BRS4, outline=C_VOID)
+    d.rectangle([64, 72, 96, 94], fill=C_BRS3, outline=C_VOID)
+    d.ellipse([44, 52, 66, 98], fill=C_BRS5)
+    d.ellipse([94, 52, 116, 98], fill=C_BRS5)
+    _save_subplate(im, "organs", "thyroid.png")
+
+
+def generate_brain_lobe_zoom_plates() -> None:
+    """Generates 6 clean zoomed cerebral lobe plates highlighting each functional region."""
+    base_path = OUT_DIR / "brain_snc_detail.png"
+    base_img = Image.open(base_path).convert("RGBA")
+    base_arr = np.array(base_img, dtype=np.uint8)
+    w, h = base_img.size
+    yy, xx = np.indices((h, w))
+    alpha_mask = base_arr[:, :, 3] > 0
+
+    lobe_specs = [
+        ("frontal.png", (xx < 72) & (yy < 90), C_BRS5, (52, 54)),
+        ("temporal.png", (xx >= 46) & (xx <= 108) & (yy >= 78) & (yy <= 116), C_VIO1, (76, 94)),
+        ("parietal.png", (xx >= 70) & (xx <= 118) & (yy < 72), C_STL2, (94, 48)),
+        ("occipital.png", (xx > 106) & (yy >= 48) & (yy <= 100), C_MYC4, (124, 76)),
+        ("limbic.png", ((xx - 82.0) / 26.0) ** 2 + ((yy - 86.0) / 18.0) ** 2 <= 1.0, C_MYC3, (82, 86)),
+        ("cerebellum_brainstem.png", (yy >= 98) & (xx >= 70), C_BLD4, (100, 120)),
+    ]
+
+    for fname, region_mask, highlight_col, focus_pt in lobe_specs:
+        out = base_arr.copy()
+        # Dim non-selected regions into cool obsidian-slate so the zoomed lobe pops immediately
+        dim_mask = alpha_mask & ~region_mask
+        out[dim_mask] = C_IND1
+        # Brighten & tint selected lobe cleanly
+        sel = alpha_mask & region_mask
+        dither = ((xx + yy) % 2) == 0
+        out[sel & dither] = highlight_col
+        im = Image.fromarray(out, mode="RGBA")
+        d = ImageDraw.Draw(im)
+        fx, fy = focus_pt
+        d.ellipse([fx - 18, fy - 18, fx + 18, fy + 18], outline=C_BRS5, width=2)
+        d.line([fx - 24, fy, fx - 12, fy], fill=C_IVOR, width=1)
+        d.line([fx + 12, fy, fx + 24, fy], fill=C_IVOR, width=1)
+        d.line([fx, fy - 24, fx, fy - 12], fill=C_IVOR, width=1)
+        d.line([fx, fy + 12, fx, fy + 24], fill=C_IVOR, width=1)
+        _save_subplate(im, "brain", fname)
+
+
 if __name__ == "__main__":
     generate_body_plates()
     generate_brain_plates()
+    generate_skin_zoom_plates()
+    generate_organ_zoom_plates()
+    generate_brain_lobe_zoom_plates()

@@ -443,7 +443,7 @@ func _populate_sub_menu(category: StringName) -> void:
 
 func _add_sub_action_btn(text: String, is_disabled: bool, callback: Callable) -> void:
 	var btn: Button = Button.new()
-	btn.add_theme_font_size_override("font_size", 8)
+	btn.add_theme_font_size_override("font_size", 15)
 	btn.add_theme_color_override("font_color", COLOR_MUTED if is_disabled else COLOR_IVORY)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.text = text
@@ -661,7 +661,7 @@ func _populate_overcast_modal() -> void:
 		if mem == null:
 			continue
 		var btn: Button = Button.new()
-		btn.add_theme_font_size_override("font_size", 8)
+		btn.add_theme_font_size_override("font_size", 15)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var tag_str: String = _tag_label(mem.resonance_tag)
 		if mem.is_burned:
@@ -745,7 +745,7 @@ func _on_ap_changed(_cur: int, _max_ap: int) -> void:
 func _on_action_performed(action_id: StringName, target_slot: GameEnums.AnatomicalSlot, hit: bool, meta: Dictionary) -> void:
 	if vfx_controller == null:
 		return
-	var pos: Vector2 = enemy_rig.get_slot_stage_position(target_slot) if enemy_rig != null else Vector2(320.0, 120.0)
+	var pos: Vector2 = enemy_rig.get_slot_stage_position(target_slot) if enemy_rig != null else Vector2(640.0, 240.0)
 	if action_id == &"extract_resisted":
 		vfx_controller.play_effect(&"extract_resisted", pos, meta)
 	elif not hit:
@@ -775,9 +775,9 @@ func _on_enemy_action_performed(_slot: GameEnums.AnatomicalSlot, intent: EnemyAI
 	if vfx_controller != null:
 		if hit:
 			AudioManager.play_sfx(&"hit_flesh", 0.08)
-			vfx_controller.play_effect(&"enemy_attack", Vector2(320.0, 180.0))
+			vfx_controller.play_effect(&"enemy_attack", Vector2(640.0, 360.0))
 		else:
-			vfx_controller.play_effect(&"miss", Vector2(320.0, 220.0))
+			vfx_controller.play_effect(&"miss", Vector2(640.0, 440.0))
 
 
 func _on_enemy_incapacitated() -> void:

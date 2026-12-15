@@ -26,8 +26,8 @@ var is_animating: bool = false
 var _active_effect: StringName = &""
 var _elapsed: float = 0.0
 var _duration: float = 0.0
-var _target_pos: Vector2 = Vector2(320.0, 130.0)
-var _origin_pos: Vector2 = Vector2(320.0, 310.0)
+var _target_pos: Vector2 = Vector2(640.0, 260.0)
+var _origin_pos: Vector2 = Vector2(640.0, 620.0)
 var _meta: Dictionary = {}
 var _active_effects_count: int = 0
 var _floating_label: Label = null
@@ -40,7 +40,7 @@ func _ready() -> void:
 	instant_vfx = (DisplayServer.get_name() == "headless")
 	_floating_label = Label.new()
 	_floating_label.visible = false
-	_floating_label.add_theme_font_size_override("font_size", 11)
+	_floating_label.add_theme_font_size_override("font_size", 20)
 	_floating_label.add_theme_color_override("font_color", COL_IVORY)
 	_floating_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.03, 0.06, 0.95))
 	_floating_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -59,13 +59,13 @@ func get_active_effect() -> StringName:
 
 func play_effect(
 	effect_id: StringName,
-	target_pos: Vector2 = Vector2(320.0, 130.0),
+	target_pos: Vector2 = Vector2(640.0, 260.0),
 	meta: Dictionary = {}
 ) -> void:
 	_active_effects_count += 1
 	_active_effect = effect_id
 	_target_pos = target_pos
-	_origin_pos = Vector2(size.x * 0.5 if size.x > 0.0 else 320.0, (size.y if size.y > 0.0 else 360.0) - 46.0)
+	_origin_pos = Vector2(size.x * 0.5 if size.x > 0.0 else 640.0, (size.y if size.y > 0.0 else 720.0) - 92.0)
 	_meta = meta.duplicate()
 	_elapsed = 0.0
 	_duration = _duration_for_effect(effect_id)
@@ -272,8 +272,8 @@ func _draw() -> void:
 		&"spatial_ward", &"guard":
 			# Brass defensive barrier frame along viewport border
 			var border_col: Color = Color(COL_BRASS.r, COL_BRASS.g, COL_BRASS.b, fade * 0.85)
-			var w: float = size.x if size.x > 0.0 else 640.0
-			var h: float = size.y if size.y > 0.0 else 360.0
+			var w: float = size.x if size.x > 0.0 else 1280.0
+			var h: float = size.y if size.y > 0.0 else 720.0
 			draw_rect(Rect2(6, 30, w - 12, h - 78), border_col, false, 3.0)
 			draw_arc(_origin_pos, lerpf(28.0, 68.0, t), PI, TAU, 20, border_col, 2.0)
 
@@ -309,8 +309,8 @@ func _draw() -> void:
 
 		&"overcast":
 			# Obsidian-crimson negative flash + glowing burned memory embers dissolving
-			var w: float = size.x if size.x > 0.0 else 640.0
-			var h: float = size.y if size.y > 0.0 else 360.0
+			var w: float = size.x if size.x > 0.0 else 1280.0
+			var h: float = size.y if size.y > 0.0 else 720.0
 			draw_rect(Rect2(0, 0, w, h), Color(0.28, 0.03, 0.06, fade * 0.48))
 			draw_arc(p, lerpf(10.0, 84.0, t), 0.0, TAU, 28, Color(COL_CRIMSON.r, COL_CRIMSON.g, COL_CRIMSON.b, fade), 4.0)
 			for i: int in range(18):
@@ -326,8 +326,8 @@ func _draw() -> void:
 
 		&"enemy_attack":
 			# 3 diagonal crimson claw/bite scratches across viewport + red border flash
-			var w: float = size.x if size.x > 0.0 else 640.0
-			var h: float = size.y if size.y > 0.0 else 360.0
+			var w: float = size.x if size.x > 0.0 else 1280.0
+			var h: float = size.y if size.y > 0.0 else 720.0
 			draw_rect(Rect2(0, 0, w, h), Color(0.55, 0.04, 0.08, fade * 0.28))
 			draw_rect(Rect2(2, 2, w - 4, h - 4), Color(COL_CRIMSON.r, COL_CRIMSON.g, COL_CRIMSON.b, fade * 0.9), false, 4.0)
 			var prog: float = clampf(t * 1.7, 0.0, 1.0)

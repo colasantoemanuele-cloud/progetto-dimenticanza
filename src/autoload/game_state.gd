@@ -31,6 +31,7 @@ var unlocked_kinesis: Array[KinesisData] = []
 var equipped_implants: Array[ImplantData] = []
 var klotho_carried: bool = false
 var narrative_flags: Dictionary = {}
+var discovered_notes: Array[Dictionary] = []
 var anatomy_system: BodyAnatomySystem = BodyAnatomySystem.new()
 
 
@@ -69,6 +70,7 @@ func reset_state() -> void:
 	equipped_implants.clear()
 	klotho_carried = false
 	narrative_flags.clear()
+	discovered_notes.clear()
 	if anatomy_system == null:
 		anatomy_system = BodyAnatomySystem.new()
 	else:
@@ -257,3 +259,60 @@ func consume_item(item_id: StringName) -> bool:
 		return false
 	consumables[item_id] = current - 1
 	return true
+
+
+func use_consumable_out_of_combat(item_id: StringName) -> String:
+	if get_consumable_count(item_id) <= 0:
+		return ""
+	var efficacy_mult: float = 1.0 + (anatomy_system.get_total_consumable_efficacy_bonus() if anatomy_system != null else 0.0)
+	match item_id:
+		&"bandage":
+			if player_hp >= player_max_hp:
+				return "Vitality is already intact."
+			if not consume_item(item_id):
+				return ""
+			var heal: int = int(round(30.0 * efficacy_mult))
+			player_hp = mini(player_max_hp, player_hp + heal)
+			anatomy_changed.emit()
+			return "Applied Surgical Bandage (+%d Vitality)." % heal
+		&"sedative":
+			if MindViceManager.stress_sinaptico <= 0.0:
+				return "Synaptic Stress is already calm."
+			if not consume_item(item_id):
+				return ""
+			var soothe: float = round(25.0 * efficacy_mult)
+			MindViceManager.recover_stress(soothe)
+			anatomy_changed.emit()
+			return "Ingested Clinical Sedative (-%d Synaptic Stress)." % int(soothe)
+		_:
+			return "Cannot be applied outside of combat."
+
+
+func add_discovered_note(note_id: StringName, title: String, body: String) -> void:
+	for existing: Dictionary in discovered_notes:
+		if existing.get("id", &"") == note_id:
+			existing["title"] = title
+			existing["body"] = body
+			return
+	discovered_notes.append({
+		"id": note_id,
+		"title": title,
+		"body": body,
+	})
+
+
+func get_key_items_list() -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	if bool(get_narrative_flag(&"has_brass_valve_key", false)):
+		items.append({
+			"id": &"brass_valve_key",
+			"name": "Seized Brass Valve Key",
+			"desc": "Recovered from a stiff corpse in Sector 1 Corridor. Fits the Sealed Reliquary inside the Refuge.",
+		})
+	if bool(get_narrative_flag(&"reliquary_unlocked", false)):
+		items.append({
+			"id": &"reliquary_seal_shard",
+			"name": "Unsealed Reliquary Ledger",
+			"desc": "Clinical record etched beneath the brass reliquary, bearing dates that predate the current cycle.",
+		})
+	return items

@@ -67,6 +67,7 @@ shape = SubResource("Rect_Player")
 shape = SubResource("Circle_Interact")
 
 [node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(2, 2)
 limit_left = 0
 limit_top = 0
 limit_right = 640
@@ -106,12 +107,12 @@ shape = SubResource("Rect_Player")
 [node name="HudLayer" type="CanvasLayer" parent="."]
 
 [node name="StatusLabel" type="Label" parent="HudLayer"]
-offset_left = 8.0
-offset_top = 6.0
-offset_right = 632.0
-offset_bottom = 22.0
-theme_override_colors/font_color = Color(0.90, 0.85, 0.76, 1)
-theme_override_font_sizes/font_size = 8
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 1264.0
+offset_bottom = 42.0
+theme_override_colors/font_color = Color(0.941, 0.906, 0.835, 1)
+theme_override_font_sizes/font_size = 16
 text = "SECTOR 1 GRAYBOX"
 
 [node name="CombatOverlayLayer" type="CanvasLayer" parent="."]
