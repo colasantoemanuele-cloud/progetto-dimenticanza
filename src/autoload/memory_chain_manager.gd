@@ -1,0 +1,497 @@
+extends Node
+
+## Manages the 30 Initial Operational Memories, Dynamic Discoveries, Permanent Amnesia ("???" Masking),
+## Parasite Memory Conversion (2 Wrong Exo -> 1 Parasite), 6 Core Memories, and Vicarious Overcast
+## (CATALOG_MEMORIES_ORIGINS.md — Zero Telomeres, Phase 2.5 Content Lock).
+
+const AMNESIA_MASK: String = "???"
+const VICARIOUS_OVERCAST_COST: float = 40.0
+const PARASITE_EXO_RATIO: int = 2
+const PARASITE_SELF_EROSION: float = 4.0
+const PARASITE_CORRUPTION_GAIN: float = 3.0
+const VICARIOUS_SELF_EROSION: float = 12.0
+const VICARIOUS_CORRUPTION_GAIN: float = 10.0
+
+signal operational_memories_initialized(count: int)
+signal operational_memory_granted(memory_id: StringName)
+signal operational_memory_burned(memory_id: StringName)
+signal parasite_memories_changed(new_count: int)
+signal core_memory_burned(memory_id: StringName, tag: GameEnums.ResonanceTag)
+signal vicarious_overcast_executed(units_burned: float)
+
+## Ordered list of all Operational Memories (30 initial + runtime discoveries).
+var operational_memories: Array[OperationalMemoryData] = []
+var _op_index: Dictionary = {}
+var _forgotten_entities: Dictionary = {}
+var _forgotten_domains: Dictionary = {}
+var parasite_memories: int = 0
+
+
+func _ready() -> void:
+	if operational_memories.is_empty():
+		initialize_new_run_memories()
+
+
+func reset_and_initialize(
+	starter_weapon_id: StringName = &"weapon_autopsy_scalpel",
+	starter_kit_id: StringName = &"starter_kit_default",
+	beloved_name: String = "Elena"
+) -> void:
+	initialize_new_run_memories(starter_weapon_id, starter_kit_id, beloved_name)
+
+
+func initialize_new_run_memories(
+	starter_weapon_id: StringName = &"weapon_autopsy_scalpel",
+	starter_kit_id: StringName = &"starter_kit_default",
+	beloved_name: String = "Elena"
+) -> void:
+	operational_memories.clear()
+	_op_index.clear()
+	_forgotten_entities.clear()
+	_forgotten_domains.clear()
+	parasite_memories = 0
+
+	# --- A. Weapons & Common Equipment (6) ---
+	_register_initial_op(
+		&"op_starter_weapon", "Your Starting Weapon", GameEnums.OperationalMemoryCategory.WEAPONS_EQUIP,
+		[starter_weapon_id, &"starter_weapon"], []
+	)
+	_register_initial_op(
+		&"op_starter_kit", "Your Starting Tool or Graft", GameEnums.OperationalMemoryCategory.WEAPONS_EQUIP,
+		[starter_kit_id, &"starter_kit"], []
+	)
+	_register_initial_op(
+		&"op_weapon_bonesaw", "Surgical Bone Saw", GameEnums.OperationalMemoryCategory.WEAPONS_EQUIP,
+		[&"weapon_bonesaw"], []
+	)
+	_register_initial_op(
+		&"op_weapon_nailgun", "Pneumatic Nailgun", GameEnums.OperationalMemoryCategory.WEAPONS_EQUIP,
+		[&"weapon_nailgun"], []
+	)
+	_register_initial_op(
+		&"op_armor_coat", "Clinical Coats & Reinforced Smocks", GameEnums.OperationalMemoryCategory.WEAPONS_EQUIP,
+		[&"armor_clinical_coat", &"armor_morgue_coat", &"armor_waxed_apron"], []
+	)
+	_register_initial_op(
+		&"op_tools_lockpick", "Lockpicks & Oil Lamps", GameEnums.OperationalMemoryCategory.WEAPONS_EQUIP,
+		[&"tool_brass_lockpick", &"tool_oil_lamp"], []
+	)
+
+	# --- B. Medicine, Vials & Chemical Roulette (8) ---
+	_register_initial_op(
+		&"op_item_bandage", "Sterile Bandage", GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY,
+		[&"bandage", &"item_bandage"], []
+	)
+	_register_initial_op(
+		&"op_item_suture", "Clinical Suture Kit", GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY,
+		[&"suture_kit", &"item_suture"], []
+	)
+	_register_initial_op(
+		&"op_item_splint", "Brass Splint", GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY,
+		[&"brass_splint", &"item_splint"], []
+	)
+	_register_initial_op(
+		&"op_item_morphine", "Morphine Vial", GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY,
+		[&"morphine", &"item_morphine"], []
+	)
+	_register_initial_op(
+		&"op_item_antidote", "Polyvalent Antidote", GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY,
+		[&"antidote", &"item_antidote"], []
+	)
+	_register_initial_op(
+		&"op_item_sedative", "Chlorpromazine Sedative", GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY,
+		[&"sedative", &"item_sedative"], []
+	)
+	_register_initial_op(
+		&"op_item_ether", "Ether Vial", GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY,
+		[&"ether_vial", &"item_ether"], []
+	)
+	_register_initial_op(
+		&"op_item_inhaler", "Anti-Spore Inhaler", GameEnums.OperationalMemoryCategory.MEDICINE_ALCHEMY,
+		[&"anti_spore_inhaler", &"item_inhaler"], []
+	)
+
+	# --- C. Known Outer Ward Bestiary (7) ---
+	_register_initial_op(
+		&"op_enemy_rat", "Conduit Rat", GameEnums.OperationalMemoryCategory.BESTIARY,
+		[&"enemy_rat", &"test_rat_mutant"], []
+	)
+	_register_initial_op(
+		&"op_enemy_hound", "Flayed Hound", GameEnums.OperationalMemoryCategory.BESTIARY,
+		[&"enemy_hound"], []
+	)
+	_register_initial_op(
+		&"op_enemy_patient", "Sutured Patient", GameEnums.OperationalMemoryCategory.BESTIARY,
+		[&"enemy_patient"], []
+	)
+	_register_initial_op(
+		&"op_enemy_guard", "Warden of the Loom", GameEnums.OperationalMemoryCategory.BESTIARY,
+		[&"enemy_guard"], []
+	)
+	_register_initial_op(
+		&"op_enemy_sleepwalker", "Ether Sleepwalker", GameEnums.OperationalMemoryCategory.BESTIARY,
+		[&"enemy_sleepwalker"], []
+	)
+	_register_initial_op(
+		&"op_enemy_sporebearer", "Spore-Bearer", GameEnums.OperationalMemoryCategory.BESTIARY,
+		[&"enemy_sporebearer"], []
+	)
+	_register_initial_op(
+		&"op_enemy_nurse", "Morgue Orderly", GameEnums.OperationalMemoryCategory.BESTIARY,
+		[&"enemy_nurse"], []
+	)
+
+	# --- D. World Reading, UI & Clinical Competencies (9) ---
+	_register_initial_op(
+		&"op_kinesis_base", "Grammar of Your Kinesis", GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[], [&"kinesis_base"]
+	)
+	_register_initial_op(
+		&"op_combat_odds", "Aim & Distance Appraisal", GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[], [&"combat_odds"]
+	)
+	_register_initial_op(
+		&"op_enemy_vitals", "Enemy Limb Integrity Appraisal", GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[], [&"enemy_vitals"]
+	)
+	_register_initial_op(
+		&"op_self_organs", "Telemetry of Your 6 Organs", GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[], [&"self_organs"]
+	)
+	_register_initial_op(
+		&"op_currency_oboli", "Value of Obols", GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[], [&"currency_oboli"]
+	)
+	_register_initial_op(
+		&"op_map_sector1", "Topography of Sector 1", GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[], [&"map_sector1"]
+	)
+	_register_initial_op(
+		&"op_lore_tela_rules", "Base Protocols of the Loom", GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[], [&"lore_tela_rules"]
+	)
+	_register_initial_op(
+		&"op_surgery_basics", "Common Graft Recognition", GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[], [&"surgery_basics"]
+	)
+	_register_initial_op(
+		&"op_npc_elena_notes", "Notes & Habits of %s" % beloved_name, GameEnums.OperationalMemoryCategory.WORLD_UI_CLINICAL,
+		[&"npc_elena_notes"], [&"npc_elena_notes"]
+	)
+
+	operational_memories_initialized.emit(operational_memories.size())
+
+
+func _register_initial_op(
+	mem_id: StringName,
+	title: String,
+	cat: GameEnums.OperationalMemoryCategory,
+	entities: Array[StringName],
+	domains: Array[StringName]
+) -> void:
+	var m: OperationalMemoryData = OperationalMemoryData.new()
+	m.memory_id = mem_id
+	m.title_key = title
+	m.description_key = title
+	m.category = cat
+	m.masked_entity_ids = entities
+	m.masked_ui_domains = domains
+	m.is_initial_baggage = true
+	m.is_strong_experience = false
+	m.is_burned = false
+	operational_memories.append(m)
+	_op_index[mem_id] = m
+
+
+func build_default_core_memories(beloved_name: String = "Elena") -> Array[CoreMemoryData]:
+	## Builds the exact 6 Core Memories from CATALOG_MEMORIES_ORIGINS.md Section 6.
+	var defs: Array[Dictionary] = [
+		{
+			"id": &"core_affection_elena",
+			"title": "The Face of %s" % beloved_name,
+			"desc": "Her expression beside the ward gaslamp. Burning triggers face erasure and seals the affection ending.",
+			"tag": GameEnums.ResonanceTag.AFFECTION,
+			"beloved": true,
+			"weight": 20.0,
+			"amputation": &"face_erasure",
+		},
+		{
+			"id": &"core_knowledge_craft",
+			"title": "The Craft / Steady Hand",
+			"desc": "Years of clinical training. Burning strips Origin technical bonuses and surgical dialogue insight.",
+			"tag": GameEnums.ResonanceTag.KNOWLEDGE,
+			"beloved": false,
+			"weight": 15.0,
+			"amputation": &"craft_loss",
+		},
+		{
+			"id": &"core_passion_promise",
+			"title": "The First Wound / The Promise",
+			"desc": "The oath that kept you breathing. Burning dampens [PASSION] resonance and induces dialogue apathy.",
+			"tag": GameEnums.ResonanceTag.PASSION,
+			"beloved": false,
+			"weight": 15.0,
+			"amputation": &"apathy_lock",
+		},
+		{
+			"id": &"core_space_home",
+			"title": "The Road Home",
+			"desc": "How the corridors used to connect. Burning fades explored map geometry.",
+			"tag": GameEnums.ResonanceTag.SPACE,
+			"beloved": false,
+			"weight": 15.0,
+			"amputation": &"map_fade",
+		},
+		{
+			"id": &"core_time_last_day",
+			"title": "The Last Day Before the Loom",
+			"desc": "Before cycles began repeating. Burning renders clocks and temporal markers illegible.",
+			"tag": GameEnums.ResonanceTag.TIME,
+			"beloved": false,
+			"weight": 15.0,
+			"amputation": &"clock_erasure",
+		},
+		{
+			"id": &"core_void_name",
+			"title": "Your Own Name",
+			"desc": "The syllables you answer to. Burning turns HUD identity into [NAMELESS] and forces Dissolution endings.",
+			"tag": GameEnums.ResonanceTag.VOID,
+			"beloved": false,
+			"weight": 20.0,
+			"amputation": &"nameless_hud",
+		},
+	]
+	var out: Array[CoreMemoryData] = []
+	for d: Dictionary in defs:
+		var cm: CoreMemoryData = CoreMemoryData.new()
+		cm.memory_id = d["id"] as StringName
+		cm.title_key = String(d["title"])
+		cm.description_key = String(d["desc"])
+		cm.resonance_tag = int(d["tag"]) as GameEnums.ResonanceTag
+		cm.is_beloved_anchor = bool(d["beloved"])
+		cm.is_burned = false
+		cm.forgetfulness_weight = float(d["weight"])
+		cm.narrative_amputation_id = d["amputation"] as StringName
+		out.append(cm)
+	return out
+
+
+func grant_discovery_memory(
+	memory_id: StringName,
+	title_key: String,
+	category: GameEnums.OperationalMemoryCategory = GameEnums.OperationalMemoryCategory.DISCOVERY_EXPERIENCE,
+	masked_entities: Array[StringName] = [],
+	masked_domains: Array[StringName] = [],
+	is_strong_experience: bool = false
+) -> bool:
+	if memory_id.is_empty() or _op_index.has(memory_id):
+		return false
+	var m: OperationalMemoryData = OperationalMemoryData.new()
+	m.memory_id = memory_id
+	m.title_key = title_key
+	m.description_key = title_key
+	m.category = category
+	m.masked_entity_ids = masked_entities
+	m.masked_ui_domains = masked_domains
+	m.is_initial_baggage = false
+	m.is_strong_experience = is_strong_experience
+	m.is_burned = false
+	operational_memories.append(m)
+	_op_index[memory_id] = m
+	operational_memory_granted.emit(memory_id)
+	return true
+
+
+func get_operational_memory(memory_id: StringName) -> OperationalMemoryData:
+	return _op_index.get(memory_id, null) as OperationalMemoryData
+
+
+func get_intact_operational_memories() -> Array[OperationalMemoryData]:
+	var out: Array[OperationalMemoryData] = []
+	for m: OperationalMemoryData in operational_memories:
+		if m != null and not m.is_burned:
+			out.append(m)
+	return out
+
+
+func get_intact_operational_count() -> int:
+	return get_intact_operational_memories().size()
+
+
+func get_burned_operational_count() -> int:
+	var count: int = 0
+	for m: OperationalMemoryData in operational_memories:
+		if m != null and m.is_burned:
+			count += 1
+	return count
+
+
+## Irreversibly burns an Operational Memory for the remainder of the run.
+func burn_operational_memory(memory_id: StringName) -> bool:
+	var m: OperationalMemoryData = get_operational_memory(memory_id)
+	if m == null or m.is_burned:
+		return false
+	m.is_burned = true
+	for eid: StringName in m.masked_entity_ids:
+		_forgotten_entities[eid] = true
+	for did: StringName in m.masked_ui_domains:
+		_forgotten_domains[did] = true
+	operational_memory_burned.emit(memory_id)
+	return true
+
+
+## "Smemorato, non cieco" Amnesia Masking API (CATALOG_MEMORIES_ORIGINS.md).
+func is_entity_forgotten(entity_id: StringName) -> bool:
+	return bool(_forgotten_entities.get(entity_id, false))
+
+
+func is_domain_forgotten(domain_id: StringName) -> bool:
+	return bool(_forgotten_domains.get(domain_id, false))
+
+
+func mask_entity_label(entity_id: StringName, real_text: String, visual_appearance: String = "") -> String:
+	if not is_entity_forgotten(entity_id):
+		return real_text
+	if not visual_appearance.is_empty():
+		return "%s (%s)" % [AMNESIA_MASK, visual_appearance]
+	return AMNESIA_MASK
+
+
+func mask_domain_value(domain_id: StringName, real_value: String, suffix: String = "") -> String:
+	if not is_domain_forgotten(domain_id):
+		return "%s%s" % [real_value, suffix]
+	return "%s%s" % [AMNESIA_MASK, suffix]
+
+
+## Parasite Memory conversion: 2 Wrong-Tag Exo-Memories -> 1 Parasite Memory (blocked for Inextractor).
+func convert_wrong_exo_to_parasite(
+	wrong_tag: GameEnums.ResonanceTag,
+	player_school_tag: GameEnums.ResonanceTag
+) -> bool:
+	if GameState.extraction_band == GameEnums.ExtractionBand.NONE:
+		return false
+	if wrong_tag == player_school_tag:
+		return false
+	if GameState.get_exo_memory(wrong_tag) < PARASITE_EXO_RATIO:
+		return false
+	if not GameState.spend_exo_memory(wrong_tag, PARASITE_EXO_RATIO):
+		return false
+	parasite_memories += 1
+	parasite_memories_changed.emit(parasite_memories)
+	return true
+
+
+## Spends cast cost according to Phase 2.5 economy (Standard vs Inextractor vs Parasite Memory).
+func pay_cast_cost(
+	school_tag: GameEnums.ResonanceTag,
+	ap_cost: int,
+	chosen_op_memory_ids: Array[StringName] = [],
+	use_parasite: bool = false
+) -> Dictionary:
+	var is_inextractor: bool = (GameState.extraction_band == GameEnums.ExtractionBand.NONE)
+
+	# Inextractor rule: pays strictly with Operational Memories (1 for 1 AP, 2 for 2 AP); cannot use Exo or Parasite.
+	if is_inextractor:
+		if use_parasite:
+			return { "ok": false, "reason": "INEXTRACTOR_NO_PARASITE" }
+		var needed: int = clampi(ap_cost, 1, 2)
+		if chosen_op_memory_ids.size() < needed:
+			return { "ok": false, "reason": "INSUFFICIENT_OPERATIONAL_MEMORIES" }
+		var unique_ids: Array[StringName] = []
+		for mid: StringName in chosen_op_memory_ids:
+			var mem: OperationalMemoryData = get_operational_memory(mid)
+			if mem == null or mem.is_burned or mid in unique_ids:
+				return { "ok": false, "reason": "INVALID_OPERATIONAL_MEMORY" }
+			unique_ids.append(mid)
+			if unique_ids.size() >= needed:
+				break
+		if unique_ids.size() < needed:
+			return { "ok": false, "reason": "INSUFFICIENT_OPERATIONAL_MEMORIES" }
+		for mid: StringName in unique_ids:
+			burn_operational_memory(mid)
+		return {
+			"ok": true,
+			"burned_operational_ids": unique_ids,
+			"exo_spent": 0,
+			"parasite_spent": 0,
+		}
+
+	# Standard Extraction Paths: 1 Exo-Memory (matching school_tag) + (1 Operational Memory OR 1 Parasite Memory).
+	if GameState.get_exo_memory(school_tag) < 1:
+		return { "ok": false, "reason": "INSUFFICIENT_MATCHING_EXO_MEMORY" }
+
+	if use_parasite:
+		if parasite_memories < 1:
+			return { "ok": false, "reason": "NO_PARASITE_MEMORY" }
+		GameState.spend_exo_memory(school_tag, 1)
+		parasite_memories -= 1
+		parasite_memories_changed.emit(parasite_memories)
+		if GameState.anatomy_system != null:
+			GameState.anatomy_system.erode_sense_of_self(PARASITE_SELF_EROSION)
+		MindViceManager.add_corruption(PARASITE_CORRUPTION_GAIN)
+		return {
+			"ok": true,
+			"burned_operational_ids": [],
+			"exo_spent": 1,
+			"parasite_spent": 1,
+		}
+
+	if chosen_op_memory_ids.is_empty():
+		return { "ok": false, "reason": "NO_OPERATIONAL_MEMORY_SELECTED" }
+	var target_id: StringName = chosen_op_memory_ids[0]
+	var target_mem: OperationalMemoryData = get_operational_memory(target_id)
+	if target_mem == null or target_mem.is_burned:
+		return { "ok": false, "reason": "INVALID_OPERATIONAL_MEMORY" }
+
+	GameState.spend_exo_memory(school_tag, 1)
+	burn_operational_memory(target_id)
+	return {
+		"ok": true,
+		"burned_operational_ids": [target_id],
+		"exo_spent": 1,
+		"parasite_spent": 0,
+	}
+
+
+## Standard Core Memory Overcast: burns 1 Core Memory permanently, adds Oblivion cap & Instability.
+func execute_core_overcast(core_memory_id: StringName) -> Dictionary:
+	var target: CoreMemoryData = null
+	for cm: CoreMemoryData in GameState.core_memories:
+		if cm != null and cm.memory_id == core_memory_id and not cm.is_burned:
+			target = cm
+			break
+	if target == null:
+		return { "ok": false, "reason": "CORE_MEMORY_UNAVAILABLE" }
+
+	GameState.burn_core_memory(core_memory_id)
+	MindViceManager.add_forgetfulness(target.forgetfulness_weight)
+	core_memory_burned.emit(target.memory_id, target.resonance_tag)
+	return {
+		"ok": true,
+		"memory_id": target.memory_id,
+		"resonance_tag": target.resonance_tag,
+		"forgetfulness_added": target.forgetfulness_weight,
+		"amputation_id": target.narrative_amputation_id,
+	}
+
+
+## Vicarious Overcast (False Self — ADR-034): burns 40 Assimilated Exo-Memories instead of a Core Memory.
+func execute_vicarious_overcast() -> Dictionary:
+	if GameState.anatomy_system == null:
+		return { "ok": false, "reason": "NO_ANATOMY_SYSTEM" }
+	if GameState.anatomy_system.assimilated_exo_memories < VICARIOUS_OVERCAST_COST:
+		return { "ok": false, "reason": "INSUFFICIENT_ASSIMILATED_EXO" }
+
+	GameState.anatomy_system.assimilated_exo_memories = maxf(
+		0.0,
+		GameState.anatomy_system.assimilated_exo_memories - VICARIOUS_OVERCAST_COST
+	)
+	GameState.anatomy_system.erode_sense_of_self(VICARIOUS_SELF_EROSION)
+	MindViceManager.add_corruption(VICARIOUS_CORRUPTION_GAIN)
+	vicarious_overcast_executed.emit(VICARIOUS_OVERCAST_COST)
+	return {
+		"ok": true,
+		"assimilated_burned": VICARIOUS_OVERCAST_COST,
+		"self_erosion": VICARIOUS_SELF_EROSION,
+		"corruption_added": VICARIOUS_CORRUPTION_GAIN,
+	}

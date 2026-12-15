@@ -33,9 +33,9 @@ static func ensure_initialized() -> void:
 	var extras: Array[Dictionary] = [
 		{ "id": &"mem_space", "title": "Steps Down to the Old Clinic", "tag": GameEnums.ResonanceTag.SPACE, "weight": 12.0 },
 		{ "id": &"mem_passion", "title": "The Night the Furnace Roared", "tag": GameEnums.ResonanceTag.PASSION, "weight": 12.0 },
-		{ "id": &"mem_stillness", "title": "Rain on Cathedral Brass", "tag": GameEnums.ResonanceTag.STILLNESS, "weight": 12.0 },
-		{ "id": &"mem_knowledge", "title": "First Anatomical Atlas", "tag": GameEnums.ResonanceTag.KNOWLEDGE, "weight": 14.0 },
-		{ "id": &"mem_identity", "title": "My Reflection in Surgical Steel", "tag": GameEnums.ResonanceTag.IDENTITY, "weight": 15.0 },
+		{ "id": &"mem_time", "title": "The Last Day Before the Loom", "tag": GameEnums.ResonanceTag.TIME, "weight": 15.0 },
+		{ "id": &"mem_knowledge", "title": "First Anatomical Atlas", "tag": GameEnums.ResonanceTag.KNOWLEDGE, "weight": 15.0 },
+		{ "id": &"mem_void", "title": "Your Own Name", "tag": GameEnums.ResonanceTag.VOID, "weight": 20.0 },
 	]
 
 	GameState.core_memories.append(beloved_mem)
@@ -65,7 +65,7 @@ static func build_hematokinesis() -> KinesisData:
 	var hemato: KinesisData = KinesisData.new()
 	hemato.kinesis_id = &"vs_hematokinesis"
 	hemato.name_key = "Hematokinesis"
-	hemato.kinesis_type = GameEnums.KinesisType.HEMATOKINESIS
+	hemato.macro_school = GameEnums.MacroKinesisSchool.BIOKINESIS
 	hemato.resonance_tag = GameEnums.ResonanceTag.AFFECTION
 	hemato.ap_cost_minor = 1
 	hemato.ap_cost_heavy = 2
@@ -137,7 +137,7 @@ static func build_telekinesis() -> KinesisData:
 	var tele: KinesisData = KinesisData.new()
 	tele.kinesis_id = &"vs_telekinesis"
 	tele.name_key = "Telekinesis"
-	tele.kinesis_type = GameEnums.KinesisType.TELEKINESIS
+	tele.macro_school = GameEnums.MacroKinesisSchool.SPACEKINESIS
 	tele.resonance_tag = GameEnums.ResonanceTag.SPACE
 	tele.ap_cost_minor = 1
 	tele.ap_cost_heavy = 2

@@ -1003,10 +1003,10 @@ static func _tag_label(tag: GameEnums.ResonanceTag) -> String:
 			return "AFFECTION"
 		GameEnums.ResonanceTag.PASSION:
 			return "PASSION"
-		GameEnums.ResonanceTag.STILLNESS:
-			return "STILLNESS"
+		GameEnums.ResonanceTag.TIME:
+			return "TIME"
 		GameEnums.ResonanceTag.KNOWLEDGE:
 			return "KNOWLEDGE"
-		GameEnums.ResonanceTag.IDENTITY:
-			return "IDENTITY"
+		GameEnums.ResonanceTag.VOID:
+			return "VOID"
 	return "UNKNOWN"
