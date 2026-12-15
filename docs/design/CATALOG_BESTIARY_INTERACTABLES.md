@@ -54,7 +54,7 @@ Come uccidi un nemico determina cosa puoi estrarre dal suo corpo al termine dell
 24. **Osservatore Quantico** *(Anomalia)* — Uccidere in un singolo turno di collasso o da `FAR` -> *Occhio di Heisenberg* / *Pupilla dell'Osservatore* (`[COSMICO]`). Cambia resistenze a ogni colpo; premia `Sure-Hit`/Overcast.
 25. **Il Primario** *(Boss Settore 1)* — Preservare modulo dorsale -> *Demone di Maxwell* (`[COSMICO]`) + accesso Settore 2. Chirurgo fuso con Tavolo Operatorio a 4 bracci amputabili.
 26. **La Madre Micotica** *(Boss Settore 2)* — Uccidere senza incenerire nucleo -> *Struttura Dissipativa di Prigogine* (`[COSMICO]`) + Innesti `[BIO]` élite. Arena di spore crescenti con appendici recisibili.
-27. **L'Archivista Silente** *(Boss Settore 3)* — Vincere con almeno 1 Telomero integro -> *Biblioteca di Babele* / *Scheggia del Cogito* (`[COSMICO]`). Attacca direttamente i Telomeri del giocatore.
+27. **L'Archivista Silente** *(Boss Settore 3)* — Vincere con almeno 1 Ricordo Operativo (`OperationalMemory`) integro -> *Biblioteca di Babele* / *Scheggia del Cogito* (`[COSMICO]`). Attacca direttamente i Ricordi Operativi (`OperationalMemory`) del giocatore.
 28. **L'Eco del Falso Vuoto** *(Boss Segreto / End-Game)* — Superare fase di decoerenza -> *Ossa di Penrose* / *Orologio di Lorentz* (`[COSMICO]`). Piega distanza, turno e probabilità `HIT/MISS`.
 
 ---
