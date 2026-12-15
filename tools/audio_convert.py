@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Renders MIDI scores via FluidSynth (FluidR3_GM.sf2) and masters seamless loop .ogg music (-14 LUFS)
-+ polished .wav SFX via FFmpeg for Progetto Dimenticanza (Week 07 — 0 EUR Local Pipeline).
+Masters dark ambient exploration, industrial combat bed (.ogg seamless loop, -14 LUFS)
+and visceral .wav SFX via FFmpeg for Progetto Dimenticanza (W08-B — 0 EUR Local Pipeline).
 """
 
 import shutil
@@ -12,7 +12,6 @@ from pathlib import Path
 
 import numpy as np
 
-SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 TMP_DIR = Path("/tmp/dimenticanza_audio_build")
 MUSIC_OUT = Path("assets/audio/music")
 SFX_OUT = Path("assets/audio/sfx")
@@ -28,7 +27,7 @@ def run_cmd(cmd: list[str]) -> None:
 
 
 def wrap_tail_for_seamless_loop(in_wav: Path, out_wav: Path, loop_sec: float) -> None:
-    """Wraps reverb/release tail past loop_sec back onto the start so loop seam has zero clicks or cutoff."""
+    """Wraps reverb/release tail past loop_sec back onto the start so loop seam has zero clicks."""
     with wave.open(str(in_wav), "rb") as wf:
         ch = wf.getnchannels()
         sr = wf.getframerate()
@@ -49,8 +48,7 @@ def wrap_tail_for_seamless_loop(in_wav: Path, out_wav: Path, loop_sec: float) ->
             fade = np.linspace(1.0, 0.0, tail_len, dtype=np.float32)[:, None]
             loop_buf[:tail_len] += tail[:tail_len] * fade
 
-    # Tiny 8ms micro-declick envelope only at exact boundary edges if needed
-    edge = min(128, loop_samples // 100)
+    edge = min(256, loop_samples // 100)
     ramp_in = np.linspace(0.0, 1.0, edge, dtype=np.float32)[:, None]
     ramp_out = np.linspace(1.0, 0.0, edge, dtype=np.float32)[:, None]
     loop_buf[:edge] *= 0.15 + 0.85 * ramp_in
@@ -64,39 +62,35 @@ def wrap_tail_for_seamless_loop(in_wav: Path, out_wav: Path, loop_sec: float) ->
         wf.writeframes(pcm.tobytes())
 
 
-def render_and_master_music(stem: str) -> None:
-    midi_path = TMP_DIR / "midi" / f"{stem}.mid"
+def master_music(stem: str) -> None:
     raw_wav = TMP_DIR / f"{stem}_raw.wav"
     fx_wav = TMP_DIR / f"{stem}_fx.wav"
     loop_wav = TMP_DIR / f"{stem}_loop.wav"
     out_ogg = MUSIC_OUT / f"{stem}.ogg"
 
     MUSIC_OUT.mkdir(parents=True, exist_ok=True)
+    if not raw_wav.exists():
+        print(f"ERROR: Missing raw music WAV {raw_wav}", file=sys.stderr)
+        sys.exit(1)
 
-    # 1. FluidSynth render using FluidR3_GM.sf2
-    run_cmd([
-        "fluidsynth", "-ni", "-g", "0.85", "-r", str(SR),
-        "-F", str(raw_wav), str(SF2_PATH), str(midi_path),
-    ])
+    if stem == "bgm_exploration":
+        # Deep cavernous dark ambient space, dark low-pass ceiling, sub warmth preserved
+        af = "aecho=0.82:0.88:95|210:0.42|0.24,lowpass=f=2400,highpass=f=26"
+        target_lufs = "-16"
+    else:
+        # Claustrophobic industrial combat chamber
+        af = "aecho=0.80:0.82:52|118:0.28|0.16,lowpass=f=4800,highpass=f=26"
+        target_lufs = "-14"
 
-    # 2. FFmpeg cathedral reverb + analog warmth
-    run_cmd([
-        "ffmpeg", "-y", "-i", str(raw_wav),
-        "-af", "aecho=0.8:0.86:55|112:0.32|0.18,lowpass=f=6800,highpass=f=28",
-        str(fx_wav),
-    ])
-
-    # 3. Seamless reverb tail wrap-around to exact 8-bar loop length
+    run_cmd(["ffmpeg", "-y", "-i", str(raw_wav), "-af", af, str(fx_wav)])
     wrap_tail_for_seamless_loop(fx_wav, loop_wav, EXACT_LOOP_SEC)
-
-    # 4. EBU R128 -14 LUFS loudness normalization & Ogg Vorbis export
     run_cmd([
         "ffmpeg", "-y", "-i", str(loop_wav),
-        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+        "-af", f"loudnorm=I={target_lufs}:TP=-1.5:LRA=12",
         "-c:a", "libvorbis", "-q:a", "5",
         str(out_ogg),
     ])
-    print(f"[audio_convert] Mastered {out_ogg} ({EXACT_LOOP_SEC:.3f}s seamless loop, -14 LUFS)")
+    print(f"[audio_convert] Mastered {out_ogg} ({EXACT_LOOP_SEC:.3f}s seamless loop, {target_lufs} LUFS)")
 
 
 def master_sfx() -> None:
@@ -104,11 +98,12 @@ def master_sfx() -> None:
     raw_sfx_dir = TMP_DIR / "raw_sfx"
     for wav_file in sorted(raw_sfx_dir.glob("*.wav")):
         out_wav = SFX_OUT / wav_file.name
-        # Subtle clinical stone chamber echo for longer SFX, crisp clean mastering for micro-clicks
         if wav_file.stem in ("sfx_etcher_save", "sfx_overcast_burn", "sfx_part_break"):
-            af = "aecho=0.85:0.75:42|88:0.25|0.14,lowpass=f=8500,alimiter=limit=0.92"
+            af = "aecho=0.85:0.75:44|94:0.26|0.14,lowpass=f=7500,alimiter=limit=0.92"
+        elif wav_file.stem == "sfx_heartbeat":
+            af = "lowpass=f=240,highpass=f=24,alimiter=limit=0.90"
         else:
-            af = "lowpass=f=9000,alimiter=limit=0.92"
+            af = "lowpass=f=8500,alimiter=limit=0.92"
         run_cmd([
             "ffmpeg", "-y", "-i", str(wav_file),
             "-af", af,
@@ -119,20 +114,14 @@ def master_sfx() -> None:
 
 
 def main() -> None:
-    if not shutil.which("fluidsynth"):
-        print("ERROR: fluidsynth not found in PATH", file=sys.stderr)
-        sys.exit(1)
     if not shutil.which("ffmpeg"):
         print("ERROR: ffmpeg not found in PATH", file=sys.stderr)
         sys.exit(1)
-    if not SF2_PATH.exists():
-        print(f"ERROR: SoundFont missing at {SF2_PATH}", file=sys.stderr)
-        sys.exit(1)
 
-    render_and_master_music("bgm_exploration")
-    render_and_master_music("bgm_combat")
+    master_music("bgm_exploration")
+    master_music("bgm_combat")
     master_sfx()
-    print("[audio_convert] All music & SFX mastered cleanly.")
+    print("[audio_convert] All W08-B dark ambient music & visceral SFX mastered cleanly.")
 
 
 if __name__ == "__main__":

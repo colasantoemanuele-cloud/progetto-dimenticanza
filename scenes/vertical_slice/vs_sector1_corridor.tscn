@@ -10,16 +10,16 @@
 [ext_resource type="Texture2D" path="res://assets/art/sprites/mnemonic_etcher.png" id="8_etcher_img"]
 [ext_resource type="Texture2D" path="res://assets/art/sprites/rat_mutant_map.png" id="9_rat_img"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/light_radial.png" id="10_light"]
-[ext_resource type="PackedScene" path="res://scenes/ui/mind_vice_bar.tscn" id="11_mvb"]
+[ext_resource type="PackedScene" path="res://scenes/ui/status_menu.tscn" id="11_status"]
 [ext_resource type="Shader" path="res://assets/shaders/fog_drift.gdshader" id="12_fog"]
 [ext_resource type="Shader" path="res://assets/shaders/mind_vice_glitch.gdshader" id="13_glitch"]
 
 [sub_resource type="Environment" id="Env_Corridor"]
 background_mode = 3
 glow_enabled = true
-glow_intensity = 0.35
-glow_strength = 0.78
-glow_bloom = 0.14
+glow_intensity = 0.28
+glow_strength = 0.68
+glow_bloom = 0.12
 
 [sub_resource type="RectangleShape2D" id="Rect_WallH"]
 size = Vector2(640, 56)
@@ -58,14 +58,14 @@ color = Color(0.45, 0.78, 0.61, 0.42)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fog"]
 shader = ExtResource("12_fog")
-shader_parameter/opacity = 0.18
+shader_parameter/opacity = 0.14
 shader_parameter/drift_speed = Vector2(0.018, -0.007)
-shader_parameter/fog_color = Color(0.18, 0.38, 0.30, 1)
+shader_parameter/fog_color = Color(0.20, 0.42, 0.34, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_glitch"]
 shader = ExtResource("13_glitch")
 shader_parameter/intensity = 0.0
-shader_parameter/vignette_strength = 0.44
+shader_parameter/vignette_strength = 0.26
 
 [node name="VsSector1Corridor" type="Node2D"]
 script = ExtResource("1_corridor")
@@ -74,7 +74,7 @@ script = ExtResource("1_corridor")
 environment = SubResource("Env_Corridor")
 
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
-color = Color(0.086, 0.082, 0.133, 1)
+color = Color(0.239, 0.259, 0.329, 1)
 
 [node name="FloorTiles" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -118,7 +118,7 @@ offset_left = -12.0
 offset_top = -12.0
 offset_right = 12.0
 offset_bottom = 12.0
-color = Color(0.16, 0.15, 0.21, 1)
+color = Color(0.22, 0.21, 0.29, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PillarMid"]
 shape = SubResource("Rect_Pillar")
@@ -134,33 +134,44 @@ offset_left = -14.0
 offset_top = -22.0
 offset_right = 14.0
 offset_bottom = 22.0
-color = Color(0.32, 0.24, 0.14, 1)
+color = Color(0.38, 0.30, 0.18, 1)
 
 [node name="DoorArch" type="ColorRect" parent="DoorToRefuge"]
 offset_left = -10.0
 offset_top = -18.0
 offset_right = 10.0
 offset_bottom = 20.0
-color = Color(0.08, 0.06, 0.05, 1)
+color = Color(0.11, 0.08, 0.06, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DoorToRefuge"]
 shape = SubResource("Rect_Door")
 
 [node name="RefugeDoorLight" type="PointLight2D" parent="."]
 position = Vector2(56, 200)
-color = Color(0.95, 0.72, 0.38, 1)
-energy = 1.05
+color = Color(0.98, 0.78, 0.44, 1)
+energy = 1.15
 texture = ExtResource("10_light")
-texture_scale = 0.85
+texture_scale = 1.1
+height = 42.0
+
+[node name="CorridorGuideLight" type="PointLight2D" parent="."]
+position = Vector2(345, 210)
+color = Color(0.76, 0.72, 0.60, 1)
+energy = 0.78
+texture = ExtResource("10_light")
+texture_scale = 1.25
+height = 42.0
 
 [node name="MycopathyLight" type="PointLight2D" parent="."]
 position = Vector2(495, 190)
-color = Color(0.32, 0.78, 0.56, 1)
-energy = 1.45
+color = Color(0.38, 0.84, 0.62, 1)
+energy = 1.35
 shadow_enabled = true
-shadow_color = Color(0.02, 0.05, 0.04, 0.85)
+shadow_color = Color(0.03, 0.06, 0.05, 0.72)
+shadow_filter = 0
 texture = ExtResource("10_light")
 texture_scale = 1.55
+height = 42.0
 
 [node name="SporeParticles" type="GPUParticles2D" parent="."]
 position = Vector2(360, 195)
@@ -179,11 +190,13 @@ texture = ExtResource("8_etcher_img")
 
 [node name="EtcherLight" type="PointLight2D" parent="MnemonicEtcher"]
 position = Vector2(0, -10)
-color = Color(0.95, 0.70, 0.34, 1)
-energy = 1.3
+color = Color(0.98, 0.76, 0.42, 1)
+energy = 1.35
 shadow_enabled = true
+shadow_filter = 0
 texture = ExtResource("10_light")
-texture_scale = 1.15
+texture_scale = 1.25
+height = 42.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MnemonicEtcher"]
 shape = SubResource("Rect_Etcher")
@@ -221,6 +234,16 @@ shape = SubResource("Rect_Player")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player/InteractionArea"]
 shape = SubResource("Circle_Interact")
 
+[node name="LanternLight" type="PointLight2D" parent="Player"]
+color = Color(1.0, 0.84, 0.58, 1)
+energy = 1.25
+shadow_enabled = true
+shadow_color = Color(0.04, 0.035, 0.06, 0.7)
+shadow_filter = 0
+texture = ExtResource("10_light")
+texture_scale = 1.65
+height = 44.0
+
 [node name="Camera2D" type="Camera2D" parent="Player"]
 limit_left = 0
 limit_top = 0
@@ -242,42 +265,32 @@ mouse_filter = 2
 [node name="HudLayer" type="CanvasLayer" parent="."]
 layer = 5
 
-[node name="TopBar" type="HBoxContainer" parent="HudLayer"]
-offset_left = 8.0
-offset_top = 6.0
-offset_right = 632.0
-offset_bottom = 32.0
-theme_override_constants/separation = 12
-
-[node name="MindViceBar" parent="HudLayer/TopBar" instance=ExtResource("11_mvb")]
-layout_mode = 2
-
-[node name="ObolsLabel" type="Label" parent="HudLayer/TopBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.84, 0.70, 0.42, 1)
-theme_override_font_sizes/font_size = 9
-text = "OBOLS: 25"
-horizontal_alignment = 2
-
-[node name="StatusLabel" type="Label" parent="HudLayer"]
-offset_left = 8.0
-offset_top = 340.0
-offset_right = 632.0
-offset_bottom = 356.0
-theme_override_colors/font_color = Color(0.88, 0.84, 0.76, 1)
-theme_override_font_sizes/font_size = 8
-text = ""
-
 [node name="PromptLabel" type="Label" parent="HudLayer"]
 visible = false
 offset_left = 170.0
-offset_top = 316.0
+offset_top = 326.0
 offset_right = 470.0
-offset_bottom = 334.0
-theme_override_colors/font_color = Color(0.95, 0.84, 0.56, 1)
+offset_bottom = 346.0
+theme_override_colors/font_color = Color(0.95, 0.86, 0.62, 1)
+theme_override_colors/font_shadow_color = Color(0.04, 0.03, 0.06, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 9
-text = "[E / A] Interact"
+text = "[E] Interact"
+horizontal_alignment = 1
+
+[node name="ToastLabel" type="Label" parent="HudLayer"]
+visible = false
+offset_left = 60.0
+offset_top = 14.0
+offset_right = 580.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0.92, 0.85, 0.68, 1)
+theme_override_colors/font_shadow_color = Color(0.04, 0.03, 0.06, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 8
+text = ""
 horizontal_alignment = 1
 
 [node name="CombatOverlayLayer" type="CanvasLayer" parent="."]
@@ -294,6 +307,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="StatusMenuLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="StatusMenu" parent="StatusMenuLayer" instance=ExtResource("11_status")]
 
 [node name="FadeLayer" type="CanvasLayer" parent="."]
 layer = 30

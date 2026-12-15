@@ -261,7 +261,7 @@ Una fazione segreta ignota persino all’Occhio, che manipola indirettamente i m
 * **ADR-024:** Società 50/50 stile *BioShock* & Wasteland mortale attorno alla metropoli.
 * **ADR-025:** Klotho Neonato, Imboscata alla Clinica e Boss Fight Tragica alla *Asgore* contro Atropos e Lakhesis.
 * **ADR-026:** La Mano (Elitisti + Edonisti, 2 mini-boss), il Papa Nero (Mentore, budget 5 scene) e Fisica del Falso Vuoto (`true_vacuum.state` Steam-safe).
-* **ADR-027:** Economia d’Azione Solitaria (2 AP + Intenti Telegrafati + Rimborso Rottura + Overcast 0 AP).
+* **ADR-027 (v2 — W08-B Revision):** Economia d’Azione Solitaria — `2 AP` fissi per turno, **Rimozione degli Intenti Telegrafati espliciti** (nessuna etichetta `Intent: SLASH` in UI per preservare il terrore survival horror), **Rimozione degli HP numerici sugli arti nemici** (sostituiti da stati descrittivi osservabili `Intact`, `Bruised / Bleeding`, `Mangled / Hanging`, `Severed`, con descrizioni e nomi arti allucinati sotto il 30% di Lucidità `FRACTURED`), **Rimborso di Rottura (`+1 AP`, max 1/turno)** attivato alla mutilazione/recisione di un arto OPPURE colpendo una vulnerabilità di Risonanza, **Grimorio Multi-Incantesimo** (3–4 incantesimi distinti per Cinesi con costi AP/Buffer/Corruzione ed effetti dedicati) e **Overcast `0 AP`**.
 * **ADR-028:** Incisori Mnemonici (Salvataggio Diegetico sbloccabile + Persistente `user://`).
 * **ADR-029:** Stack Tecnico Definitivo (`640×360`, Zero XP, Nemici Visibili, Dialogue Manager + `.csv`/`.po`).
 * **ADR-030:** Maledizione degli Eterni *hard-coded* nella simulazione, grilletto della Cella di Cronostasi legato a Lakhesis e rimozione dell’ancora gratuita al Rifugio.

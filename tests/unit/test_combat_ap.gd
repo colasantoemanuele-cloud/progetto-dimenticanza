@@ -6,6 +6,7 @@ var _combat: CombatManager = null
 func before_each() -> void:
 	GameState.reset_state()
 	MindViceManager.reset_for_new_run()
+	LocalizationManager.set_locale("en")
 	_combat = CombatManager.new()
 	add_child_autofree(_combat)
 	_combat.rng.seed = 4242
@@ -14,6 +15,7 @@ func before_each() -> void:
 func after_each() -> void:
 	GameState.reset_state()
 	MindViceManager.reset_for_new_run()
+	LocalizationManager.set_locale("en")
 
 
 func _make_test_enemy() -> EnemyData:
@@ -32,7 +34,7 @@ func _make_test_enemy() -> EnemyData:
 	arms.slot = GameEnums.AnatomicalSlot.UPPER_LIMBS
 	arms.max_hp = 10
 	arms.weak_resonance_tag = GameEnums.ResonanceTag.PASSION
-	arms.available_intents = [&"SLASH"]
+	arms.available_intents = [&"DEFEND"]  # Non-offensive intent to prove ADR-027 v2 triggers Break Refund on ANY severing!
 
 	var torso: AnatomicalPartData = AnatomicalPartData.new()
 	torso.part_id = &"torso"
@@ -78,52 +80,141 @@ func test_adr027_fixed_two_ap_reset_and_two_ap_action_rejection() -> void:
 	_combat.start_combat(_make_test_enemy())
 	assert_eq(_combat.current_ap, 2, "Turn must begin with 2 AP.")
 
-	# Spend 1 AP on Guard -> 1 AP remaining
 	assert_true(_combat.perform_guard())
 	assert_eq(_combat.current_ap, 1)
 
-	# 2 AP action must be rejected when only 1 AP remains
 	assert_false(
 		_combat.perform_charged_snp_strike(GameEnums.AnatomicalSlot.TORSO),
 		"2 AP action must fail when current_ap == 1."
 	)
 	assert_eq(_combat.current_ap, 1, "Rejected action must not consume AP.")
 
-	# End turn -> next turn resets cleanly to 2 AP
 	_combat.end_player_turn()
 	assert_eq(_combat.state, CombatManager.CombatState.PLAYER_TURN)
 	assert_eq(_combat.current_ap, 2, "Next turn must reset AP to 2.")
 
 
-func test_adr027_break_refund_grants_plus_one_ap_strictly_once_per_turn() -> void:
+func test_adr027_v2_break_refund_on_limb_mutilation_and_resonance_max_once_per_turn() -> void:
 	_combat.start_combat(_make_test_enemy())
 	assert_eq(_combat.current_ap, 2)
 	assert_false(_combat.break_refund_used_this_turn)
 
 	watch_signals(_combat)
 
-	# 1st break: destroy UPPER_LIMBS (10 HP, telegraphing SLASH) with Light Attack (1 AP, 10 dmg)
-	# 2 - 1 + 1 (Break Refund) = 2 AP!
+	# 1st break: sever UPPER_LIMBS (10 HP, non-offensive DEFEND) with Light Attack (1 AP)
+	# Under ADR-027 v2, severing ANY anatomical part triggers Break Refund (+1 AP)!
 	assert_true(_combat.perform_light_attack(GameEnums.AnatomicalSlot.UPPER_LIMBS))
 	assert_true(_combat.break_refund_used_this_turn)
-	assert_eq(_combat.current_ap, 2, "First break must refund +1 AP (2 - 1 + 1 = 2).")
+	assert_eq(_combat.current_ap, 2, "First limb severing must refund +1 AP (2 - 1 + 1 = 2).")
 	assert_signal_emit_count(_combat, "break_refund_triggered", 1)
 
-	# 2nd break in SAME turn: destroy LOWER_LIMBS (10 HP, telegraphing GRAB) with Light Attack (1 AP)
-	# Must NOT grant a second +1 AP -> 2 - 1 = 1 AP!
+	# 2nd break in SAME turn: sever LOWER_LIMBS -> MUST NOT refund a second +1 AP!
 	assert_true(_combat.perform_light_attack(GameEnums.AnatomicalSlot.LOWER_LIMBS))
 	assert_eq(_combat.current_ap, 1, "Second break in the same turn must NOT grant another +1 AP.")
 	assert_signal_emit_count(_combat, "break_refund_triggered", 1)
 
-	# End turn -> next turn resets break_refund_used_this_turn
+	# Next turn resets break_refund_used_this_turn and allows Break Refund on Resonance vulnerability
 	_combat.end_player_turn()
 	assert_false(_combat.break_refund_used_this_turn)
+	var know_kin: KinesisData = _make_kinesis(&"know_test", GameEnums.ResonanceTag.KNOWLEDGE, false)
+	GameState.add_experience(GameEnums.ResonanceTag.KNOWLEDGE, 20)
+	assert_true(_combat.perform_kinesis(know_kin, GameEnums.AnatomicalSlot.HEAD, false))
+	assert_true(_combat.break_refund_used_this_turn, "Resonance vulnerability hit must trigger Break Refund.")
+	assert_eq(_combat.current_ap, 2, "Resonance weakness Break Refund restores +1 AP.")
+
+
+func test_adr027_v2_hematokinesis_four_distinct_spells() -> void:
+	var hemato: KinesisData = VerticalSliceBootstrap.build_hematokinesis()
+	assert_eq(hemato.spells.size(), 4, "Hematokinesis grimoire must define 4 distinct spells.")
+
+	GameState.add_experience(GameEnums.ResonanceTag.AFFECTION, 80)
+	_combat.start_combat(_make_test_enemy(), 100)
+	# Lower player HP to verify Coagulate & Crimson Siphon healing
+	_combat.player_hp = 60
+
+	# 1. Blood Lance (1 AP): piercing damage + applies bleed on TORSO
+	var blood_lance: KinesisSpellData = hemato.spells[0]
+	assert_eq(blood_lance.spell_id, &"blood_lance")
+	var torso_before: int = _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
+	assert_true(_combat.perform_kinesis_spell(hemato, blood_lance, GameEnums.AnatomicalSlot.TORSO))
+	assert_lt(_combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO), torso_before, "Blood Lance must damage target.")
+	assert_true(_combat.is_part_bleeding(GameEnums.AnatomicalSlot.TORSO), "Blood Lance must inflict Bleed.")
+	assert_eq(_combat.current_ap, 1)
+
+	# 2. Coagulate (1 AP, self-target): heals HP + grants temporary self armor
+	var coagulate: KinesisSpellData = hemato.spells[1]
+	assert_eq(coagulate.spell_id, &"coagulate")
+	assert_false(coagulate.requires_target, "Coagulate must be a self-target spell.")
+	var hp_before_coag: int = _combat.player_hp
+	assert_true(_combat.perform_kinesis_spell(hemato, coagulate))
+	assert_gt(_combat.player_hp, hp_before_coag, "Coagulate must restore player HP.")
+	assert_gt(_combat.player_bonus_armor, 0, "Coagulate must grant temporary armor.")
+	assert_eq(_combat.current_ap, 0)
+
+	# Next turn -> 2 AP
+	_combat.end_player_turn()
+	assert_eq(_combat.current_ap, 2)
+
+	# 3. Arterial Rupture (2 AP): high sever multiplier destroys UPPER_LIMBS (10 HP) & triggers Break Refund!
+	var arterial: KinesisSpellData = hemato.spells[2]
+	assert_eq(arterial.spell_id, &"arterial_rupture")
+	assert_eq(arterial.ap_cost, 2)
+	assert_gt(arterial.sever_multiplier, 1.3)
+	assert_true(_combat.perform_kinesis_spell(hemato, arterial, GameEnums.AnatomicalSlot.UPPER_LIMBS))
+	assert_false(_combat.is_part_alive(GameEnums.AnatomicalSlot.UPPER_LIMBS), "Arterial Rupture must sever limb.")
+	assert_eq(_combat.current_ap, 1, "Severing limb via Arterial Rupture grants +1 AP Break Refund (2 - 2 + 1 = 1).")
+
+	# 4. Crimson Siphon (1 AP): damages target, drains life, AND adds Corruption
+	var siphon: KinesisSpellData = hemato.spells[3]
+	assert_eq(siphon.spell_id, &"crimson_siphon")
+	_combat.player_hp = 70
+	var cor_before: float = MindViceManager.livello_corruzione
+	var torso_mid: int = _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
+	assert_true(_combat.perform_kinesis_spell(hemato, siphon, GameEnums.AnatomicalSlot.TORSO))
+	assert_lt(_combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO), torso_mid, "Crimson Siphon must damage target.")
+	assert_gt(_combat.player_hp, 70, "Crimson Siphon must drain vitality into player.")
+	assert_gt(MindViceManager.livello_corruzione, cor_before, "Crimson Siphon must add Corruption.")
+
+
+func test_adr027_v2_descriptive_part_states_and_fractured_hallucination() -> void:
+	_combat.start_combat(_make_test_enemy())
+
+	# Full HP -> Intact (no numeric HP!)
+	var state_intact: String = _combat.get_observed_part_state(GameEnums.AnatomicalSlot.TORSO)
+	assert_eq(state_intact, "Intact")
+	assert_false(state_intact.contains("/"), "Descriptive state must never expose numeric HP.")
+
+	# Damage TORSO to ~55% -> Bruised / Bleeding
+	_combat.part_hp[GameEnums.AnatomicalSlot.TORSO] = 44
+	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.TORSO), "Bruised / Bleeding")
+
+	# Damage TORSO to ~20% -> Mangled / Hanging
+	_combat.part_hp[GameEnums.AnatomicalSlot.TORSO] = 16
+	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.TORSO), "Mangled / Hanging")
+
+	# Below 30% Lucidity (FRACTURED) -> hallucinates distorted descriptions & unstable limb names!
+	MindViceManager.add_corruption(40.0)
+	MindViceManager.add_forgetfulness(40.0)
+	assert_true(MindViceManager.is_ui_lying())
+	var halluc_state: String = _combat.get_observed_part_state(GameEnums.AnatomicalSlot.TORSO)
+	var halluc_name: String = _combat.get_observed_part_name(GameEnums.AnatomicalSlot.TORSO)
+	assert_ne(halluc_state, "Mangled / Hanging", "FRACTURED state must hallucinate anatomical condition.")
+	assert_ne(halluc_name, "Torso", "FRACTURED state must hallucinate unstable limb names.")
+
+	# Severed part still resolves cleanly as Severed (and translates cleanly in IT)
+	_combat.part_hp[GameEnums.AnatomicalSlot.UPPER_LIMBS] = 0
+	_combat.get_part(GameEnums.AnatomicalSlot.UPPER_LIMBS).is_destroyed = true
+	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.UPPER_LIMBS), "Severed")
+	LocalizationManager.set_locale("it")
+	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.UPPER_LIMBS), "Reciso")
+	MindViceManager.reset_for_new_run()
+	_combat.part_hp[GameEnums.AnatomicalSlot.HEAD] = _combat.get_part(GameEnums.AnatomicalSlot.HEAD).max_hp
+	assert_eq(_combat.get_observed_part_state(GameEnums.AnatomicalSlot.HEAD), "Intatto")
+	LocalizationManager.set_locale("en")
 
 
 func test_adr027_and_adr009_overcast_zero_ap_resonant_vs_dissonant() -> void:
 	_combat.start_combat(_make_test_enemy())
-
-	# Spend all 2 AP first so current_ap == 0
 	assert_true(_combat.perform_charged_snp_strike(GameEnums.AnatomicalSlot.TORSO))
 	assert_eq(_combat.current_ap, 0, "AP must be 0 before Overcast.")
 
@@ -143,26 +234,20 @@ func test_adr027_and_adr009_overcast_zero_ap_resonant_vs_dissonant() -> void:
 	GameState.core_memories = [mem_resonant, mem_dissonant]
 
 	var torso_hp_before: int = _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
-	assert_true(
-		_combat.perform_overcast(mem_resonant, pyro, GameEnums.AnatomicalSlot.TORSO),
-		"Overcast must execute even at 0 AP."
-	)
+	assert_true(_combat.perform_overcast(mem_resonant, pyro, GameEnums.AnatomicalSlot.TORSO))
 	var resonant_damage: int = torso_hp_before - _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
-	assert_true(mem_resonant.is_burned, "Overcast must permanently burn chosen Core Memory.")
+	assert_true(mem_resonant.is_burned)
 	assert_almost_eq(MindViceManager.cap_dimenticanza, 12.0, 0.001)
-	assert_almost_eq(MindViceManager.livello_corruzione, 0.0, 0.001, "Resonant Overcast must add 0 corruption.")
+	assert_almost_eq(MindViceManager.livello_corruzione, 0.0, 0.001)
 
-	# Dissonant Overcast at 0 AP deals lower damage and spikes Corruption + Stress
 	var torso_hp_mid: int = _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
 	assert_true(_combat.perform_overcast(mem_dissonant, pyro, GameEnums.AnatomicalSlot.TORSO))
 	var dissonant_damage: int = torso_hp_mid - _combat.get_part_hp(GameEnums.AnatomicalSlot.TORSO)
 	assert_true(mem_dissonant.is_burned)
-	assert_gt(resonant_damage, dissonant_damage, "Resonant Overcast must out-damage Dissonant Overcast.")
+	assert_gt(resonant_damage, dissonant_damage)
 	assert_almost_eq(MindViceManager.cap_dimenticanza, 22.0, 0.001)
-	assert_gt(MindViceManager.livello_corruzione, 0.0, "Dissonant Overcast must spike corruption.")
-	assert_gt(MindViceManager.stress_sinaptico, 0.0, "Dissonant Overcast must spike synaptic stress.")
-
-	# Already-burned memory cannot be used again
+	assert_gt(MindViceManager.livello_corruzione, 0.0)
+	assert_gt(MindViceManager.stress_sinaptico, 0.0)
 	assert_false(_combat.perform_overcast(mem_resonant, pyro, GameEnums.AnatomicalSlot.TORSO))
 
 
@@ -170,19 +255,13 @@ func test_adr011_destroying_head_or_incineration_blocks_extraction() -> void:
 	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
 	_combat.start_combat(_make_test_enemy())
 
-	# Before head destruction: extraction succeeds
 	assert_true(_combat.is_enemy_brain_intact())
 	assert_true(_combat.perform_extract(), "Extraction must succeed while brain is intact.")
 
-	# Destroy HEAD (10 HP, is_brain_housing = true) -> break refund gives +1 AP so we can test Extract immediately
 	assert_true(_combat.perform_light_attack(GameEnums.AnatomicalSlot.HEAD))
 	assert_false(_combat.is_enemy_brain_intact(), "Brain must be ruined once HEAD is destroyed.")
-	assert_false(
-		_combat.perform_extract(),
-		"EXTRACT must be denied after HEAD destruction (ADR-011)."
-	)
+	assert_false(_combat.perform_extract(), "EXTRACT must be denied after HEAD destruction (ADR-011).")
 
-	# Fresh enemy: incinerating Kinesis also blocks extraction even if HEAD survives
 	_combat.start_combat(_make_test_enemy())
 	var pyro_incin: KinesisData = _make_kinesis(&"pyro_incin", GameEnums.ResonanceTag.PASSION, true)
 	GameState.add_experience(GameEnums.ResonanceTag.PASSION, 40)
@@ -190,31 +269,6 @@ func test_adr011_destroying_head_or_incineration_blocks_extraction() -> void:
 	assert_false(_combat.is_enemy_brain_intact(), "Incineration must ruin extractable brain tissue.")
 	_combat.end_player_turn()
 	assert_false(_combat.perform_extract(), "EXTRACT must be denied on incinerated target (ADR-011).")
-
-
-func test_adr013_lying_intents_distort_display_without_altering_real_intents() -> void:
-	_combat.start_combat(_make_test_enemy())
-	var real_intents: Dictionary = _combat.ai_controller.get_real_intents()
-
-	# Lucid (100%): displayed intents equal real intents
-	assert_false(MindViceManager.is_ui_lying())
-	var lucid_display: Dictionary = _combat.get_displayed_intents()
-	assert_eq(lucid_display, real_intents, "Lucid displayed intents must match real intents.")
-
-	# Drop Lucidity to 20% (FRACTURED) -> is_ui_lying() == true
-	MindViceManager.add_corruption(40.0)
-	MindViceManager.add_forgetfulness(40.0)
-	assert_true(MindViceManager.is_ui_lying())
-
-	var lying_display: Dictionary = _combat.get_displayed_intents()
-	assert_eq(_combat.ai_controller.get_real_intents(), real_intents, "Real intents must never mutate.")
-	var found_lie: bool = false
-	for slot_key: Variant in real_intents.keys():
-		if int(real_intents[slot_key]) != EnemyAIController.PartIntent.NONE:
-			if lying_display[slot_key] != real_intents[slot_key]:
-				found_lie = true
-				break
-	assert_true(found_lie, "Fractured state (Lucidity <= 30%) must distort displayed intents.")
 
 
 func test_collapse_episode_does_not_softlock_turn_loop() -> void:

@@ -1,0 +1,222 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://src/combat/enemy_anatomical_rig.gd" id="1_rig"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rigs/rat_mutant/torso_base.png" id="2_torso"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rigs/rat_mutant/lower_limbs.png" id="3_lower"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rigs/rat_mutant/upper_limbs.png" id="4_upper"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rigs/rat_mutant/head.png" id="5_head"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rigs/rat_mutant/stump_torso.png" id="6_stump_torso"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rigs/rat_mutant/stump_lower_limbs.png" id="7_stump_lower"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rigs/rat_mutant/stump_upper_limbs.png" id="8_stump_upper"]
+[ext_resource type="Texture2D" path="res://assets/art/sprites/rigs/rat_mutant/stump_head.png" id="9_stump_head"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hit"]
+
+[node name="EnemyAnatomicalRig" type="Control"]
+custom_minimum_size = Vector2(168, 168)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 168.0
+offset_bottom = 168.0
+script = ExtResource("1_rig")
+
+[node name="LayersRoot" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TorsoLayer" type="TextureRect" parent="LayersRoot"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_torso")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LowerLimbsLayer" type="TextureRect" parent="LayersRoot"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_lower")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="UpperLimbsLayer" type="TextureRect" parent="LayersRoot"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_upper")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeadLayer" type="TextureRect" parent="LayersRoot"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_head")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StumpTorsoOverlay" type="TextureRect" parent="LayersRoot"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_stump_torso")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StumpLowerOverlay" type="TextureRect" parent="LayersRoot"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_stump_lower")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StumpUpperOverlay" type="TextureRect" parent="LayersRoot"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("8_stump_upper")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StumpHeadOverlay" type="TextureRect" parent="LayersRoot"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_stump_head")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BloodParticles" type="CPUParticles2D" parent="."]
+position = Vector2(84, 84)
+emitting = false
+amount = 16
+lifetime = 0.42
+one_shot = true
+explosiveness = 0.92
+direction = Vector2(0, -1)
+spread = 160.0
+gravity = Vector2(0, 260)
+initial_velocity_min = 38.0
+initial_velocity_max = 115.0
+scale_amount_min = 2.0
+scale_amount_max = 3.5
+color = Color(0.66, 0.10, 0.14, 1)
+
+[node name="Hitboxes" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HitboxHead" type="Button" parent="Hitboxes"]
+layout_mode = 1
+anchor_left = 0.32
+anchor_top = 0.04
+anchor_right = 0.68
+anchor_bottom = 0.38
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hit")
+flat = true
+
+[node name="HitboxLeftArm" type="Button" parent="Hitboxes"]
+layout_mode = 1
+anchor_left = 0.01
+anchor_top = 0.18
+anchor_right = 0.30
+anchor_bottom = 0.74
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hit")
+flat = true
+
+[node name="HitboxRightArm" type="Button" parent="Hitboxes"]
+layout_mode = 1
+anchor_left = 0.70
+anchor_top = 0.18
+anchor_right = 0.99
+anchor_bottom = 0.74
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hit")
+flat = true
+
+[node name="HitboxTorso" type="Button" parent="Hitboxes"]
+layout_mode = 1
+anchor_left = 0.30
+anchor_top = 0.38
+anchor_right = 0.70
+anchor_bottom = 0.74
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hit")
+flat = true
+
+[node name="HitboxLower" type="Button" parent="Hitboxes"]
+layout_mode = 1
+anchor_left = 0.16
+anchor_top = 0.74
+anchor_right = 0.84
+anchor_bottom = 0.99
+theme_override_styles/normal = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_hit")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_hit")
+flat = true

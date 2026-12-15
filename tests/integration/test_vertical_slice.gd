@@ -2,6 +2,7 @@ extends GutTest
 
 const REFUGE_SCENE: PackedScene = preload("res://scenes/vertical_slice/vs_hub_refuge.tscn")
 const CORRIDOR_SCENE: PackedScene = preload("res://scenes/vertical_slice/vs_sector1_corridor.tscn")
+const STATUS_MENU_SCENE: PackedScene = preload("res://scenes/ui/status_menu.tscn")
 const TEST_SAVE_ROOT: String = "user://test_tmp/vs_e2e_w08/"
 
 
@@ -43,6 +44,104 @@ func _cleanup_dir(path: String) -> void:
 	DirAccess.remove_absolute(global_dir)
 
 
+func _has_visible_mind_vice_bar(root: Node) -> bool:
+	if root is CanvasItem and not (root as CanvasItem).visible:
+		return false
+	if root is MindViceBar:
+		return true
+	for child: Node in root.get_children():
+		if _has_visible_mind_vice_bar(child):
+			return true
+	return false
+
+
+func _collect_point_lights(root: Node, out: Array[PointLight2D]) -> void:
+	if root is PointLight2D:
+		out.append(root as PointLight2D)
+	for child: Node in root.get_children():
+		_collect_point_lights(child, out)
+
+
+func test_w08b_lighting_zero_hud_and_status_menu_toggle() -> void:
+	# 1. Verify InputMap toggle_status_menu action + Refuge lighting, Zero-HUD default state, and StatusMenu toggle
+	assert_true(InputMap.has_action("toggle_status_menu"), "InputMap must define 'toggle_status_menu'.")
+	assert_gte(InputMap.action_get_events("toggle_status_menu").size(), 3, "toggle_status_menu must bind Tab, Esc, and Gamepad Start.")
+
+	var refuge: VsHubRefuge = REFUGE_SCENE.instantiate() as VsHubRefuge
+	add_child_autofree(refuge)
+
+	var refuge_mod: CanvasModulate = refuge.get_node_or_null("CanvasModulate") as CanvasModulate
+	assert_not_null(refuge_mod)
+	assert_gte(refuge_mod.color.v, 0.25, "Refuge CanvasModulate must NOT be pitch black (v >= 0.25).")
+
+	var refuge_lantern: PointLight2D = refuge.player.get_lantern_light()
+	assert_not_null(refuge_lantern, "Player must carry a personal LanternLight PointLight2D.")
+	assert_gt(refuge_lantern.height, 0.0, "Player LanternLight must set height > 0 for Godot 4 normal maps.")
+
+	var refuge_lights: Array[PointLight2D] = []
+	_collect_point_lights(refuge, refuge_lights)
+	assert_gte(refuge_lights.size(), 3)
+	for lt: PointLight2D in refuge_lights:
+		assert_gt(lt.height, 0.0, "Every PointLight2D in Refuge must set height > 0 for normal maps: %s" % lt.name)
+
+	# Zero-HUD: MindViceBar must NOT be visible by default during exploration
+	assert_false(_has_visible_mind_vice_bar(refuge), "Refuge must hide MindViceBar by default (Zero-HUD exploration).")
+
+	# StatusMenu opens and closes cleanly, revealing MindViceBar only when opened
+	var menu: StatusMenu = refuge.get_status_menu()
+	assert_not_null(menu)
+	assert_false(menu.is_menu_open())
+	assert_true(menu.toggle_menu())
+	assert_true(menu.is_menu_open())
+	assert_true(_has_visible_mind_vice_bar(refuge), "MindViceBar must be accessible inside open StatusMenu.")
+	assert_false(refuge.player.is_movement_enabled(), "Opening StatusMenu must pause player exploration movement.")
+	menu.select_tab(1)
+	assert_eq(menu.get_active_tab(), 1)
+	menu.select_tab(2)
+	assert_eq(menu.get_active_tab(), 2)
+	menu.select_tab(3)
+	assert_eq(menu.get_active_tab(), 3)
+	assert_false(menu.toggle_menu())
+	assert_false(menu.is_menu_open())
+	assert_true(refuge.player.is_movement_enabled(), "Closing StatusMenu must restore player movement.")
+
+	# 2. Verify Sector 1 Corridor lighting & Zero-HUD default state
+	var corridor: VsSector1Corridor = CORRIDOR_SCENE.instantiate() as VsSector1Corridor
+	add_child_autofree(corridor)
+
+	var corr_mod: CanvasModulate = corridor.get_node_or_null("CanvasModulate") as CanvasModulate
+	assert_not_null(corr_mod)
+	assert_gte(corr_mod.color.v, 0.25, "Corridor CanvasModulate must NOT be pitch black (v >= 0.25).")
+
+	var corr_lantern: PointLight2D = corridor.player.get_lantern_light()
+	assert_not_null(corr_lantern)
+	assert_gt(corr_lantern.height, 0.0, "Corridor Player LanternLight must set height > 0.")
+
+	var corr_lights: Array[PointLight2D] = []
+	_collect_point_lights(corridor, corr_lights)
+	for lt: PointLight2D in corr_lights:
+		assert_gt(lt.height, 0.0, "Every PointLight2D in Corridor must set height > 0: %s" % lt.name)
+
+	assert_false(_has_visible_mind_vice_bar(corridor), "Corridor must hide MindViceBar by default (Zero-HUD exploration).")
+
+
+func test_w08b_dynamic_heartbeat_emerges_in_cracked_and_fractured_states() -> void:
+	MindViceManager.reset_for_new_run()
+	AudioManager.set_mind_vice_distortion(0.0)
+	assert_false(AudioManager.is_heartbeat_audible(), "Heartbeat must be silent when LUCID.")
+
+	# Enter CRACKED (Lucidity = 50%)
+	MindViceManager.add_synaptic_stress(50.0)
+	assert_eq(MindViceManager.get_threshold(), MindViceManager.ThresholdState.CRACKED)
+	assert_true(AudioManager.is_heartbeat_audible(), "Heartbeat must emerge in CRACKED threshold.")
+	var cracked_db: float = AudioManager.get_heartbeat_volume_db()
+
+	# Enter FRACTURED (Lucidity = 20%)
+	MindViceManager.add_corruption(30.0)
+	assert_eq(MindViceManager.get_threshold(), MindViceManager.ThresholdState.FRACTURED)
+	assert_gt(AudioManager.get_heartbeat_volume_db(), cracked_db, "Heartbeat must grow louder in FRACTURED threshold.")
+
+
 func test_full_vertical_slice_emotional_and_systemic_loop() -> void:
 	# 1. Start in The Refuge — Beloved (Elena) is intact & remembered
 	var refuge_before: VsHubRefuge = REFUGE_SCENE.instantiate() as VsHubRefuge
@@ -57,7 +156,6 @@ func test_full_vertical_slice_emotional_and_systemic_loop() -> void:
 	assert_not_null(mat_before)
 	assert_almost_eq(float(mat_before.get_shader_parameter("erasure_amount")), 0.0, 0.001)
 
-	# Cleanly finish pre-Overcast Refuge visit
 	balloon_before.dialogue_finished.emit()
 	refuge_before.queue_free()
 	await get_tree().process_frame

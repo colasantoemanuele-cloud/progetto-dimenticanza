@@ -16,6 +16,9 @@ var _nearby_interactables: Array[Node] = []
 
 @onready var _interaction_area: Area2D = get_node_or_null("InteractionArea") as Area2D
 @onready var _visual_sprite: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
+@onready var _lantern_light: PointLight2D = get_node_or_null("LanternLight") as PointLight2D
+
+var _lantern_phase: float = 0.0
 
 
 func _ready() -> void:
@@ -24,6 +27,16 @@ func _ready() -> void:
 			_interaction_area.area_entered.connect(_on_interaction_area_entered)
 		if not _interaction_area.area_exited.is_connected(_on_interaction_area_exited):
 			_interaction_area.area_exited.connect(_on_interaction_area_exited)
+
+
+func _process(delta: float) -> void:
+	if _lantern_light != null:
+		_lantern_phase += delta
+		_lantern_light.energy = 1.25 + sin(_lantern_phase * 4.3) * 0.04 + cos(_lantern_phase * 9.1) * 0.02
+
+
+func get_lantern_light() -> PointLight2D:
+	return _lantern_light
 
 
 func set_movement_enabled(enabled: bool) -> void:

@@ -17,6 +17,9 @@ signal implant_equipped(implant_id: StringName)
 signal narrative_flag_changed(flag_key: StringName, value: Variant)
 
 var obols: int = 0
+var player_max_hp: int = 100
+var player_hp: int = 100
+var consumables: Dictionary = {}
 var experience_buffer: Dictionary = {}
 var core_memories: Array[CoreMemoryData] = []
 var exo_memories: Dictionary = {}
@@ -43,6 +46,9 @@ func _init_tag_dictionaries() -> void:
 
 func reset_state() -> void:
 	obols = 0
+	player_max_hp = 100
+	player_hp = 100
+	consumables.clear()
 	experience_buffer.clear()
 	exo_memories.clear()
 	_init_tag_dictionaries()
@@ -215,3 +221,22 @@ func set_narrative_flag(flag_key: StringName, value: Variant) -> void:
 
 func get_narrative_flag(flag_key: StringName, default_value: Variant = null) -> Variant:
 	return narrative_flags.get(flag_key, default_value)
+
+
+func add_consumable(item_id: StringName, amount: int = 1) -> void:
+	if amount <= 0:
+		return
+	var current: int = int(consumables.get(item_id, 0))
+	consumables[item_id] = current + amount
+
+
+func get_consumable_count(item_id: StringName) -> int:
+	return int(consumables.get(item_id, 0))
+
+
+func consume_item(item_id: StringName) -> bool:
+	var current: int = get_consumable_count(item_id)
+	if current <= 0:
+		return false
+	consumables[item_id] = current - 1
+	return true

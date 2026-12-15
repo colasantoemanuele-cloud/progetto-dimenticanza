@@ -16,3 +16,4 @@ extends Resource
 	GameEnums.CombatDistance.MELEE,
 	GameEnums.CombatDistance.MID,
 ]
+@export var spells: Array[KinesisSpellData] = []

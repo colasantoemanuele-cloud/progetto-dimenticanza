@@ -1,8 +1,8 @@
 class_name VsSector1Corridor
 extends Node2D
 
-## Week 08 Playable Vertical Slice — Sector 1 Conduit Corridor (640x360).
-## 2D Normal Maps + LightOccluders + Mycopathy Spores + Fog Shader + MnemonicEtcher + Visible MapEnemy -> Combat.
+## Week 08-B Playable Vertical Slice — Sector 1 Conduit Corridor (640x360).
+## Readable 2D Normal-Map Lighting + Zero-HUD + StatusMenu + MnemonicEtcher + Visible MapEnemy -> Combat.
 
 const REFUGE_SCENE_PATH: String = "res://scenes/vertical_slice/vs_hub_refuge.tscn"
 const COMBAT_SCENE: PackedScene = preload("res://scenes/combat/combat_scene.tscn")
@@ -21,12 +21,13 @@ signal combat_overlay_closed(final_state: CombatManager.CombatState)
 @onready var combat_layer: CanvasLayer = $CombatOverlayLayer
 @onready var glitch_rect: ColorRect = $GlitchLayer/GlitchRect
 @onready var fade_rect: ColorRect = $FadeLayer/FadeRect
-@onready var obols_label: Label = $HudLayer/TopBar/ObolsLabel
-@onready var status_label: Label = $HudLayer/StatusLabel
 @onready var prompt_label: Label = $HudLayer/PromptLabel
+@onready var toast_label: Label = $HudLayer/ToastLabel
+@onready var status_menu: StatusMenu = $StatusMenuLayer/StatusMenu
 
 var _active_combat_scene: CombatScene = null
 var _pulse_time: float = 0.0
+var _toast_timer: float = 0.0
 var _transitioning: bool = false
 
 
@@ -41,13 +42,15 @@ func _ready() -> void:
 	etcher.etcher_used.connect(_on_etcher_used)
 	map_enemy.encounter_triggered.connect(_on_enemy_encounter_triggered)
 
+	if status_menu != null:
+		status_menu.menu_opened.connect(_on_status_menu_opened)
+		status_menu.menu_closed.connect(_on_status_menu_closed)
+
 	if not MindViceManager.mind_vice_updated.is_connected(_on_mind_vice_updated):
 		MindViceManager.mind_vice_updated.connect(_on_mind_vice_updated)
-	if not GameState.obols_changed.is_connected(_on_obols_changed):
-		GameState.obols_changed.connect(_on_obols_changed)
 
 	AudioManager.play_music_state(&"exploration")
-	_refresh_hud_and_shaders()
+	_refresh_atmosphere()
 	_fade_in()
 
 
@@ -79,14 +82,35 @@ func _setup_visual_textures() -> void:
 func _process(delta: float) -> void:
 	_pulse_time += delta
 	if etcher_light != null:
-		etcher_light.energy = 1.25 + sin(_pulse_time * 3.1) * 0.18
+		etcher_light.energy = 1.35 + sin(_pulse_time * 3.1) * 0.14
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0 and toast_label != null:
+			toast_label.visible = false
 	_update_context_prompt()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_in_combat() or _transitioning:
+		return
+	if event.is_action_pressed("toggle_status_menu") and status_menu != null:
+		status_menu.toggle_menu()
+		get_viewport().set_input_as_handled()
+
+
+func _on_status_menu_opened() -> void:
+	player.set_movement_enabled(false)
+
+
+func _on_status_menu_closed() -> void:
+	if not is_in_combat() and not _transitioning:
+		player.set_movement_enabled(true)
 
 
 func _update_context_prompt() -> void:
 	if prompt_label == null:
 		return
-	if is_in_combat() or _transitioning:
+	if is_in_combat() or _transitioning or (status_menu != null and status_menu.is_menu_open()):
 		prompt_label.visible = false
 		return
 	var target: Node = player.get_nearest_interactable()
@@ -105,7 +129,7 @@ func _on_player_step() -> void:
 
 
 func _on_player_interacted(target: Node) -> void:
-	if is_in_combat() or _transitioning:
+	if is_in_combat() or _transitioning or (status_menu != null and status_menu.is_menu_open()):
 		return
 	if target == etcher:
 		use_mnemonic_etcher()
@@ -121,9 +145,11 @@ func use_mnemonic_etcher() -> bool:
 
 
 func _on_etcher_used(_etcher_id: StringName, _slot_id: int) -> void:
-	if status_label != null:
-		status_label.text = LocalizationManager.translate_key("UI_ETCHER_SAVED")
-	_refresh_hud_and_shaders()
+	if toast_label != null:
+		toast_label.text = LocalizationManager.translate_key("UI_ETCHER_SAVED")
+		toast_label.visible = true
+		_toast_timer = 3.0
+	_refresh_atmosphere()
 
 
 func _on_enemy_encounter_triggered(enemy_id: StringName, enemy_data: EnemyData) -> void:
@@ -133,6 +159,9 @@ func _on_enemy_encounter_triggered(enemy_id: StringName, enemy_data: EnemyData) 
 func start_combat_overlay(enemy_id: StringName, enemy_data: EnemyData) -> CombatScene:
 	if _active_combat_scene != null:
 		return _active_combat_scene
+
+	if status_menu != null and status_menu.is_menu_open():
+		status_menu.close_menu()
 
 	player.set_movement_enabled(false)
 	map_enemy.set_active(false)
@@ -161,7 +190,7 @@ func _on_combat_ended(final_state: CombatManager.CombatState, enemy_id: StringNa
 
 	close_combat_overlay()
 	AudioManager.play_music_state(&"exploration")
-	_refresh_hud_and_shaders()
+	_refresh_atmosphere()
 	combat_overlay_closed.emit(final_state)
 
 
@@ -203,20 +232,15 @@ func _fade_in() -> void:
 
 
 func _on_mind_vice_updated(_l: float, _luc: float, _f: float, _t: MindViceManager.ThresholdState) -> void:
-	_refresh_hud_and_shaders()
+	_refresh_atmosphere()
 
 
-func _on_obols_changed(_amount: int) -> void:
-	_refresh_hud_and_shaders()
-
-
-func _refresh_hud_and_shaders() -> void:
-	if obols_label != null:
-		obols_label.text = "OBOLS: %d" % GameState.obols
-	if status_label != null and status_label.text.is_empty():
-		status_label.text = LocalizationManager.translate_key("UI_HUD_CORRIDOR")
-
+func _refresh_atmosphere() -> void:
 	var intensity: float = VerticalSliceBootstrap.compute_glitch_intensity()
 	AudioManager.set_mind_vice_distortion(intensity)
 	if glitch_rect != null and glitch_rect.material is ShaderMaterial:
 		(glitch_rect.material as ShaderMaterial).set_shader_parameter("intensity", intensity)
+
+
+func get_status_menu() -> StatusMenu:
+	return status_menu
