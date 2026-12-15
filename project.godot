@@ -22,6 +22,7 @@ LocalizationManager="*res://src/autoload/localization_manager.gd"
 MindViceManager="*res://src/autoload/mind_vice_manager.gd"
 MetaSaveManager="*res://src/autoload/meta_save_manager.gd"
 DialogueFilter="*res://src/autoload/dialogue_filter.gd"
+AudioManager="*res://src/autoload/audio_manager.gd"
 
 [display]
 
