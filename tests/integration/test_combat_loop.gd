@@ -57,6 +57,7 @@ func test_w08c_combat_ui_top_bar_separator_extract_banner_and_no_numeric_hp() ->
 	assert_true(banner_txt.contains("LIMBIC PREVERBAL"), "Extractor Banner must display tuned band.")
 	assert_true(banner_txt.contains("[OK] Animal"), "Extractor Banner must show real-time Animal check.")
 	assert_true(banner_txt.contains("[OK] Brain Intact"), "Extractor Banner must show real-time Brain check.")
+	assert_true(banner_txt.contains("RESISTING"), "Healthy active enemy must display qualitative RESISTING odds.")
 
 	# Verify Extractor Banner reacts in real time when brain tissue is scorched/ruined
 	scene.get_combat_manager().enemy_incinerated = true
@@ -203,6 +204,13 @@ func test_full_combat_scene_integration_to_victory_without_softlock() -> void:
 			mgr.perform_light_attack(GameEnums.AnatomicalSlot.TORSO)
 		if mgr.state == CombatManager.CombatState.PLAYER_TURN:
 			mgr.end_player_turn()
+
+	# W08-D Fix 2: TORSO == 0 with intact HEAD opens MORTALLY_WOUNDED extraction window before VICTORY!
+	assert_eq(mgr.state, CombatManager.CombatState.MORTALLY_WOUNDED, "Destroying TORSO with intact HEAD must open MORTALLY_WOUNDED window.")
+	assert_true(scene.is_incapacitated_panel_visible(), "MORTALLY_WOUNDED must present the 0 AP Final Choice Panel.")
+	assert_true(mgr.perform_extract(), "Guaranteed 0 AP Extract in MORTALLY_WOUNDED must succeed.")
+	assert_true(mgr.last_extraction_succeeded)
+	assert_true(mgr.perform_end_mortally_wounded_encounter())
 
 	assert_eq(mgr.state, CombatManager.CombatState.VICTORY, "Combat loop must reach VICTORY cleanly.")
 	assert_eq(GameState.obols, start_obols + RAT_MUTANT.obol_reward, "Victory must grant enemy Obol reward.")

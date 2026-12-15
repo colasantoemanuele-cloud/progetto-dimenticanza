@@ -234,13 +234,99 @@ func test_w08c_lethal_decapitation_and_incapacitated_tactical_choices() -> void:
 	assert_true(_combat.is_enemy_brain_intact(), "Finish Off must preserve intact brain.")
 	assert_eq(GameState.obols, obols_before + 10)
 
-	# 3. Verify [LEAVE IT] option from ENEMY_INCAPACITATED ends encounter cleanly as FLED
+	# 3. Verify [LEAVE IT] option from ENEMY_INCAPACITATED ends encounter cleanly as SPARED_INCAPACITATED (not FLED!)
 	_combat.start_combat(_make_test_enemy())
 	assert_true(_combat.perform_kinesis_spell(kin, sure_limb, GameEnums.AnatomicalSlot.LEFT_ARM))
 	assert_true(_combat.perform_kinesis_spell(kin, sure_limb, GameEnums.AnatomicalSlot.RIGHT_ARM))
 	assert_eq(_combat.state, CombatManager.CombatState.ENEMY_INCAPACITATED)
 	assert_true(_combat.perform_leave_it(), "0 AP Leave It must spare incapacitated creature.")
-	assert_eq(_combat.state, CombatManager.CombatState.FLED)
+	assert_eq(_combat.state, CombatManager.CombatState.SPARED_INCAPACITATED)
+
+
+func test_w08d_torso_zero_with_intact_head_opens_mortally_wounded_extraction_window() -> void:
+	# 1. Druid (LIMBIC_PREVERBAL): destroying TORSO while HEAD intact -> MORTALLY_WOUNDED -> 100% Extract -> Finish Off -> VICTORY
+	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
+	_combat.start_combat(_make_test_enemy())
+	var kin: KinesisData = _make_kinesis(&"torso_kin", GameEnums.ResonanceTag.PASSION)
+	var heavy_sure: KinesisSpellData = _make_sure_hit_spell(&"torso_kill", 95, 1, 1.0)
+	assert_true(_combat.perform_kinesis_spell(kin, heavy_sure, GameEnums.AnatomicalSlot.TORSO))
+	assert_eq(_combat.state, CombatManager.CombatState.MORTALLY_WOUNDED, "TORSO == 0 with intact HEAD must enter MORTALLY_WOUNDED.")
+	assert_almost_eq(_combat.get_extraction_success_chance(), 1.0, 0.001, "MORTALLY_WOUNDED extraction must be 100% guaranteed.")
+
+	var exo_before: int = GameState.get_exo_memory(GameEnums.ResonanceTag.PASSION)
+	assert_true(_combat.perform_extract(), "0 AP Extract must succeed 100% in MORTALLY_WOUNDED.")
+	assert_true(_combat.last_extraction_succeeded)
+	assert_gt(GameState.get_exo_memory(GameEnums.ResonanceTag.PASSION), exo_before)
+	assert_true(_combat.perform_end_mortally_wounded_encounter())
+	assert_eq(_combat.state, CombatManager.CombatState.VICTORY)
+
+	# 2. Necromancer (POST_MORTEM): Finish Off converts to FRESH_CORPSE & keeps window open for guaranteed Post-Mortem Extract!
+	GameState.reset_state()
+	GameState.set_extraction_band(GameEnums.ExtractionBand.POST_MORTEM)
+	_combat.start_combat(_make_test_enemy())
+	assert_true(_combat.perform_kinesis_spell(kin, heavy_sure, GameEnums.AnatomicalSlot.TORSO))
+	assert_eq(_combat.state, CombatManager.CombatState.MORTALLY_WOUNDED)
+	assert_false(_combat.perform_extract(), "Necromancer cannot extract before Finish Off turns target into FRESH_CORPSE.")
+	assert_true(_combat.perform_finish_off(), "Finish Off must prepare FRESH_CORPSE for Post-Mortem Necromancer.")
+	assert_eq(_combat.state, CombatManager.CombatState.MORTALLY_WOUNDED, "Necromancer must get Post-Mortem extraction window before closing.")
+	assert_eq(_combat.enemy_data.biology_state, GameEnums.TargetBiologyState.FRESH_CORPSE)
+	assert_true(_combat.perform_extract(), "Post-Mortem extraction must succeed 100% on FRESH_CORPSE.")
+	assert_true(_combat.last_extraction_succeeded)
+	assert_true(_combat.perform_end_mortally_wounded_encounter())
+	assert_eq(_combat.state, CombatManager.CombatState.VICTORY)
+
+
+func test_w08d_dynamic_extraction_probability_active_vs_helpless() -> void:
+	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
+	_combat.start_combat(_make_test_enemy())
+
+	# 1. Healthy intact enemy in active combat -> 0.25 base (RESISTING — LOW)
+	assert_almost_eq(_combat.get_extraction_success_chance(), 0.25, 0.001, "Healthy active enemy extraction chance must be 0.25.")
+	assert_eq(ExtractionSystem.get_extraction_odds_label_key(0.25), "COMBAT_EXT_CHANCE_LOW")
+
+	# Seeded trials on healthy enemy must resist frequently, spend AP, yield 0 exo, and add +5 Stress
+	var resisted_count: int = 0
+	var success_count: int = 0
+	for trial: int in range(25):
+		GameState.reset_state()
+		MindViceManager.reset_for_new_run()
+		GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
+		_combat.rng.seed = 9000 + trial
+		_combat.start_combat(_make_test_enemy())
+		var stress_before: float = MindViceManager.stress_sinaptico
+		assert_true(_combat.perform_extract())
+		assert_eq(_combat.current_ap, 1, "Active Extraction must spend 1 AP whether succeeded or resisted.")
+		if _combat.last_extraction_succeeded:
+			success_count += 1
+		else:
+			resisted_count += 1
+			assert_eq(GameState.get_exo_memory(GameEnums.ResonanceTag.PASSION), 0, "Resisted extraction must yield 0 Exo-Memory.")
+			assert_almost_eq(MindViceManager.stress_sinaptico, stress_before + CombatManager.EXTRACTION_FAIL_STRESS_PENALTY, 0.001)
+	assert_gt(resisted_count, success_count, "Healthy enemy at 0.25 odds must resist more often than succeed.")
+
+	# 2. Mutilating legs + arms scales odds upward, clamped at 0.85 max in active combat
+	GameState.reset_state()
+	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
+	_combat.start_combat(_make_test_enemy())
+	var kin: KinesisData = _make_kinesis(&"ext_kin", GameEnums.ResonanceTag.SPACE)
+	var sure_cut: KinesisSpellData = _make_sure_hit_spell(&"sure_cut", 14, 1, 1.0)
+	_combat.perform_kinesis_spell(kin, sure_cut, GameEnums.AnatomicalSlot.LEFT_LEG)
+	# 1 leg severed (+0.15) + STAGGERED (+0.10) = 0.50
+	assert_almost_eq(_combat.get_extraction_success_chance(), 0.50, 0.001)
+	_combat.perform_kinesis_spell(kin, sure_cut, GameEnums.AnatomicalSlot.RIGHT_LEG)
+	# 2 legs severed (+0.30) + PRONE (+0.25) = 0.80
+	assert_almost_eq(_combat.get_extraction_success_chance(), 0.80, 0.001)
+	_combat.end_player_turn()
+	_combat.perform_kinesis_spell(kin, sure_cut, GameEnums.AnatomicalSlot.LEFT_ARM)
+	# 3 limbs severed + PRONE -> clamped to 0.85 max while enemy can still act!
+	assert_almost_eq(_combat.get_extraction_success_chance(), 0.85, 0.001, "Active combat extraction chance must cap at 0.85.")
+	assert_eq(ExtractionSystem.get_extraction_odds_label_key(0.85), "COMBAT_EXT_CHANCE_HIGH")
+
+	# Sever final offensive arm -> ENEMY_INCAPACITATED -> 1.0 GUARANTEED!
+	_combat.perform_kinesis_spell(kin, sure_cut, GameEnums.AnatomicalSlot.RIGHT_ARM)
+	assert_eq(_combat.state, CombatManager.CombatState.ENEMY_INCAPACITATED)
+	assert_almost_eq(_combat.get_extraction_success_chance(), 1.0, 0.001)
+	assert_eq(ExtractionSystem.get_extraction_odds_label_key(1.0), "COMBAT_EXT_CHANCE_GUARANTEED")
 
 
 func test_adr027_v2_break_refund_on_limb_mutilation_and_resonance_max_once_per_turn() -> void:
@@ -403,7 +489,12 @@ func test_adr011_incineration_blocks_extraction() -> void:
 	GameState.set_extraction_band(GameEnums.ExtractionBand.LIMBIC_PREVERBAL)
 	_combat.start_combat(_make_test_enemy())
 	assert_true(_combat.is_enemy_brain_intact())
-	assert_true(_combat.perform_extract(), "Extraction must succeed while brain is intact.")
+	var check_ok: Dictionary = ExtractionSystem.can_extract_from(
+		GameState.extraction_band,
+		_combat.enemy_data.biology_state,
+		_combat.is_enemy_brain_intact()
+	)
+	assert_true(bool(check_ok["allowed"]), "Extraction must be allowed while brain is intact.")
 
 	_combat.start_combat(_make_test_enemy())
 	var pyro_incin: KinesisData = _make_kinesis(&"pyro_incin", GameEnums.ResonanceTag.PASSION, true)

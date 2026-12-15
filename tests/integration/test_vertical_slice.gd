@@ -192,7 +192,7 @@ func test_full_vertical_slice_emotional_and_systemic_loop() -> void:
 	assert_true(beloved_mem.is_burned)
 	assert_gte(MindViceManager.cap_dimenticanza, 25.0, "Oblivion cap must rise irreversibly.")
 
-	# Finish combat cleanly to VICTORY (allowing for accuracy misses)
+	# Finish combat cleanly to VICTORY (handling W08-D MORTALLY_WOUNDED extraction window)
 	var safety: int = 0
 	while mgr.state == CombatManager.CombatState.PLAYER_TURN and safety < 16:
 		safety += 1
@@ -202,6 +202,9 @@ func test_full_vertical_slice_emotional_and_systemic_loop() -> void:
 			mgr.perform_light_attack(GameEnums.AnatomicalSlot.TORSO)
 		if mgr.state == CombatManager.CombatState.PLAYER_TURN:
 			mgr.end_player_turn()
+
+	if mgr.state == CombatManager.CombatState.MORTALLY_WOUNDED:
+		mgr.perform_end_mortally_wounded_encounter()
 
 	var final_state: CombatManager.CombatState = mgr.state
 	await get_tree().process_frame
@@ -319,3 +322,53 @@ func test_w08c_three_tier_world_interactables_good_neutral_bad_and_multistep() -
 	)
 	hostile_balloon.dialogue_finished.emit()
 	await get_tree().process_frame
+
+
+func test_w08d_leave_it_permanently_neutralizes_enemy_and_flee_grace_and_silent_steps() -> void:
+	# 1. Verify PlayerController disables exploration footsteps by default (W08-D Fix 4)
+	var corridor: VsSector1Corridor = CORRIDOR_SCENE.instantiate() as VsSector1Corridor
+	add_child(corridor)
+	assert_false(corridor.player.footsteps_enabled, "Exploration footsteps must be disabled by default.")
+
+	# 2. Verify standard FLEE applies 2.5s grace cooldown & prevents instant re-trigger
+	assert_true(corridor.map_enemy.trigger_encounter())
+	assert_true(corridor.is_in_combat())
+	var flee_scene: CombatScene = corridor.combat_layer.get_child(0) as CombatScene
+	assert_true(flee_scene.get_combat_manager().perform_flee())
+	await get_tree().process_frame
+	assert_false(corridor.is_in_combat())
+	assert_false(corridor.map_enemy.is_defeated, "Standard FLEE must not mark enemy defeated.")
+	assert_gte(corridor.map_enemy.flee_grace_timer, 2.0, "Standard FLEE must apply 2.5s aggro grace cooldown.")
+	assert_false(corridor.map_enemy.trigger_encounter(), "MapEnemy must NOT re-trigger combat during FLEE grace cooldown.")
+
+	# Expire cooldown, re-engage, sever BOTH offensive arms -> ENEMY_INCAPACITATED -> [LEAVE IT] -> SPARED_INCAPACITATED!
+	corridor.map_enemy.flee_grace_timer = 0.0
+	assert_true(corridor.map_enemy.trigger_encounter())
+	var spare_scene: CombatScene = corridor.combat_layer.get_child(0) as CombatScene
+	var mgr: CombatManager = spare_scene.get_combat_manager()
+	var hemato: KinesisData = GameState.unlocked_kinesis[0]
+	var sure_art: KinesisSpellData = hemato.spells[2].duplicate(true) as KinesisSpellData
+	sure_art.is_sure_hit = true
+	sure_art.ap_cost = 1
+	assert_true(mgr.perform_kinesis_spell(hemato, sure_art, GameEnums.AnatomicalSlot.LEFT_ARM))
+	assert_true(mgr.perform_kinesis_spell(hemato, sure_art, GameEnums.AnatomicalSlot.RIGHT_ARM))
+	assert_eq(mgr.state, CombatManager.CombatState.ENEMY_INCAPACITATED)
+	assert_true(mgr.perform_leave_it())
+	await get_tree().process_frame
+
+	assert_false(corridor.is_in_combat())
+	assert_true(corridor.map_enemy.is_incapacitated_spared, "[LEAVE IT] must permanently neutralize MapEnemy.")
+	assert_false(corridor.map_enemy.trigger_encounter(), "Spared incapacitated MapEnemy must NEVER re-trigger combat.")
+	assert_true(
+		bool(GameState.get_narrative_flag(MapEnemy.spared_flag_for(corridor.map_enemy.enemy_id), false)),
+		"Spared state must persist in GameState.narrative_flags."
+	)
+
+	corridor.queue_free()
+	await get_tree().process_frame
+
+	# 3. Re-entering Sector 1 Corridor must keep the spared enemy permanently neutralized!
+	var corridor_revisit: VsSector1Corridor = CORRIDOR_SCENE.instantiate() as VsSector1Corridor
+	add_child_autofree(corridor_revisit)
+	assert_true(corridor_revisit.map_enemy.is_incapacitated_spared, "Re-entering Corridor must preserve spared incapacitated enemy.")
+	assert_false(corridor_revisit.map_enemy.trigger_encounter(), "Re-entered Corridor must NEVER re-trigger spared enemy.")

@@ -150,7 +150,8 @@ func _update_context_prompt() -> void:
 
 
 func _on_player_step() -> void:
-	AudioManager.play_sfx(&"step", 0.09)
+	# W08-D: Exploration footsteps silenced to preserve desolate dark ambient immersion.
+	pass
 
 
 func _on_player_interacted(target: Node) -> void:
@@ -239,19 +240,42 @@ func start_combat_overlay(enemy_id: StringName, enemy_data: EnemyData) -> Combat
 
 
 func _on_combat_ended(final_state: CombatManager.CombatState, enemy_id: StringName) -> void:
-	if final_state == CombatManager.CombatState.VICTORY:
-		MetaSaveManager.mark_enemy_defeated(enemy_id)
-		map_enemy.mark_defeated()
-	elif final_state == CombatManager.CombatState.DEFEAT:
-		MetaSaveManager.record_death()
-		map_enemy.reset_encounter_lock()
-	else:
-		map_enemy.reset_encounter_lock()
+	match final_state:
+		CombatManager.CombatState.VICTORY:
+			MetaSaveManager.mark_enemy_defeated(enemy_id)
+			map_enemy.mark_defeated()
+		CombatManager.CombatState.SPARED_INCAPACITATED:
+			# W08-D Fix 1: Permanently neutralize spared enemy (saved in GameState.narrative_flags)
+			GameState.set_narrative_flag(MapEnemy.spared_flag_for(enemy_id), true)
+			map_enemy.mark_incapacitated_spared()
+		CombatManager.CombatState.FLED:
+			# W08-D Fix 1: Gently separate player & enforce 2.5s aggro grace cooldown on standard Flee
+			_push_player_away_from_enemy()
+			map_enemy.reset_encounter_lock(MapEnemy.FLEE_GRACE_DURATION)
+		CombatManager.CombatState.DEFEAT:
+			MetaSaveManager.record_death()
+			_push_player_away_from_enemy()
+			map_enemy.reset_encounter_lock(MapEnemy.FLEE_GRACE_DURATION)
+		_:
+			map_enemy.reset_encounter_lock(MapEnemy.FLEE_GRACE_DURATION)
 
 	close_combat_overlay()
 	AudioManager.play_music_state(&"exploration")
 	_refresh_atmosphere()
 	combat_overlay_closed.emit(final_state)
+
+
+func _push_player_away_from_enemy() -> void:
+	if player == null or map_enemy == null:
+		return
+	var away: Vector2 = player.global_position - map_enemy.global_position
+	if away.length_squared() < 4.0:
+		away = Vector2.LEFT
+	var pushed: Vector2 = player.global_position + away.normalized() * 44.0
+	player.global_position = Vector2(
+		clampf(roundf(pushed.x), 74.0, 566.0),
+		clampf(roundf(pushed.y), 96.0, 296.0)
+	)
 
 
 func close_combat_overlay() -> void:

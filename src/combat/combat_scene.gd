@@ -69,6 +69,8 @@ const AIM_SLOT_ORDER: Array[GameEnums.AnatomicalSlot] = [
 @onready var _cat_end_turn_btn: Button = $CommandDock/DockRow/EndTurnButton
 
 @onready var _incap_panel: PanelContainer = $IncapacitatedPanel
+@onready var _incap_title_label: Label = $IncapacitatedPanel/IncapVBox/IncapTitleLabel
+@onready var _incap_desc_label: Label = $IncapacitatedPanel/IncapVBox/IncapDescLabel
 @onready var _incap_finish_btn: Button = $IncapacitatedPanel/IncapVBox/IncapButtonRow/FinishOffButton
 @onready var _incap_extract_btn: Button = $IncapacitatedPanel/IncapVBox/IncapButtonRow/IncapExtractButton
 @onready var _incap_leave_btn: Button = $IncapacitatedPanel/IncapVBox/IncapButtonRow/LeaveItButton
@@ -110,7 +112,9 @@ func _connect_signals() -> void:
 	combat_manager.action_performed.connect(_on_action_performed)
 	combat_manager.enemy_action_performed.connect(_on_enemy_action_performed)
 	combat_manager.enemy_incapacitated.connect(_on_enemy_incapacitated)
+	combat_manager.enemy_mortally_wounded.connect(_on_enemy_incapacitated)
 	combat_manager.enemy_decapitated.connect(_on_enemy_decapitated)
+	combat_manager.extraction_resisted.connect(_on_extraction_resisted)
 	combat_manager.break_refund_triggered.connect(_on_break_refund_triggered)
 	combat_manager.overcast_executed.connect(_on_overcast_executed)
 	combat_manager.combat_log_message.connect(_on_combat_log_message)
@@ -527,8 +531,11 @@ func _refresh_extract_banner(show_banner: bool) -> void:
 		combat_manager.enemy_data.biology_state,
 		combat_manager.is_enemy_brain_intact()
 	)
+	var chance: float = combat_manager.get_extraction_success_chance()
+	var odds_key: String = ExtractionSystem.get_extraction_odds_label_key(chance)
+	var odds_txt: String = LocalizationManager.translate_key(odds_key)
 	_extract_header_label.text = String(info["header"])
-	_extract_req_label.text = String(info["requirements"])
+	_extract_req_label.text = "%s  |  %s" % [String(info["requirements"]), odds_txt]
 	_extract_status_label.text = "%s   |   %s" % [String(info["bio_tag"]), String(info["brain_tag"])]
 	_extract_status_label.add_theme_color_override(
 		"font_color",
@@ -699,7 +706,10 @@ func _on_incap_extract_pressed() -> void:
 func _on_incap_leave_pressed() -> void:
 	if _is_input_locked():
 		return
-	combat_manager.perform_leave_it()
+	if combat_manager.state == CombatManager.CombatState.MORTALLY_WOUNDED:
+		combat_manager.perform_end_mortally_wounded_encounter()
+	else:
+		combat_manager.perform_leave_it()
 	_refresh_all_ui()
 
 
@@ -731,10 +741,19 @@ func _on_action_performed(action_id: StringName, target_slot: GameEnums.Anatomic
 	if vfx_controller == null:
 		return
 	var pos: Vector2 = enemy_rig.get_slot_stage_position(target_slot) if enemy_rig != null else Vector2(320.0, 120.0)
-	if not hit:
+	if action_id == &"extract_resisted":
+		vfx_controller.play_effect(&"extract_resisted", pos, meta)
+	elif not hit:
 		vfx_controller.play_effect(&"miss", pos, meta)
 	else:
 		vfx_controller.play_effect(action_id, pos, meta)
+
+
+func _on_extraction_resisted() -> void:
+	AudioManager.play_sfx(&"miss", 0.08)
+	if enemy_rig != null:
+		enemy_rig.play_sidestep_miss()
+	_refresh_all_ui()
 
 
 func _on_attack_missed(attacker_is_player: bool, _target_slot: GameEnums.AnatomicalSlot, _action_id: StringName) -> void:
@@ -829,6 +848,8 @@ func _on_combat_ended(final_state: CombatManager.CombatState) -> void:
 	match final_state:
 		CombatManager.CombatState.VICTORY:
 			_result_label.text = "VICTORY — TARGET NEUTRALIZED (OBOLS: %d)" % GameState.obols
+		CombatManager.CombatState.SPARED_INCAPACITATED:
+			_result_label.text = "TARGET LEFT AGONIZING — CONDUIT CLEAR"
 		CombatManager.CombatState.FLED:
 			_result_label.text = "DISENGAGED FROM THE CONDUIT"
 		_:
@@ -868,7 +889,9 @@ func _refresh_all_ui() -> void:
 
 	var enemy_name: String = combat_manager.enemy_data.name_key if combat_manager.enemy_data != null else ""
 	var stance_suffix: String = ""
-	if combat_manager.state == CombatManager.CombatState.ENEMY_INCAPACITATED:
+	if combat_manager.state == CombatManager.CombatState.MORTALLY_WOUNDED:
+		stance_suffix = " [FRESH CORPSE]" if combat_manager.enemy_is_fresh_corpse else " [MORTALLY WOUNDED]"
+	elif combat_manager.state == CombatManager.CombatState.ENEMY_INCAPACITATED:
 		stance_suffix = " [INCAPACITATED]"
 	elif combat_manager.is_enemy_prone():
 		stance_suffix = " [PRONE]"
@@ -885,10 +908,29 @@ func _refresh_all_ui() -> void:
 	_cat_overcast_btn.text = LocalizationManager.translate_key("COMBAT_CAT_OVERCAST")
 	_cat_end_turn_btn.text = LocalizationManager.translate_key("COMBAT_CAT_END_TURN")
 
-	var is_incap: bool = (combat_manager.state == CombatManager.CombatState.ENEMY_INCAPACITATED)
+	var is_mortal_window: bool = (combat_manager.state == CombatManager.CombatState.MORTALLY_WOUNDED)
+	var is_incap: bool = (combat_manager.state == CombatManager.CombatState.ENEMY_INCAPACITATED) or is_mortal_window
 	_incap_panel.visible = is_incap
 	_command_dock.visible = not is_incap
 	if is_incap and combat_manager.enemy_data != null:
+		if is_mortal_window:
+			if combat_manager.enemy_is_fresh_corpse:
+				_incap_title_label.text = "FRESH CORPSE — BRAIN INTACT (POST-MORTEM WINDOW)"
+				_incap_desc_label.text = "Neural residue lingers briefly in the cooling skull (0 AP):"
+				_incap_finish_btn.visible = false
+			else:
+				_incap_title_label.text = "TARGET MORTALLY WOUNDED — BRAIN INTACT"
+				_incap_desc_label.text = "The creature collapses in terminal agony. Extract or end the encounter (0 AP):"
+				_incap_finish_btn.visible = true
+				_incap_finish_btn.text = "[FINISH OFF] (0 AP)"
+			_incap_leave_btn.text = "[END ENCOUNTER] (0 AP)"
+		else:
+			_incap_title_label.text = "TARGET INCAPACITATED — ALL OFFENSIVE LIMBS SEVERED"
+			_incap_desc_label.text = "The creature can no longer fight back. Choose its fate (0 AP):"
+			_incap_finish_btn.visible = true
+			_incap_finish_btn.text = "[FINISH OFF] (0 AP)"
+			_incap_leave_btn.text = "[LEAVE IT] (0 AP)"
+
 		var ex_check: Dictionary = ExtractionSystem.can_extract_from(
 			GameState.extraction_band,
 			combat_manager.enemy_data.biology_state,
@@ -896,6 +938,7 @@ func _refresh_all_ui() -> void:
 		)
 		var can_ex: bool = bool(ex_check["allowed"]) and not combat_manager.extracted_while_incapacitated
 		_incap_extract_btn.disabled = not can_ex
+		_incap_extract_btn.text = "[EXTRACT] (0 AP — GUARANTEED)" if can_ex else "[EXTRACT] (UNAVAILABLE)"
 
 	var is_player_turn: bool = (combat_manager.state == CombatManager.CombatState.PLAYER_TURN) and not _is_input_locked()
 	var kin: KinesisData = _get_active_kinesis()

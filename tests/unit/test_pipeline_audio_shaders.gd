@@ -94,6 +94,24 @@ func test_audio_manager_interactive_stream_and_sfx_headless_safe() -> void:
 			"SFX '%s' must be loaded and headless-playable." % String(sfx_key)
 		)
 
+	# W08-D Fix 4: Verify 10-cue generative ambient pool & anti-repeat scheduler
+	assert_eq(AudioManager.get_ambient_cue_count(), 10, "AudioManager must preload all 10 generative ambient cues.")
+	AudioManager.play_music_state(&"exploration")
+	var prev_idx: int = -1
+	for _i: int in range(15):
+		var next_idx: int = AudioManager.pick_next_ambient_cue_index()
+		assert_gte(next_idx, 0)
+		assert_lt(next_idx, 10)
+		if prev_idx >= 0:
+			assert_ne(next_idx, prev_idx, "Generative ambient scheduler must never pick the same cue twice in a row.")
+		AudioManager.play_random_ambient_cue()
+		prev_idx = AudioManager._last_ambient_index
+
+	# Switching to combat must suspend exploration ambient cue playback
+	AudioManager.play_music_state(&"combat")
+	assert_false(AudioManager.play_random_ambient_cue(), "Exploration ambient cues must suspend during combat.")
+	AudioManager.play_music_state(&"exploration")
+
 
 func test_legal_ai_asset_log_covers_all_generated_art_and_audio_files() -> void:
 	var f: FileAccess = FileAccess.open("res://LEGAL_AI_ASSET_LOG.csv", FileAccess.READ)
@@ -117,6 +135,8 @@ func test_legal_ai_asset_log_covers_all_generated_art_and_audio_files() -> void:
 	all_expected.append("assets/audio/music/bgm_combat.ogg")
 	for sfx_path: Variant in AudioManager.SFX_PATHS.values():
 		all_expected.append(String(sfx_path).trim_prefix("res://"))
+	for amb_path: String in AudioManager.AMBIENT_CUE_PATHS:
+		all_expected.append(amb_path.trim_prefix("res://"))
 
 	for rel_path: String in all_expected:
 		assert_true(

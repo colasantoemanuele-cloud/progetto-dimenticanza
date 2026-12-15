@@ -30,13 +30,32 @@ Deliver a 100% solo, turn-based frontal anatomical survival horror combat engine
 ## 3. Combat State Machine (`src/combat/combat_manager.gd`)
 
 - **Strict Solo Combat (ADR-023):** Single player actor vs. single anatomical enemy.
-- **States (`enum CombatState`):** `IDLE`, `PLAYER_TURN`, `ENEMY_TURN`, `ENEMY_INCAPACITATED`, `VICTORY`, `DEFEAT`, `FLED`.
+- **States (`enum CombatState`):** `IDLE`, `PLAYER_TURN`, `ENEMY_TURN`, `ENEMY_INCAPACITATED`, `MORTALLY_WOUNDED`, `VICTORY`, `DEFEAT`, `FLED`, `SPARED_INCAPACITATED`.
 - **Lethal Decapitation (ADR-011):** Destroying a mortal enemy's `HEAD` (`is_brain_housing == true`) immediately kills the enemy (`VICTORY` after death/collapse animation) and sets `brain_intact = false`, permanently blocking cerebral Extraction.
-- **Incapacitated State (`ENEMY_INCAPACITATED`):** When `HEAD` and `TORSO` remain intact, but **all offensive anatomical parts** of the enemy have been destroyed (no living non-torso limb retains an offensive intent and no active attack remains), combat transitions into `ENEMY_INCAPACITATED`, presenting a 0 AP Final Choice Panel:
-  - **`[FINISH OFF]` (0 AP):** Clean coup-de-grâce to torso/throat, preserving intact brain (vital for Post-Mortem Extraction/Obols) and concluding in `VICTORY`.
-  - **`[EXTRACT]` (0 AP, if Single-Band matches living target & intact brain):** Performs safe Extraction from the immobilized target, then remains on the Final Choice Panel to finish or leave.
-  - **`[LEAVE IT]` (0 AP):** Ends the encounter immediately (`FLED`), sparing the agonizing target without extra Corruption or time.
+- **Torso Destruction with Intact Brain (`MORTALLY_WOUNDED`, W08-D):** When `TORSO` reaches `0 HP` while `is_enemy_brain_intact() == true`, combat does NOT end abruptly. The enemy collapses into `MORTALLY_WOUNDED` (terminal agony, cannot act, intact brain) and opens the 0 AP Final Choice Panel:
+  - **`[EXTRACT]` (`0 AP`, `100%` guaranteed):** Available when the protagonist's Extraction Band matches the target (agonizing living target for `LIMBIC_PREVERBAL` / `BETA_GAMMA` / `THETA_DELTA`, or fresh corpse for `POST_MORTEM`).
+  - **`[FINISH OFF]` (`0 AP`):** Delivers a clean coup-de-grâce transitioning target biology to `FRESH_CORPSE` (preserving intact brain). If the protagonist is `POST_MORTEM` (Necromancer) and has not yet extracted, keeps the panel open so post-mortem extraction can execute before closing; otherwise finishes immediately in `VICTORY` with Obols.
+  - **`[END ENCOUNTER]` (`0 AP`):** Concludes in `VICTORY`, grants Obols, and permanently removes/neutralizes the enemy on the map.
+- **Incapacitated State (`ENEMY_INCAPACITATED`):** When `HEAD` and `TORSO` remain intact, but **all offensive anatomical parts** of the enemy have been destroyed, combat transitions into `ENEMY_INCAPACITATED`, presenting a 0 AP Final Choice Panel:
+  - **`[FINISH OFF]` (`0 AP`):** Clean coup-de-grâce preserving intact brain -> `VICTORY` (or `FRESH_CORPSE` extraction window for Necromancers).
+  - **`[EXTRACT]` (`0 AP`, `100%` guaranteed):** Safe Extraction from the immobilized target, then remains on the Final Choice Panel.
+  - **`[LEAVE IT]` (`0 AP`):** Ends the encounter with dedicated outcome **`SPARED_INCAPACITATED`** (distinct from `FLED`), permanently neutralizing the `MapEnemy` in-world (disabled aggro collider & patrol, darkened agonizing sprite persisted via `GameState.narrative_flags`) so it can never re-trigger combat.
+- **Standard Flee Grace Cooldown (`FLED`, W08-D):** Escaping via `Tactics -> Retreat` separates the player from `MapEnemy` and applies a `2.5s` aggro grace cooldown so combat cannot re-trigger on the next frame.
 - **Collapse Handling (Lucidity `0%`):** Entering `PLAYER_TURN` at `MindViceManager.ThresholdState.COLLAPSE` triggers a 1-turn Breakdown Episode (cuts turn AP from `2` to `1`), preserving `End Turn` and `Overcast` so combat can never softlock.
+
+---
+
+## 3B. Dynamic Extraction Probability (`ExtractionSystem` + `CombatManager`, W08-D)
+
+- **Deterministic / Injectable RNG:** Controlled by `CombatManager.rng` for unit testability.
+- **100% Guaranteed (`1.0`, `[GUARANTEED]`):** Only when target is `ENEMY_INCAPACITATED`, `MORTALLY_WOUNDED`, or `FRESH_CORPSE` (with matching Extraction Band and intact brain).
+- **Active Combat (Reactive Enemy):**
+  - Healthy intact enemy base: **`0.25`** (`CHANCE: RESISTING — LOW`).
+  - Per damaged limb (`HP < 50%`, not severed): `+0.08`.
+  - Per severed limb (`LEFT_ARM`, `RIGHT_ARM`, `LEFT_LEG`, `RIGHT_LEG`): `+0.15`.
+  - `STAGGERED` (1 leg severed): `+0.10`; `PRONE` (2 legs severed): `+0.25`.
+  - Clamped to `[0.25, 0.85]` (`CHANCE: WEAKENED — HIGH`) — never `100%` while the enemy can still resist.
+- **Extraction Resisted (Active Combat Failure):** Spends `1 AP`, plays synaptic rejection VFX/SFX (`Extraction resisted!`), yields `0` Exo-Memory, and inflicts `+5.0` Synaptic Stress recoil.
 
 ---
 

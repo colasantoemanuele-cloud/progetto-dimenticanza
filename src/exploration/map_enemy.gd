@@ -2,8 +2,12 @@ class_name MapEnemy
 extends CharacterBody2D
 
 ## Visible patrolling enemy in Top-Down 2D maps (ADR-015, ADR-029 — zero random invisible encounters).
+## W08-D: Supports permanent SPARED_INCAPACITATED neutralization (persisted in GameState.narrative_flags)
+## and a 2.5s post-FLEE aggro grace cooldown so fleeing never re-triggers combat on the next frame.
 
 signal encounter_triggered(enemy_id: StringName, enemy_data: EnemyData)
+
+const FLEE_GRACE_DURATION: float = 2.5
 
 @export var enemy_id: StringName = &"sector1_rat_01"
 @export var enemy_data: EnemyData = null
@@ -15,17 +19,29 @@ signal encounter_triggered(enemy_id: StringName, enemy_data: EnemyData)
 
 var is_active: bool = true
 var is_defeated: bool = false
+var is_incapacitated_spared: bool = false
+var flee_grace_timer: float = 0.0
 var facing_direction: Vector2 = Vector2.LEFT
 var _patrol_index: int = 0
 var _encounter_fired: bool = false
 
 
+static func spared_flag_for(id: StringName) -> StringName:
+	return StringName("enemy_spared_%s" % String(id))
+
+
 func _ready() -> void:
-	if MetaSaveManager.is_enemy_defeated(enemy_id):
+	if bool(GameState.get_narrative_flag(spared_flag_for(enemy_id), false)):
+		mark_incapacitated_spared()
+	elif MetaSaveManager.is_enemy_defeated(enemy_id):
 		mark_defeated()
 
 
 func set_active(active: bool) -> void:
+	if is_defeated or is_incapacitated_spared:
+		is_active = false
+		velocity = Vector2.ZERO
+		return
 	is_active = active
 	if not is_active:
 		velocity = Vector2.ZERO
@@ -42,8 +58,30 @@ func mark_defeated() -> void:
 		col.set_deferred("disabled", true)
 
 
-func _physics_process(_delta: float) -> void:
-	if not is_active or is_defeated or _encounter_fired:
+## W08-D: Permanently neutralizes enemy left behind via [LEAVE IT] — non-hostile agonizing husk on the floor.
+func mark_incapacitated_spared() -> void:
+	is_defeated = true
+	is_incapacitated_spared = true
+	is_active = false
+	_encounter_fired = true
+	velocity = Vector2.ZERO
+	set_physics_process(false)
+	var col: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col != null:
+		col.set_deferred("disabled", true)
+	var sp: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
+	if sp != null:
+		sp.modulate = Color(0.46, 0.32, 0.34, 0.78)
+		sp.scale = Vector2(1.0, 0.62)
+		sp.rotation = 0.14
+
+
+func _physics_process(delta: float) -> void:
+	if not is_active or is_defeated or is_incapacitated_spared or _encounter_fired:
+		return
+
+	if flee_grace_timer > 0.0:
+		flee_grace_timer = maxf(0.0, flee_grace_timer - delta)
 		return
 
 	_step_patrol()
@@ -79,6 +117,8 @@ func can_see_target(target_pos: Vector2) -> bool:
 
 
 func _check_player_detection() -> void:
+	if flee_grace_timer > 0.0:
+		return
 	var players: Array[Node] = get_tree().get_nodes_in_group("player")
 	for p: Node in players:
 		if p is Node2D and can_see_target((p as Node2D).global_position):
@@ -87,7 +127,7 @@ func _check_player_detection() -> void:
 
 
 func trigger_encounter() -> bool:
-	if is_defeated or _encounter_fired or enemy_data == null:
+	if is_defeated or is_incapacitated_spared or _encounter_fired or flee_grace_timer > 0.0 or enemy_data == null:
 		return false
 	_encounter_fired = true
 	is_active = false
@@ -96,7 +136,8 @@ func trigger_encounter() -> bool:
 	return true
 
 
-func reset_encounter_lock() -> void:
-	if not is_defeated:
+func reset_encounter_lock(grace_seconds: float = 0.0) -> void:
+	if not is_defeated and not is_incapacitated_spared:
 		_encounter_fired = false
 		is_active = true
+		flee_grace_timer = maxf(0.0, grace_seconds)

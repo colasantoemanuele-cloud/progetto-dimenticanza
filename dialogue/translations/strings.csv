@@ -120,3 +120,7 @@ INT_MYCO_VIAL_EMPTY,"Shattered green shards hiss faintly on the damp stone.","Sc
 INT_ELENA_LOCKET_TITLE,"Elena's Personal Locket","Medaglione Personale di Elena"
 INT_ELENA_LOCKET_TEXT,"Despite the quiet warning on the folded note, you force the clasp open. Inside is a faded clinical tag bearing a registry number. You snap it shut, leaving a scratch on the brass.","Nonostante l'avvertimento sul biglietto piegato, forzi la chiusura. All'interno c'è una targhetta clinica sbiadita con un numero di registro. Lo richiudi lasciando un graffio sull'ottone."
 INT_ELENA_LOCKET_TAMPERED,"The brass clasp sits slightly crooked where your thumb forced it. Better not touch it again.","La chiusura d'ottone è leggermente storta dove l'hai forzata. Meglio non toccarla ancora."
+COMBAT_EXT_CHANCE_LOW,"CHANCE: RESISTING — LOW","PROBABILITÀ: RESISTE — BASSA"
+COMBAT_EXT_CHANCE_EXPOSED,"CHANCE: EXPOSED","PROBABILITÀ: ESPOSTO"
+COMBAT_EXT_CHANCE_HIGH,"CHANCE: WEAKENED — HIGH","PROBABILITÀ: INDEBOLITO — ALTA"
+COMBAT_EXT_CHANCE_GUARANTEED,"CHANCE: GUARANTEED","PROBABILITÀ: GARANTITA"

@@ -138,7 +138,8 @@ func _update_context_prompt() -> void:
 
 
 func _on_player_step() -> void:
-	AudioManager.play_sfx(&"step", 0.08)
+	# W08-D: Exploration footsteps silenced to preserve desolate dark ambient immersion.
+	pass
 
 
 func _on_player_interacted(target: Node) -> void:

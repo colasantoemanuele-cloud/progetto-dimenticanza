@@ -8,6 +8,7 @@ signal step_taken()
 
 @export var move_speed: float = 95.0
 @export var step_interval: float = 0.32
+@export var footsteps_enabled: bool = false
 
 var movement_enabled: bool = true
 var facing_direction: Vector2 = Vector2.DOWN
@@ -58,10 +59,11 @@ func _physics_process(delta: float) -> void:
 	if input_vec.length() > 0.01:
 		facing_direction = input_vec.normalized()
 		velocity = facing_direction * move_speed
-		_step_timer += delta
-		if _step_timer >= step_interval:
-			_step_timer = 0.0
-			step_taken.emit()
+		if footsteps_enabled:
+			_step_timer += delta
+			if _step_timer >= step_interval:
+				_step_timer = 0.0
+				step_taken.emit()
 		_update_sprite_animation(true)
 	else:
 		velocity = Vector2.ZERO

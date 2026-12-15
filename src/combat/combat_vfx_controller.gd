@@ -72,6 +72,8 @@ func play_effect(
 
 	if effect_id == &"miss":
 		_show_floating_text("MISS", target_pos + Vector2(-18.0, -18.0), COL_BRASS)
+	elif effect_id == &"extract_resisted":
+		_show_floating_text("RESISTED", target_pos + Vector2(-30.0, -24.0), COL_CRIMSON)
 	elif effect_id == &"overcast":
 		_show_floating_text("OVERCAST", target_pos + Vector2(-34.0, -32.0), COL_CRIMSON)
 	elif effect_id == &"coagulate" or effect_id == &"item":
@@ -129,6 +131,8 @@ func _duration_for_effect(effect_id: StringName) -> float:
 			return 0.48
 		&"miss":
 			return 0.38
+		&"extract_resisted":
+			return 0.42
 		&"distance":
 			return 0.35
 		_:
@@ -337,6 +341,14 @@ func _draw() -> void:
 		&"miss":
 			# Quick pale air-whoosh arc beside target
 			draw_arc(p + Vector2(18.0, 0.0), 22.0, -0.9, 0.9, 12, Color(COL_STEEL.r, COL_STEEL.g, COL_STEEL.b, fade * 0.65), 2.0)
+
+		&"extract_resisted":
+			# Jagged synaptic rejection burst around cranium (crimson + indigo shatter lines)
+			var rr: float = lerpf(8.0, 38.0, t)
+			draw_arc(p, rr, 0.0, TAU, 16, Color(COL_CRIMSON.r, COL_CRIMSON.g, COL_CRIMSON.b, fade), 2.5)
+			for i: int in range(6):
+				var ang: float = float(i) * (TAU / 6.0) + 0.3
+				draw_line(p + Vector2.from_angle(ang) * (rr * 0.3), p + Vector2.from_angle(ang) * (rr * 1.15), Color(COL_INDIGO.r, COL_INDIGO.g, COL_INDIGO.b, fade), 2.0)
 
 		_:
 			pass

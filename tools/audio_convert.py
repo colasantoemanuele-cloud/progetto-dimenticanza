@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
-Masters dark ambient exploration, industrial combat bed (.ogg seamless loop, -14 LUFS)
-and visceral .wav SFX via FFmpeg for Progetto Dimenticanza (W08-B — 0 EUR Local Pipeline).
+Masters W08-D 2-layer generative horror audio:
+  - assets/audio/music/bgm_exploration.ogg (-19 LUFS ultra-subtle sub-ambient bed)
+  - assets/audio/music/bgm_combat.ogg (-14 LUFS oppressive dark industrial bed)
+  - assets/audio/ambient/amb_01.ogg .. amb_10.ogg (cavernous dark reverb randomizable cues)
+via FFmpeg (0 EUR Local Pipeline).
 """
 
 import shutil
@@ -9,13 +12,12 @@ import subprocess
 import sys
 import wave
 from pathlib import Path
-
 import numpy as np
 
 TMP_DIR = Path("/tmp/dimenticanza_audio_build")
 MUSIC_OUT = Path("assets/audio/music")
-SFX_OUT = Path("assets/audio/sfx")
-EXACT_LOOP_SEC = 32.0 * (60.0 / 84.0)  # 8 bars at 84 BPM = 22.857142857s
+AMBIENT_OUT = Path("assets/audio/ambient")
+EXACT_LOOP_SEC = 32.0 * (60.0 / 84.0)
 SR = 44100
 
 
@@ -27,7 +29,6 @@ def run_cmd(cmd: list[str]) -> None:
 
 
 def wrap_tail_for_seamless_loop(in_wav: Path, out_wav: Path, loop_sec: float) -> None:
-    """Wraps reverb/release tail past loop_sec back onto the start so loop seam has zero clicks."""
     with wave.open(str(in_wav), "rb") as wf:
         ch = wf.getnchannels()
         sr = wf.getframerate()
@@ -74,12 +75,10 @@ def master_music(stem: str) -> None:
         sys.exit(1)
 
     if stem == "bgm_exploration":
-        # Deep cavernous dark ambient space, dark low-pass ceiling, sub warmth preserved
-        af = "aecho=0.82:0.88:95|210:0.42|0.24,lowpass=f=2400,highpass=f=26"
-        target_lufs = "-16"
+        af = "aecho=0.80:0.90:140|310:0.45|0.28,lowpass=f=480,highpass=f=24"
+        target_lufs = "-19"
     else:
-        # Claustrophobic industrial combat chamber
-        af = "aecho=0.80:0.82:52|118:0.28|0.16,lowpass=f=4800,highpass=f=26"
+        af = "aecho=0.80:0.82:54|122:0.28|0.16,lowpass=f=3600,highpass=f=24"
         target_lufs = "-14"
 
     run_cmd(["ffmpeg", "-y", "-i", str(raw_wav), "-af", af, str(fx_wav)])
@@ -93,24 +92,20 @@ def master_music(stem: str) -> None:
     print(f"[audio_convert] Mastered {out_ogg} ({EXACT_LOOP_SEC:.3f}s seamless loop, {target_lufs} LUFS)")
 
 
-def master_sfx() -> None:
-    SFX_OUT.mkdir(parents=True, exist_ok=True)
-    raw_sfx_dir = TMP_DIR / "raw_sfx"
-    for wav_file in sorted(raw_sfx_dir.glob("*.wav")):
-        out_wav = SFX_OUT / wav_file.name
-        if wav_file.stem in ("sfx_etcher_save", "sfx_overcast_burn", "sfx_part_break"):
-            af = "aecho=0.85:0.75:44|94:0.26|0.14,lowpass=f=7500,alimiter=limit=0.92"
-        elif wav_file.stem == "sfx_heartbeat":
-            af = "lowpass=f=240,highpass=f=24,alimiter=limit=0.90"
-        else:
-            af = "lowpass=f=8500,alimiter=limit=0.92"
+def master_ambient_cues() -> None:
+    AMBIENT_OUT.mkdir(parents=True, exist_ok=True)
+    raw_amb_dir = TMP_DIR / "raw_ambient"
+    for wav_file in sorted(raw_amb_dir.glob("amb_*.wav")):
+        out_ogg = AMBIENT_OUT / f"{wav_file.stem}.ogg"
+        # Long cavernous gothic reverb + dark low-pass ceiling + soft edge fade
+        af = "aecho=0.80:0.88:125|280|470:0.46|0.30|0.18,lowpass=f=2400,highpass=f=28,loudnorm=I=-20:TP=-2.0:LRA=14"
         run_cmd([
             "ffmpeg", "-y", "-i", str(wav_file),
             "-af", af,
-            "-ar", str(SR), "-sample_fmt", "s16",
-            str(out_wav),
+            "-c:a", "libvorbis", "-q:a", "4",
+            str(out_ogg),
         ])
-        print(f"[audio_convert] Mastered {out_wav}")
+        print(f"[audio_convert] Mastered ambient cue {out_ogg}")
 
 
 def main() -> None:
@@ -120,8 +115,8 @@ def main() -> None:
 
     master_music("bgm_exploration")
     master_music("bgm_combat")
-    master_sfx()
-    print("[audio_convert] All W08-B dark ambient music & visceral SFX mastered cleanly.")
+    master_ambient_cues()
+    print("[audio_convert] All W08-D 2-layer generative ambient & industrial combat assets mastered.")
 
 
 if __name__ == "__main__":

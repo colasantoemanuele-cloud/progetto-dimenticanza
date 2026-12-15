@@ -133,3 +133,51 @@ static func get_band_banner_info(
 		"allowed": bool(check["allowed"]),
 		"reason": String(check["reason"]),
 	}
+
+
+## W08-D Fix 3: Dynamic Extraction probability (1.0 ONLY when incapacitated / mortally wounded / fresh corpse;
+## active combat starts at 0.25 and scales with damaged/severed limbs + STAGGERED/PRONE up to 0.85 max).
+static func calculate_extraction_chance(
+	parts: Array[AnatomicalPartData],
+	part_hp_map: Dictionary,
+	is_incapacitated_or_dying: bool,
+	biology_state: GameEnums.TargetBiologyState,
+	is_staggered: bool,
+	is_prone: bool
+) -> float:
+	if is_incapacitated_or_dying or biology_state == GameEnums.TargetBiologyState.FRESH_CORPSE:
+		return 1.0
+
+	var chance: float = 0.25
+	var limb_slots: Array[GameEnums.AnatomicalSlot] = [
+		GameEnums.AnatomicalSlot.LEFT_ARM,
+		GameEnums.AnatomicalSlot.RIGHT_ARM,
+		GameEnums.AnatomicalSlot.LEFT_LEG,
+		GameEnums.AnatomicalSlot.RIGHT_LEG,
+	]
+	for part: AnatomicalPartData in parts:
+		if part == null or not (part.slot in limb_slots):
+			continue
+		var hp: int = int(part_hp_map.get(part.slot, 0))
+		if part.is_destroyed or hp <= 0:
+			chance += 0.15
+		elif float(hp) < float(maxi(1, part.max_hp)) * 0.5:
+			chance += 0.08
+
+	if is_prone:
+		chance += 0.25
+	elif is_staggered:
+		chance += 0.10
+
+	return clampf(chance, 0.25, 0.85)
+
+
+## W08-D Fix 3: Qualitative Extraction likelihood key for UI Banner (zero spreadsheet percentages).
+static func get_extraction_odds_label_key(chance: float) -> String:
+	if chance >= 0.999:
+		return "COMBAT_EXT_CHANCE_GUARANTEED"
+	if chance >= 0.70:
+		return "COMBAT_EXT_CHANCE_HIGH"
+	if chance >= 0.45:
+		return "COMBAT_EXT_CHANCE_EXPOSED"
+	return "COMBAT_EXT_CHANCE_LOW"

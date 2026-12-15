@@ -11,9 +11,11 @@ enum CombatState {
 	PLAYER_TURN,
 	ENEMY_TURN,
 	ENEMY_INCAPACITATED,
+	MORTALLY_WOUNDED,
 	VICTORY,
 	DEFEAT,
 	FLED,
+	SPARED_INCAPACITATED,
 }
 
 enum PlayerAction {
@@ -57,6 +59,7 @@ const ITEM_SUPPRESSOR_STRESS_RECOVERY: float = 10.0
 const ITEM_HEAL_AMOUNT: int = 20
 const ITEM_STRESS_RECOVERY: float = 15.0
 const EXTRACTION_CORRUPTION_GAIN: float = 5.0
+const EXTRACTION_FAIL_STRESS_PENALTY: float = 5.0
 const DISSONANT_CORRUPTION_SPIKE: float = 12.0
 const DISSONANT_STRESS_SPIKE: float = 10.0
 
@@ -82,7 +85,9 @@ signal attack_missed(attacker_is_player: bool, target_slot: GameEnums.Anatomical
 signal action_performed(action_id: StringName, target_slot: GameEnums.AnatomicalSlot, hit: bool, meta: Dictionary)
 signal enemy_action_performed(part_slot: GameEnums.AnatomicalSlot, intent: EnemyAIController.PartIntent, hit: bool, damage: int)
 signal enemy_incapacitated()
+signal enemy_mortally_wounded()
 signal enemy_decapitated()
+signal extraction_resisted()
 signal break_refund_triggered(slot: GameEnums.AnatomicalSlot, reason: String)
 signal overcast_executed(memory_id: StringName, kinesis_id: StringName, is_resonant: bool)
 signal spell_cast(kinesis_id: StringName, spell_id: StringName)
@@ -109,7 +114,9 @@ var enemy_incinerated: bool = false
 var enemy_bonus_armor: int = 0
 var collapse_episode_active: bool = false
 var extracted_while_incapacitated: bool = false
+var enemy_is_fresh_corpse: bool = false
 var last_action_hit: bool = true
+var last_extraction_succeeded: bool = false
 var ai_controller: EnemyAIController = EnemyAIController.new()
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -145,7 +152,9 @@ func start_combat(enemy_template: EnemyData, starting_player_hp: int = DEFAULT_P
 	turn_number = 0
 	collapse_episode_active = false
 	extracted_while_incapacitated = false
+	enemy_is_fresh_corpse = false
 	last_action_hit = true
+	last_extraction_succeeded = false
 
 	player_hp_changed.emit(player_hp, player_max_hp)
 	distance_changed.emit(current_distance)
@@ -227,7 +236,7 @@ func calculate_player_hit_chance(
 	base_accuracy: float,
 	is_sure_hit: bool = false
 ) -> float:
-	if is_sure_hit or state == CombatState.ENEMY_INCAPACITATED:
+	if is_sure_hit or state == CombatState.ENEMY_INCAPACITATED or state == CombatState.MORTALLY_WOUNDED:
 		return 1.0
 	var part: AnatomicalPartData = get_part(target_slot)
 	var penalty: float = part.evasion_penalty if part != null else 0.0
@@ -730,11 +739,32 @@ func perform_overcast(
 	)
 
 
+func get_extraction_success_chance() -> float:
+	if enemy_data == null:
+		return 0.0
+	var is_helpless: bool = (
+		state == CombatState.ENEMY_INCAPACITATED
+		or state == CombatState.MORTALLY_WOUNDED
+		or enemy_is_fresh_corpse
+	)
+	return ExtractionSystem.calculate_extraction_chance(
+		runtime_parts,
+		part_hp,
+		is_helpless,
+		enemy_data.biology_state,
+		is_enemy_staggered(),
+		is_enemy_prone()
+	)
+
+
 func perform_extract() -> bool:
 	if enemy_data == null:
 		return false
-	var is_incap: bool = (state == CombatState.ENEMY_INCAPACITATED)
-	if is_incap:
+	var is_helpless_window: bool = (
+		state == CombatState.ENEMY_INCAPACITATED
+		or state == CombatState.MORTALLY_WOUNDED
+	)
+	if is_helpless_window:
 		if extracted_while_incapacitated:
 			combat_log_message.emit("Neural residue already drained from immobilized target.")
 			return false
@@ -747,17 +777,31 @@ func perform_extract() -> bool:
 		is_enemy_brain_intact()
 	)
 	if not bool(check["allowed"]):
+		last_extraction_succeeded = false
 		combat_log_message.emit("Extraction denied: %s." % String(check["reason"]))
 		return false
 
-	if is_incap:
+	if is_helpless_window:
 		extracted_while_incapacitated = true
 	else:
 		_spend_ap(1)
 
+	# W08-D Fix 3: Dynamic Extraction probability (1.0 guaranteed if helpless/mortally wounded/fresh corpse; 0.25..0.85 active)
+	var chance: float = get_extraction_success_chance()
+	if not _roll_hit(chance):
+		last_action_hit = false
+		last_extraction_succeeded = false
+		MindViceManager.add_synaptic_stress(EXTRACTION_FAIL_STRESS_PENALTY)
+		extraction_resisted.emit()
+		action_performed.emit(&"extract_resisted", GameEnums.AnatomicalSlot.HEAD, false, {})
+		combat_log_message.emit("Extraction resisted! Target thrashes free (+%d Synaptic Stress)." % int(EXTRACTION_FAIL_STRESS_PENALTY))
+		intents_updated.emit(get_displayed_intents())
+		return true
+
 	GameState.add_exo_memory(enemy_data.exo_memory_tag, enemy_data.exo_memory_yield)
 	MindViceManager.add_corruption(EXTRACTION_CORRUPTION_GAIN)
 	last_action_hit = true
+	last_extraction_succeeded = true
 	action_performed.emit(&"extract", GameEnums.AnatomicalSlot.HEAD, true, { "band": GameState.extraction_band })
 	combat_log_message.emit(
 		"Extracted +%d Exo-Memory (+%d Corruption)." % [
@@ -769,26 +813,51 @@ func perform_extract() -> bool:
 	return true
 
 
-## W08-C: 0 AP clean coup-de-grâce from ENEMY_INCAPACITATED — preserves intact brain and ends in VICTORY.
+## W08-D Fix 2: 0 AP clean coup-de-grâce from ENEMY_INCAPACITATED or MORTALLY_WOUNDED.
+## Preserves intact brain & marks FRESH_CORPSE (keeping window open for POST_MORTEM Necromancer extraction!).
 func perform_finish_off() -> bool:
-	if state != CombatState.ENEMY_INCAPACITATED:
+	if state != CombatState.ENEMY_INCAPACITATED and state != CombatState.MORTALLY_WOUNDED:
 		return false
 	var torso: AnatomicalPartData = get_part(GameEnums.AnatomicalSlot.TORSO)
-	if torso != null:
+	if torso != null and not torso.is_destroyed:
 		part_hp[GameEnums.AnatomicalSlot.TORSO] = 0
 		torso.is_destroyed = true
 		part_destroyed.emit(GameEnums.AnatomicalSlot.TORSO)
+	if enemy_data != null:
+		enemy_data.biology_state = GameEnums.TargetBiologyState.FRESH_CORPSE
+	enemy_is_fresh_corpse = true
 	last_action_hit = true
 	action_performed.emit(&"finish_off", GameEnums.AnatomicalSlot.TORSO, true, {})
+
+	# Necromancer POST_MORTEM opportunity: keep window open on FRESH_CORPSE if not yet extracted!
+	if (
+		GameState.extraction_band == GameEnums.ExtractionBand.POST_MORTEM
+		and is_enemy_brain_intact()
+		and not extracted_while_incapacitated
+	):
+		state = CombatState.MORTALLY_WOUNDED
+		combat_log_message.emit("Coup-de-grace delivered — Fresh Corpse ready for Post-Mortem Extraction.")
+		enemy_mortally_wounded.emit()
+		return true
+
 	_complete_victory("CLEAN COUP DE GRACE (Brain Preserved)")
 	return true
 
 
-## W08-C: 0 AP spare/leave from ENEMY_INCAPACITATED — ends encounter immediately without extra Corruption.
-func perform_leave_it() -> bool:
-	if state != CombatState.ENEMY_INCAPACITATED:
+## W08-D Fix 2: 0 AP close-out from MORTALLY_WOUNDED -> VICTORY with Obols & permanent map neutralization.
+func perform_end_mortally_wounded_encounter() -> bool:
+	if state != CombatState.MORTALLY_WOUNDED:
 		return false
-	state = CombatState.FLED
+	_complete_victory("TARGET NEUTRALIZED")
+	return true
+
+
+## W08-D Fix 1: 0 AP spare/leave from ENEMY_INCAPACITATED (or MORTALLY_WOUNDED) -> SPARED_INCAPACITATED!
+## Permanently neutralizes enemy in world map so it NEVER re-triggers combat or regrows limbs.
+func perform_leave_it() -> bool:
+	if state != CombatState.ENEMY_INCAPACITATED and state != CombatState.MORTALLY_WOUNDED:
+		return false
+	state = CombatState.SPARED_INCAPACITATED
 	action_performed.emit(&"leave_it", GameEnums.AnatomicalSlot.TORSO, true, {})
 	combat_log_message.emit("Left the maimed creature agonizing in the dark.")
 	combat_ended.emit(state)
@@ -987,7 +1056,12 @@ func _damage_player(amount: int, log_text: String) -> void:
 
 
 func _check_victory_or_incapacitated() -> void:
-	if state == CombatState.VICTORY or state == CombatState.DEFEAT or state == CombatState.FLED:
+	if (
+		state == CombatState.VICTORY
+		or state == CombatState.DEFEAT
+		or state == CombatState.FLED
+		or state == CombatState.SPARED_INCAPACITATED
+	):
 		return
 
 	var torso: AnatomicalPartData = get_part(GameEnums.AnatomicalSlot.TORSO)
@@ -999,6 +1073,12 @@ func _check_victory_or_incapacitated() -> void:
 			break
 
 	if torso_dead or all_dead:
+		# W08-D Fix 2: If HEAD/brain is still intact, enter MORTALLY_WOUNDED extraction window instead of abrupt Victory!
+		if is_enemy_brain_intact():
+			state = CombatState.MORTALLY_WOUNDED
+			combat_log_message.emit("MORTALLY WOUNDED: Target collapses — brain intact for guaranteed Extraction or coup-de-grace.")
+			enemy_mortally_wounded.emit()
+			return
 		_complete_victory("TARGET NEUTRALIZED")
 		return
 

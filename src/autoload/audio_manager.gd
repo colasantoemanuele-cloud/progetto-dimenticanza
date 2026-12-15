@@ -1,12 +1,31 @@
 extends Node
 
-## Adaptive Audio Manager using Godot 4.8 native AudioStreamInteractive (ADR-013, ADR-016).
-## Seamlessly crossfades dark ambient Exploration <-> minimalist Industrial Combat beds,
-## drives a dynamic Mind Vice Heartbeat layer (CRACKED / FRACTURED / COLLAPSE), and plays layered SFX.
+## Adaptive 2-Layer Generative Horror Audio Manager (ADR-013, ADR-016, W08-D).
+## Layer 1: Ultra-subtle desolate sub-ambient bed (bgm_exploration.ogg) crossfading via AudioStreamInteractive
+##          with oppressive industrial combat bed (bgm_combat.ogg).
+## Layer 2: Randomized non-repeating pool of 10 atmospheric horror cues (assets/audio/ambient/amb_01..10.ogg)
+##          triggered at unpredictable 4.5s-15.0s intervals with pitch/volume variation during exploration,
+##          immediately suspended during combat.
+## Dynamic Mind Vice Heartbeat layer emerges progressively in CRACKED / FRACTURED / COLLAPSE thresholds.
 
 const MUSIC_EXPLORATION_PATH: String = "res://assets/audio/music/bgm_exploration.ogg"
 const MUSIC_COMBAT_PATH: String = "res://assets/audio/music/bgm_combat.ogg"
 const HEARTBEAT_SILENT_DB: float = -80.0
+const AMBIENT_MIN_WAIT_SEC: float = 4.5
+const AMBIENT_MAX_WAIT_SEC: float = 15.0
+
+const AMBIENT_CUE_PATHS: Array[String] = [
+	"res://assets/audio/ambient/amb_01.ogg",
+	"res://assets/audio/ambient/amb_02.ogg",
+	"res://assets/audio/ambient/amb_03.ogg",
+	"res://assets/audio/ambient/amb_04.ogg",
+	"res://assets/audio/ambient/amb_05.ogg",
+	"res://assets/audio/ambient/amb_06.ogg",
+	"res://assets/audio/ambient/amb_07.ogg",
+	"res://assets/audio/ambient/amb_08.ogg",
+	"res://assets/audio/ambient/amb_09.ogg",
+	"res://assets/audio/ambient/amb_10.ogg",
+]
 
 const SFX_PATHS: Dictionary = {
 	&"step": "res://assets/audio/sfx/sfx_step.wav",
@@ -22,12 +41,18 @@ const SFX_PATHS: Dictionary = {
 
 signal music_state_changed(new_state: StringName)
 signal distortion_changed(intensity: float)
+signal ambient_cue_triggered(cue_index: int)
 
 var _interactive_stream: AudioStreamInteractive = null
 var _music_player: AudioStreamPlayer = null
+var _ambient_cue_player: AudioStreamPlayer = null
 var _heartbeat_player: AudioStreamPlayer = null
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_cache: Dictionary = {}
+var _ambient_cues: Array[AudioStream] = []
+var _ambient_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _last_ambient_index: int = -1
+var _ambient_wait_timer: float = 5.0
 var _current_music_state: StringName = &"exploration"
 var _mind_vice_distortion: float = 0.0
 var _heartbeat_volume_db: float = HEARTBEAT_SILENT_DB
@@ -36,7 +61,9 @@ var _is_headless: bool = false
 
 func _ready() -> void:
 	_is_headless = (DisplayServer.get_name() == "headless")
+	_ambient_rng.randomize()
 	_setup_interactive_music()
+	_setup_ambient_cue_pool()
 	_setup_sfx_pool()
 	_setup_heartbeat_layer()
 	if not MindViceManager.mind_vice_updated.is_connected(_on_mind_vice_updated):
@@ -61,8 +88,6 @@ func _setup_interactive_music() -> void:
 	_interactive_stream.set_clip_auto_advance(1, AudioStreamInteractive.AUTO_ADVANCE_DISABLED)
 
 	_interactive_stream.initial_clip = 0
-	# Synchronized crossfade between Exploration <-> Combat (0.8s, zero clicks).
-	# External OST .ogg drop-in files at MUSIC_COMBAT_PATH work automatically without code changes.
 	_interactive_stream.add_transition(
 		0, 1,
 		AudioStreamInteractive.TRANSITION_FROM_TIME_IMMEDIATE,
@@ -81,8 +106,22 @@ func _setup_interactive_music() -> void:
 	_music_player = AudioStreamPlayer.new()
 	_music_player.name = "InteractiveMusicPlayer"
 	_music_player.stream = _interactive_stream
-	_music_player.volume_db = -4.0
+	_music_player.volume_db = -6.0
 	add_child(_music_player)
+
+
+func _setup_ambient_cue_pool() -> void:
+	_ambient_cues.clear()
+	for path: String in AMBIENT_CUE_PATHS:
+		var st: AudioStream = _load_audio_stream(path, false)
+		if st != null:
+			_ambient_cues.append(st)
+
+	_ambient_cue_player = AudioStreamPlayer.new()
+	_ambient_cue_player.name = "GenerativeAmbientCuePlayer"
+	_ambient_cue_player.volume_db = -9.0
+	add_child(_ambient_cue_player)
+	_ambient_wait_timer = _ambient_rng.randf_range(AMBIENT_MIN_WAIT_SEC, 8.5)
 
 
 func _setup_sfx_pool() -> void:
@@ -120,12 +159,55 @@ func _setup_heartbeat_layer() -> void:
 		_heartbeat_player.play()
 
 
+func _process(delta: float) -> void:
+	if _is_headless or _current_music_state != &"exploration" or _ambient_cues.is_empty():
+		return
+	if _ambient_cue_player != null and _ambient_cue_player.playing:
+		return
+	_ambient_wait_timer -= delta
+	if _ambient_wait_timer <= 0.0:
+		play_random_ambient_cue()
+		_ambient_wait_timer = _ambient_rng.randf_range(AMBIENT_MIN_WAIT_SEC, AMBIENT_MAX_WAIT_SEC)
+
+
+func get_ambient_cue_count() -> int:
+	return _ambient_cues.size()
+
+
+func pick_next_ambient_cue_index() -> int:
+	var count: int = _ambient_cues.size()
+	if count <= 0:
+		return -1
+	if count == 1:
+		return 0
+	var idx: int = _ambient_rng.randi_range(0, count - 1)
+	if idx == _last_ambient_index:
+		idx = (idx + 1 + _ambient_rng.randi_range(0, count - 2)) % count
+	return idx
+
+
+func play_random_ambient_cue() -> bool:
+	if _ambient_cues.is_empty() or _current_music_state != &"exploration":
+		return false
+	var idx: int = pick_next_ambient_cue_index()
+	if idx < 0:
+		return false
+	_last_ambient_index = idx
+	if not _is_headless and _ambient_cue_player != null:
+		_ambient_cue_player.stream = _ambient_cues[idx]
+		_ambient_cue_player.pitch_scale = _ambient_rng.randf_range(0.85, 1.12)
+		_ambient_cue_player.volume_db = _ambient_rng.randf_range(-11.0, -7.5)
+		_ambient_cue_player.play()
+	ambient_cue_triggered.emit(idx)
+	return true
+
+
 func _load_audio_stream(path: String, enable_loop: bool) -> AudioStream:
 	if not ResourceLoader.exists(path):
 		return null
 	var stream: AudioStream = ResourceLoader.load(path) as AudioStream
-	if enable_loop and stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = enable_loop
 	return stream
 
 
@@ -134,7 +216,15 @@ func play_music_state(state_name: StringName) -> void:
 		return
 	_current_music_state = state_name
 
+	# Suspend exploration ambient cue layer immediately on entering combat
+	if _current_music_state == &"combat":
+		if _ambient_cue_player != null and _ambient_cue_player.playing:
+			_ambient_cue_player.stop()
+	else:
+		_ambient_wait_timer = _ambient_rng.randf_range(AMBIENT_MIN_WAIT_SEC, AMBIENT_MAX_WAIT_SEC)
+
 	if _music_player != null and not _is_headless:
+		_music_player.volume_db = -6.5 if _current_music_state == &"exploration" else -3.5
 		if not _music_player.playing:
 			_music_player.play()
 		var playback: AudioStreamPlayback = _music_player.get_stream_playback()
@@ -170,8 +260,9 @@ func play_sfx(sfx_id: StringName, pitch_variance: float = 0.06) -> bool:
 func set_mind_vice_distortion(intensity: float) -> void:
 	_mind_vice_distortion = clampf(intensity, 0.0, 1.0)
 	if _music_player != null:
+		var base_db: float = -6.5 if _current_music_state == &"exploration" else -3.5
 		_music_player.pitch_scale = 1.0 - (_mind_vice_distortion * 0.08)
-		_music_player.volume_db = -4.0 - (_mind_vice_distortion * 2.5)
+		_music_player.volume_db = base_db - (_mind_vice_distortion * 2.5)
 	_update_heartbeat_from_intensity(_mind_vice_distortion)
 	distortion_changed.emit(_mind_vice_distortion)
 
@@ -189,7 +280,6 @@ func _update_heartbeat_from_intensity(intensity: float) -> void:
 	if clamped <= 0.01:
 		_heartbeat_volume_db = HEARTBEAT_SILENT_DB
 	else:
-		# Smoothly emerges from -22 dB (CRACKED) up to -3 dB (FRACTURED / COLLAPSE)
 		_heartbeat_volume_db = lerpf(-22.0, -3.0, clamped)
 	if _heartbeat_player != null:
 		_heartbeat_player.volume_db = _heartbeat_volume_db
