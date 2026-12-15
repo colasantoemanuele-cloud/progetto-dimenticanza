@@ -14,6 +14,7 @@ func before_each() -> void:
 func after_each() -> void:
 	GameState.reset_state()
 	MindViceManager.reset_for_new_run()
+	MemoryChainManager.reset_and_initialize()
 
 
 func test_initializes_exact_30_operational_memories_and_6_core_memories() -> void:
@@ -106,3 +107,74 @@ func test_core_overcast_and_vicarious_overcast_40_units() -> void:
 	assert_almost_eq(GameState.anatomy_system.assimilated_exo_memories, 5.0, 0.01)
 	assert_almost_eq(GameState.anatomy_system.sense_of_self, self_before - 12.0, 0.01)
 	assert_almost_eq(MindViceManager.livello_corruzione, cor_before + 10.0, 0.01)
+
+
+func test_optional_exo_memories_pure_personal_2_3_op_vs_hybrid_all_four_extraction_paths() -> void:
+	var extraction_bands: Array[GameEnums.ExtractionBand] = [
+		GameEnums.ExtractionBand.POST_MORTEM,
+		GameEnums.ExtractionBand.THETA_DELTA,
+		GameEnums.ExtractionBand.BETA_GAMMA,
+		GameEnums.ExtractionBand.LIMBIC_PREVERBAL,
+	]
+	for band: GameEnums.ExtractionBand in extraction_bands:
+		GameState.reset_state()
+		MindViceManager.reset_for_new_run()
+		MemoryChainManager.reset_and_initialize(&"weapon_autopsy_scalpel", &"tool_clinical_autopsy_case", "Elena")
+		GameState.core_memories = MemoryChainManager.build_default_core_memories("Elena")
+		assert_true(GameState.set_extraction_band(band))
+		assert_eq(GameState.get_exo_memory(GameEnums.ResonanceTag.PASSION), 0)
+
+		# 1. With 0 Exo-Memories: 1 AP spell requires 2 Operational Memories (rejects 1)
+		var fail_1ap: Dictionary = MemoryChainManager.pay_cast_cost(
+			GameEnums.ResonanceTag.PASSION, 1, [&"op_enemy_rat"], false, true
+		)
+		assert_false(bool(fail_1ap["ok"]), "1 AP Pure Personal cast for Extraction Path must require 2 Operational Memories.")
+
+		var ok_1ap: Dictionary = MemoryChainManager.pay_cast_cost(
+			GameEnums.ResonanceTag.PASSION, 1, [&"op_enemy_rat", &"op_enemy_hound"], false, true
+		)
+		assert_true(bool(ok_1ap["ok"]), "1 AP cast with 0 Exo must succeed by burning 2 Operational Memories.")
+		assert_eq(ok_1ap["mode"], &"pure_personal")
+		assert_eq(int(ok_1ap["exo_spent"]), 0)
+		assert_eq((ok_1ap["burned_operational_ids"] as Array).size(), 2)
+		assert_eq(MemoryChainManager.get_intact_operational_count(), 28)
+
+		# 2. With 0 Exo-Memories: 2 AP spell requires 3 Operational Memories (rejects 2)
+		var fail_2ap: Dictionary = MemoryChainManager.pay_cast_cost(
+			GameEnums.ResonanceTag.PASSION, 2, [&"op_item_morphine", &"op_item_bandage"], false, true
+		)
+		assert_false(bool(fail_2ap["ok"]), "2 AP Pure Personal cast for Extraction Path must require 3 Operational Memories.")
+
+		var ok_2ap: Dictionary = MemoryChainManager.pay_cast_cost(
+			GameEnums.ResonanceTag.PASSION,
+			2,
+			[&"op_item_morphine", &"op_item_bandage", &"op_item_splint"],
+			false,
+			true
+		)
+		assert_true(bool(ok_2ap["ok"]), "2 AP cast with 0 Exo must succeed by burning 3 Operational Memories.")
+		assert_eq(ok_2ap["mode"], &"pure_personal")
+		assert_eq(int(ok_2ap["exo_spent"]), 0)
+		assert_eq((ok_2ap["burned_operational_ids"] as Array).size(), 3)
+		assert_eq(MemoryChainManager.get_intact_operational_count(), 25)
+
+		# 3. With Exo-Memory available: Hybrid Mode burns 1 Op + 1 Exo
+		GameState.add_exo_memory(GameEnums.ResonanceTag.PASSION, 2)
+		var ok_hybrid: Dictionary = MemoryChainManager.pay_cast_cost(
+			GameEnums.ResonanceTag.PASSION, 2, [&"op_combat_odds"], false, true
+		)
+		assert_true(bool(ok_hybrid["ok"]), "Hybrid cast with Exo must burn 1 Op + 1 Exo even on 2 AP spell.")
+		assert_eq(ok_hybrid["mode"], &"hybrid")
+		assert_eq(int(ok_hybrid["exo_spent"]), 1)
+		assert_eq(GameState.get_exo_memory(GameEnums.ResonanceTag.PASSION), 1)
+		assert_eq(MemoryChainManager.get_intact_operational_count(), 24)
+
+		# 4. Player explicitly opts into Pure Personal (prefer_hybrid_exo = false) to save Exo
+		var ok_opt_pure: Dictionary = MemoryChainManager.pay_cast_cost(
+			GameEnums.ResonanceTag.PASSION, 1, [&"op_enemy_guard", &"op_enemy_patient"], false, false
+		)
+		assert_true(bool(ok_opt_pure["ok"]), "Explicit Pure Personal mode must save Exo-Memory and burn 2 Op.")
+		assert_eq(ok_opt_pure["mode"], &"pure_personal")
+		assert_eq(int(ok_opt_pure["exo_spent"]), 0)
+		assert_eq(GameState.get_exo_memory(GameEnums.ResonanceTag.PASSION), 1)
+		assert_eq(MemoryChainManager.get_intact_operational_count(), 22)

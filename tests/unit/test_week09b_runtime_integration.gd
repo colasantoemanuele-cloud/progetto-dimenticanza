@@ -23,6 +23,7 @@ func after_each() -> void:
 	MetaSaveManager.set_storage_root(MetaSaveManager.DEFAULT_STORAGE_ROOT)
 	GameState.reset_state()
 	MindViceManager.reset_for_new_run()
+	MemoryChainManager.reset_and_initialize()
 
 
 func _cleanup_save_dir() -> void:
@@ -300,3 +301,41 @@ func test_meta_save_v2_roundtrip_preserves_scars_memories_inventory_and_anatomy(
 	assert_almost_eq(GameState.inventory_system.hepatic_toxicity, 45.0, 0.01)
 	assert_true(&"graft_hound_mucosa" in GameState.inventory_system.harvested_grafts)
 	assert_eq(GameState.anatomy_system.get_regional_mod(BodyModificationData.BodyLayer.SKIN, GameEnums.AnatomicalSlot.LEFT_ARM).mod_id, &"reg_necro_arm")
+
+
+func test_combat_manager_casts_kinesis_without_exo_in_pure_personal_mode() -> void:
+	var orig: OriginData = ResourceLoader.load("res://data/origins/origin_telepath.tres") as OriginData
+	GameState.initialize_from_clinical_intake(orig, GameEnums.MacroKinesisSchool.ATMOKINESIS, false)
+	GameState.awaken_kinesis()
+	assert_eq(GameState.get_exo_memory(GameEnums.ResonanceTag.PASSION), 0)
+
+	var enemy: EnemyData = _make_test_enemy(&"enemy_test_pure", GameEnums.TargetBiologyState.AWAKE_HUMAN, GameEnums.ResonanceTag.PASSION)
+	enemy.parts[2].max_hp = 120 # Ensure enemy survives all 3 cast verification strikes
+	var cm: CombatManager = CombatManager.new()
+	add_child_autofree(cm)
+	cm.rng.seed = 42
+	cm.start_combat(enemy)
+
+	var kin: KinesisData = GameState.unlocked_kinesis[0]
+	var sp_1ap: KinesisSpellData = kin.spells[0] # Impulso Termico (1 AP)
+	var sp_2ap: KinesisSpellData = kin.spells[1] # Onda Barometrica (2 AP)
+	assert_eq(sp_1ap.ap_cost, 1)
+	assert_eq(sp_2ap.ap_cost, 2)
+
+	# 0 Exo: 1 AP spell with 1 Op fails; with 2 Op succeeds
+	assert_false(cm.perform_kinesis_spell(kin, sp_1ap, GameEnums.AnatomicalSlot.TORSO, [&"op_enemy_rat"], false, true))
+	assert_true(cm.perform_kinesis_spell(kin, sp_1ap, GameEnums.AnatomicalSlot.TORSO, [&"op_enemy_rat", &"op_enemy_hound"], false, true))
+	assert_eq(MemoryChainManager.get_intact_operational_count(), 29) # +1 enemy_test_pure discovered, -2 burned
+
+	# Next turn: 2 AP spell with 0 Exo requires 3 Operational Memories
+	cm.current_ap = 2
+	assert_false(cm.perform_kinesis_spell(kin, sp_2ap, GameEnums.AnatomicalSlot.TORSO, [&"op_item_morphine", &"op_item_bandage"], false, true))
+	assert_true(cm.perform_kinesis_spell(kin, sp_2ap, GameEnums.AnatomicalSlot.TORSO, [&"op_item_morphine", &"op_item_bandage", &"op_item_splint"], false, true))
+	assert_eq(MemoryChainManager.get_intact_operational_count(), 26)
+
+	# With Exo available: Hybrid Mode burns 1 Op + 1 Exo
+	GameState.add_exo_memory(GameEnums.ResonanceTag.PASSION, 1)
+	cm.current_ap = 2
+	assert_true(cm.perform_kinesis_spell(kin, sp_2ap, GameEnums.AnatomicalSlot.TORSO, [&"op_combat_odds"], false, true))
+	assert_eq(GameState.get_exo_memory(GameEnums.ResonanceTag.PASSION), 0)
+	assert_eq(MemoryChainManager.get_intact_operational_count(), 25)
