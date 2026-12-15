@@ -31,8 +31,12 @@
 
 - **Pre-Awakening Lock:** If `not GameState.is_kinesis_awakened`, all Kinesis spell casts and Overcasts fail cleanly (`"Kinesis remains sealed"`), and `CombatScene` displays the Kinesis/Overcast dock buttons as sealed/disabled.
 - **Equipment-Driven Combat:** Physical attacks read `InventorySystem.equipped_weapon` (`base_damage`, `sever_multiplier`, `accuracy_modifier`, `armor_penetration`, `valid_distances`, `can_incinerate_corpse`); player defense reads `InventorySystem.get_total_equipment_dr()` + `BodyAnatomySystem.get_total_damage_reduction()`; consumables execute via `InventorySystem.consume_registered_item()` when registered (preserving fallback for legacy item IDs).
-- **Kinesis Casting via `MemoryChainManager`:**
-  - `perform_kinesis_spell(kinesis, spell, target_slot, chosen_op_memory_ids, use_parasite)` enforces `MemoryChainManager.pay_cast_cost(...)` when operational memory IDs / parasite flag are supplied or `clinical_intake_completed` is active.
+- **Kinesis Casting via `MemoryChainManager` (Exo-Memorie Facoltative):**
+  - `perform_kinesis_spell(kinesis, spell, target_slot, chosen_op_memory_ids, use_parasite, prefer_hybrid_exo)` enforces `MemoryChainManager.pay_cast_cost(...)`:
+    - **Extraction Paths (`BETA_GAMMA`, `THETA_DELTA`, `POST_MORTEM`, `LIMBIC_PREVERBAL`):**
+      - *Hybrid Mode* (`prefer_hybrid_exo == true` & matching Exo `>= 1`): `1 Operational Memory` (or `1 Parasite`) + `1 matching Exo-Memory`.
+      - *Pure Personal Mode* (`prefer_hybrid_exo == false` or `0` matching Exo): **`2 Operational Memories`** (1 AP) or **`3 Operational Memories`** (2 AP), `0` Exo-Memories required.
+    - **Inextractor (`NONE`):** Specialized reduced pure personal cost: **`1 Operational Memory`** (1 AP) or **`2 Operational Memories`** (2 AP); cannot use Exo-Memories or Parasites.
   - `perform_overcast(memory, kinesis, target_slot)`: `0 AP`, `Sure-Hit`, ignores Guard/armor, `x2` damage & sever, burns Core Memory permanently, raises `cap_dimenticanza` & `false_vacuum_instability`.
   - `perform_vicarious_overcast(kinesis, target_slot)`: `0 AP`, `Sure-Hit`, ignores Guard/armor, `x2` damage & sever, burns `40.0` `assimilated_exo_memories` (`-12% Sense of Self`, `+10% Corruption`). Below `25% Sense of Self` (*Ego Dissolto*), Overcast modal masks Core vs Assimilated entries identically.
 - **Surgical Excision on Victory:** `_complete_victory()` evaluates `SurgicalLootSystem.evaluate_enemy_excision(...)` using `InventorySystem.get_excision_clean_threshold()`, stores `last_excision_loot`, deposits clean grafts and damaged materials into `InventorySystem`, and emits `surgical_loot_harvested(loot)`.

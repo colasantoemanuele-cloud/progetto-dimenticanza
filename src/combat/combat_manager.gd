@@ -632,13 +632,14 @@ func perform_wide_cleave(primary_slot: GameEnums.AnatomicalSlot = GameEnums.Anat
 
 
 ## ADR-003, ADR-027 v2 & Week 09B: Casts an individual KinesisSpellData.
-## Enforces GameState.is_kinesis_awakened and integrates MemoryChainManager Operational/Parasite cast economy.
+## Enforces GameState.is_kinesis_awakened and integrates MemoryChainManager Hybrid / Pure Personal / Parasite cast economy.
 func perform_kinesis_spell(
 	kinesis: KinesisData,
 	spell: KinesisSpellData,
 	target_slot: GameEnums.AnatomicalSlot = GameEnums.AnatomicalSlot.TORSO,
 	chosen_op_memory_ids: Array[StringName] = [],
-	use_parasite: bool = false
+	use_parasite: bool = false,
+	prefer_hybrid_exo: bool = true
 ) -> bool:
 	if kinesis == null or spell == null:
 		return false
@@ -661,7 +662,8 @@ func perform_kinesis_spell(
 			kinesis.resonance_tag,
 			spell.ap_cost,
 			chosen_op_memory_ids,
-			use_parasite
+			use_parasite,
+			prefer_hybrid_exo
 		)
 		if not bool(payment.get("ok", false)):
 			combat_log_message.emit("Cannot channel %s: %s." % [LocalizationManager.translate_key(spell.name_key), String(payment.get("reason", "INSUFFICIENT_MEMORIES"))])

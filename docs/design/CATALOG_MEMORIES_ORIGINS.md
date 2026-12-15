@@ -31,8 +31,9 @@ Nessun questionario casuale: per massimizzare la rigiocabilità, il giocatore sc
 
 **Regola Fondamentale:** Non esistono ricordi "spazzatura" (Telomeri). Il protagonista vive ne *La Tela* da anni e inizia la partita con **30 Ricordi Operativi** concreti. **Ogni singolo lancio di Cinesi brucia permanentemente una memoria importante**, costringendo il giocatore a usare la magia con parsimonia disperata e a cercare continuamente nuove esperienze forti o segreti di lore per ricaricare il proprio carburante.
 
-* **Lancio Standard:** `1 Ricordo Operativo (scelto dal giocatore)` **+** `1 Ricordo Esterno (Tag della propria Macro-Scuola)`.
-* **Regola Inestrattore:** non usando Ricordi Esterni, paga interamente con i propri **Ricordi Operativi** (`1` per mosse da 1 AP, `2` per mosse da 2 AP). Non può creare Ricordi Parassiti.
+* **Classi Estrattive — Modalità Ibrida *(con Exo-Memoria del Tag della Macro-Scuola)*:** `1 Ricordo Operativo (scelto dal giocatore)` **+** `1 Ricordo Esterno (Tag della propria Macro-Scuola)`.
+* **Classi Estrattive — Modalità Pura / Senza Exo-Memorie *(Exo-Memorie facoltative)*:** qualsiasi classe può lanciare Cinesi anche con `0` Exo-Memorie sostituendo la quota esterna con Ricordi Operativi personali extra: **`2 Ricordi Operativi`** per mosse da `1 AP`, **`3 Ricordi Operativi`** per mosse da `2 AP`.
+* **Regola Inestrattore (*Il Paziente Zero*):** specializzato nel lancio puro senza estrazione a costo ridotto — paga interamente con i propri **Ricordi Operativi** (`1` per mosse da `1 AP`, `2` per mosse da `2 AP`). Non può usare Exo-Memorie né creare Ricordi Parassiti.
 * **Ricordi Parassiti *(Tag Esterno Sbagliato)*:** i Ricordi Esterni con Tag diverso dalla propria scuola non si filtrano né si barattano. Possono essere forzati nella memoria personale al rapporto **`2 Esterni -> 1 Ricordo Parassita`** (efficienza 50%), spendibile al posto di un Ricordo Operativo per evitare l'amnesia `???`, ma erodendo **`Sense of Self`** e alzando la **Corruzione**.
 * **Regola "Smemorato, non cieco":** quando bruci un Ricordo Operativo, icone, sprite e geometrie restano visibili, ma **nome, statistiche, descrizioni e numeri diventano `???` permanentemente per tutta la run** (irreversibile, non riapprendibile).
 

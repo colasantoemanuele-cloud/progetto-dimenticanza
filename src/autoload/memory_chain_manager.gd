@@ -551,46 +551,58 @@ func convert_wrong_exo_to_parasite(
 	return true
 
 
-## Spends cast cost according to Phase 2.5 economy (Standard vs Inextractor vs Parasite Memory).
+## Computes how many Operational Memories must be sacrificed for a given cast mode.
+## - Inextractor (NONE): 1 (1 AP) / 2 (2 AP)
+## - Extraction Paths Hybrid (with matching Exo): 1
+## - Extraction Paths Pure Personal (0 Exo or player opts to save Exo): 2 (1 AP) / 3 (2 AP)
+func get_required_operational_count(
+	ap_cost: int,
+	use_hybrid_exo: bool,
+	is_inextractor: bool = false
+) -> int:
+	var clamped_ap: int = clampi(ap_cost, 1, 2)
+	if is_inextractor:
+		return clamped_ap
+	if use_hybrid_exo:
+		return 1
+	return 2 if clamped_ap == 1 else 3
+
+
+## Spends cast cost according to Phase 2.5 + Optional Exo-Memory economy:
+## - Inextractor: 1 Op (1 AP) / 2 Op (2 AP), no Exo/Parasite.
+## - Extraction Paths Hybrid: 1 Op (or 1 Parasite) + 1 matching Exo.
+## - Extraction Paths Pure Personal (when 0 Exo or prefer_hybrid_exo == false): 2 Op (1 AP) / 3 Op (2 AP).
 func pay_cast_cost(
 	school_tag: GameEnums.ResonanceTag,
 	ap_cost: int,
 	chosen_op_memory_ids: Array[StringName] = [],
-	use_parasite: bool = false
+	use_parasite: bool = false,
+	prefer_hybrid_exo: bool = true
 ) -> Dictionary:
 	var is_inextractor: bool = (GameState.extraction_band == GameEnums.ExtractionBand.NONE)
 
-	# Inextractor rule: pays strictly with Operational Memories (1 for 1 AP, 2 for 2 AP); cannot use Exo or Parasite.
+	# 1. Inextractor: specialized pure personal cast (1 Op for 1 AP, 2 Op for 2 AP; no Exo/Parasite)
 	if is_inextractor:
 		if use_parasite:
 			return { "ok": false, "reason": "INEXTRACTOR_NO_PARASITE" }
-		var needed: int = clampi(ap_cost, 1, 2)
-		if chosen_op_memory_ids.size() < needed:
-			return { "ok": false, "reason": "INSUFFICIENT_OPERATIONAL_MEMORIES" }
-		var unique_ids: Array[StringName] = []
-		for mid: StringName in chosen_op_memory_ids:
-			var mem: OperationalMemoryData = get_operational_memory(mid)
-			if mem == null or mem.is_burned or mid in unique_ids:
-				return { "ok": false, "reason": "INVALID_OPERATIONAL_MEMORY" }
-			unique_ids.append(mid)
-			if unique_ids.size() >= needed:
-				break
-		if unique_ids.size() < needed:
-			return { "ok": false, "reason": "INSUFFICIENT_OPERATIONAL_MEMORIES" }
-		for mid: StringName in unique_ids:
+		var needed_inex: int = get_required_operational_count(ap_cost, false, true)
+		var validated_inex: Array[StringName] = _validate_unique_intact_ids(chosen_op_memory_ids, needed_inex)
+		if validated_inex.size() < needed_inex:
+			return { "ok": false, "reason": "INSUFFICIENT_OPERATIONAL_MEMORIES", "required": needed_inex }
+		for mid: StringName in validated_inex:
 			burn_operational_memory(mid)
 		return {
 			"ok": true,
-			"burned_operational_ids": unique_ids,
+			"mode": &"inextractor_pure",
+			"burned_operational_ids": validated_inex,
 			"exo_spent": 0,
 			"parasite_spent": 0,
 		}
 
-	# Standard Extraction Paths: 1 Exo-Memory (matching school_tag) + (1 Operational Memory OR 1 Parasite Memory).
-	if GameState.get_exo_memory(school_tag) < 1:
-		return { "ok": false, "reason": "INSUFFICIENT_MATCHING_EXO_MEMORY" }
-
+	# 2. Extraction Paths — Parasite Memory substitution (1 Parasite + 1 matching Exo)
 	if use_parasite:
+		if GameState.get_exo_memory(school_tag) < 1:
+			return { "ok": false, "reason": "INSUFFICIENT_MATCHING_EXO_MEMORY" }
 		if parasite_memories < 1:
 			return { "ok": false, "reason": "NO_PARASITE_MEMORY" }
 		GameState.spend_exo_memory(school_tag, 1)
@@ -601,26 +613,56 @@ func pay_cast_cost(
 		MindViceManager.add_corruption(PARASITE_CORRUPTION_GAIN)
 		return {
 			"ok": true,
+			"mode": &"parasite_hybrid",
 			"burned_operational_ids": [],
 			"exo_spent": 1,
 			"parasite_spent": 1,
 		}
 
-	if chosen_op_memory_ids.is_empty():
-		return { "ok": false, "reason": "NO_OPERATIONAL_MEMORY_SELECTED" }
-	var target_id: StringName = chosen_op_memory_ids[0]
-	var target_mem: OperationalMemoryData = get_operational_memory(target_id)
-	if target_mem == null or target_mem.is_burned:
-		return { "ok": false, "reason": "INVALID_OPERATIONAL_MEMORY" }
+	# 3. Extraction Paths — Hybrid Mode (1 Operational + 1 matching Exo) when requested and Exo available
+	var has_matching_exo: bool = GameState.get_exo_memory(school_tag) >= 1
+	if prefer_hybrid_exo and has_matching_exo:
+		var validated_hyb: Array[StringName] = _validate_unique_intact_ids(chosen_op_memory_ids, 1)
+		if validated_hyb.is_empty():
+			return { "ok": false, "reason": "NO_OPERATIONAL_MEMORY_SELECTED", "required": 1 }
+		GameState.spend_exo_memory(school_tag, 1)
+		burn_operational_memory(validated_hyb[0])
+		return {
+			"ok": true,
+			"mode": &"hybrid",
+			"burned_operational_ids": validated_hyb,
+			"exo_spent": 1,
+			"parasite_spent": 0,
+		}
 
-	GameState.spend_exo_memory(school_tag, 1)
-	burn_operational_memory(target_id)
+	# 4. Extraction Paths — Pure Personal Mode (0 Exo or player chose Pure): 2 Op (1 AP) / 3 Op (2 AP)
+	var needed_pure: int = get_required_operational_count(ap_cost, false, false)
+	var validated_pure: Array[StringName] = _validate_unique_intact_ids(chosen_op_memory_ids, needed_pure)
+	if validated_pure.size() < needed_pure:
+		return { "ok": false, "reason": "INSUFFICIENT_OPERATIONAL_MEMORIES", "required": needed_pure }
+	for mid: StringName in validated_pure:
+		burn_operational_memory(mid)
 	return {
 		"ok": true,
-		"burned_operational_ids": [target_id],
-		"exo_spent": 1,
+		"mode": &"pure_personal",
+		"burned_operational_ids": validated_pure,
+		"exo_spent": 0,
 		"parasite_spent": 0,
 	}
+
+
+func _validate_unique_intact_ids(candidates: Array[StringName], required_count: int) -> Array[StringName]:
+	var unique_ids: Array[StringName] = []
+	for mid: StringName in candidates:
+		var mem: OperationalMemoryData = get_operational_memory(mid)
+		if mem == null or mem.is_burned or mid in unique_ids:
+			return []
+		unique_ids.append(mid)
+		if unique_ids.size() >= required_count:
+			break
+	if unique_ids.size() < required_count:
+		return []
+	return unique_ids
 
 
 ## Standard Core Memory Overcast: burns 1 Core Memory permanently, adds Oblivion cap & Instability.
