@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="OriginData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/origin_data.gd" id="1_od"]
+
+[resource]
+script = ExtResource("1_od")
+origin_id = &"origin_necromancer"
+name_key = "Il Chirurgo d'Obitorio"
+subtitle_key = "Necromante — Banda Post-Mortem"
+description_key = "Esperto di autopsie e conservazione dei cadaveri freschi. Estrae memorie residue dai defunti a cranio intatto."
+beloved_name_key = "Elena"
+extraction_band = 3
+can_snc_tune = true
+starting_obols = 20
+starter_weapon_id = &"weapon_autopsy_scalpel"
+starter_weapon_name = "Bisturi da Autopsia"
+option_a_graft_ids = Array[StringName]([&"graft_bone_phalanges", &"graft_vitrified_eye"])
+option_a_label = "Innesto Chirurgico [NECRO]"
+option_a_description = "Falangi d'Osso Affilato (mano) oppure Bulbo Vetrificato d'Obitorio (occhio)."
+option_b_tool_id = &"tool_clinical_autopsy_case"
+option_b_label = "Valigetta da Autopsia Clinica (0 Innesti)"
+option_b_description = "Migliora estrazioni post-mortem, chiude 1 emorragia/settore gratis, apre serrature cliniche. Run Umana Pura."
+starting_dissociation = 0.0

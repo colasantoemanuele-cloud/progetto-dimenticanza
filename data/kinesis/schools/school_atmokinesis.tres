@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="KinesisData" load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_data.gd" id="1_kd"]
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="2_ks"]
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="3_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_base_impulso_termico.tres" id="4_b"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_base_onda_barometrica.tres" id="5_b"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_base_velo_pressurizzato.tres" id="6_b"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_path_rigor_istantaneo.tres" id="7_p"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_path_febbre_onirica.tres" id="8_p"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_path_sottrazione_d_aria.tres" id="9_p"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_path_viscosita_abissale.tres" id="10_p"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_atmokinesis_path_defibrillazione_sinaptica.tres" id="11_p"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_criocineta.tres" id="12_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_bose_einstein.tres" id="13_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_superfluido.tres" id="14_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_pirocineta.tres" id="15_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_plasmacineta.tres" id="16_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_magmacineta.tres" id="17_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_aerocineta.tres" id="18_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_fonocineta.tres" id="19_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_barocineta.tres" id="20_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_idrocineta.tres" id="21_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_parassitocineta.tres" id="22_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_leviatano.tres" id="23_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_elettrocineta.tres" id="24_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_magnetocineta.tres" id="25_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_atmokinesis_fotocineta.tres" id="26_s"]
+
+[resource]
+script = ExtResource("1_kd")
+kinesis_id = &"school_atmokinesis"
+name_key = "Atmokinesis"
+description_key = "Macro-Scuola Atmokinesis (CATALOG_KINESIS.md)"
+macro_school = 1
+resonance_tag = 2
+ap_cost_minor = 1
+ap_cost_heavy = 2
+buffer_cost = 8
+base_damage = 14
+spells = Array[ExtResource("2_ks")]([ExtResource("4_b"), ExtResource("5_b"), ExtResource("6_b")])
+extraction_path_spells = Array[ExtResource("2_ks")]([ExtResource("7_p"), ExtResource("8_p"), ExtResource("9_p"), ExtResource("10_p"), ExtResource("11_p")])
+specializations = Array[ExtResource("3_sd")]([ExtResource("12_s"), ExtResource("13_s"), ExtResource("14_s"), ExtResource("15_s"), ExtResource("16_s"), ExtResource("17_s"), ExtResource("18_s"), ExtResource("19_s"), ExtResource("20_s"), ExtResource("21_s"), ExtResource("22_s"), ExtResource("23_s"), ExtResource("24_s"), ExtResource("25_s"), ExtResource("26_s")])

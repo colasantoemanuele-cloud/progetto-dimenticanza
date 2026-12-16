@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_space_06_collapsed_floor"
+title_key = "Baratro / Pavimento Crollato"
+inspect_text_key = "Baratro / Pavimento Crollato — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"bridge_chasm": {
+"min_rank": 2,
+"outcome_text_key": "Tendi un ponte spaziale attraversando il vuoto indenne.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_space_06_collapsed_floor",
+"grants_obols": 10
+}
+}

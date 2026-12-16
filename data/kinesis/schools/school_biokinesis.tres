@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="KinesisData" load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_data.gd" id="1_kd"]
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="2_ks"]
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="3_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_base_lancia_ematica.tres" id="4_b"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_base_lussazione.tres" id="5_b"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_base_sifone_viscerale.tres" id="6_b"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_path_pressione_arteriosa.tres" id="7_p"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_path_innesto_chimera.tres" id="8_p"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_path_cortocircuito_algico.tres" id="9_p"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_path_spore_sedative.tres" id="10_p"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_path_picco_tiroideo.tres" id="11_p"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_ematocineta.tres" id="12_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_necrocineta.tres" id="13_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_lich.tres" id="14_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_genocineta.tres" id="15_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_onirocineta.tres" id="16_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_cefalofago.tres" id="17_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_illusocineta.tres" id="18_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_algocineta.tres" id="19_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_burattinaio_neurale.tres" id="20_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_micocineta.tres" id="21_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_ratking_ratqueen.tres" id="22_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_licantropo.tres" id="23_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_egocineta.tres" id="24_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_clonocineta.tres" id="25_s"]
+[ext_resource type="Resource" path="res://data/kinesis/specializations/spec_biokinesis_medico_della_peste.tres" id="26_s"]
+
+[resource]
+script = ExtResource("1_kd")
+kinesis_id = &"school_biokinesis"
+name_key = "Biokinesis"
+description_key = "Macro-Scuola Biokinesis (CATALOG_KINESIS.md)"
+macro_school = 0
+resonance_tag = 1
+ap_cost_minor = 1
+ap_cost_heavy = 2
+buffer_cost = 8
+base_damage = 14
+spells = Array[ExtResource("2_ks")]([ExtResource("4_b"), ExtResource("5_b"), ExtResource("6_b")])
+extraction_path_spells = Array[ExtResource("2_ks")]([ExtResource("7_p"), ExtResource("8_p"), ExtResource("9_p"), ExtResource("10_p"), ExtResource("11_p")])
+specializations = Array[ExtResource("3_sd")]([ExtResource("12_s"), ExtResource("13_s"), ExtResource("14_s"), ExtResource("15_s"), ExtResource("16_s"), ExtResource("17_s"), ExtResource("18_s"), ExtResource("19_s"), ExtResource("20_s"), ExtResource("21_s"), ExtResource("22_s"), ExtResource("23_s"), ExtResource("24_s"), ExtResource("25_s"), ExtResource("26_s")])

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_void_04_suspicious_npc"
+title_key = "PNG Sospettoso (Cattiva Differita)"
+inspect_text_key = "PNG Sospettoso (Cattiva Differita) — richiede intervento cinetico o strumento adeguato."
+outcome_type = 0
+one_shot = true
+reactive_world_tags = {
+&"erase_suspicion": {
+"min_rank": 1,
+"outcome_text_key": "Cancelli gli ultimi istanti azzerando l'ostilità.",
+"outcome_type": 0,
+"sets_flag": &"resolved_int_void_04_suspicious_npc",
+"grants_obols": 0
+}
+}

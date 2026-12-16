@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_space_03_pressure_plate"
+title_key = "Pedana a Pressione & Trappola"
+inspect_text_key = "Pedana a Pressione & Trappola — richiede intervento cinetico o strumento adeguato."
+outcome_type = 0
+one_shot = true
+reactive_world_tags = {
+&"press_plate": {
+"min_rank": 1,
+"outcome_text_key": "Attivi la pedana a distanza disinnescando il meccanismo.",
+"outcome_type": 0,
+"sets_flag": &"resolved_int_space_03_pressure_plate",
+"grants_obols": 0
+}
+}

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_spacekinesis_sig_filo_d_assoluto.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_spacekinesis_recisore"
+name_key = "Recisore"
+macro_school = 2
+extraction_band = 1
+is_pure_path = false
+passive_id = &"passive_recisore"
+passive_description_key = "Affila armi e amplifica amputazione."
+signature_spell = ExtResource("2_sp")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="OriginData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/origin_data.gd" id="1_od"]
+
+[resource]
+script = ExtResource("1_od")
+origin_id = &"origin_oneirophage"
+name_key = "L'Insonne del Reparto"
+subtitle_key = "Onirofago — Banda Theta-Delta"
+description_key = "Attraversa le soglie del sonno e del coma chimico per drenare memorie oniriche ad alta densità emotiva."
+beloved_name_key = "Elena"
+extraction_band = 2
+can_snc_tune = true
+starting_obols = 20
+starter_weapon_id = &"weapon_autopsy_scalpel"
+starter_weapon_name = "Lama Leggera"
+option_a_graft_ids = Array[StringName]([&"graft_mercury_iris"])
+option_a_label = "Iride di Mercurio Liquido [ONIRICO]"
+option_a_description = "Innesto oculare onirico: mostra vulnerabilità Theta-Delta e fessure latenti."
+option_b_tool_id = &"tool_calibrated_ether_inhaler"
+option_b_label = "Inalatore d'Etere Tarato (0 Innesti)"
+option_b_description = "Apre finestre Theta-Delta in combattimento e rivela simboli onirici in mappa (ricaricabile). Run Umana Pura."
+starting_dissociation = 0.0

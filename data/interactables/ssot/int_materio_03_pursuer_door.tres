@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_materio_03_pursuer_door"
+title_key = "Porta Saldabile Anti-Inseguitore"
+inspect_text_key = "Porta Saldabile Anti-Inseguitore — richiede intervento cinetico o strumento adeguato."
+outcome_type = 0
+one_shot = true
+reactive_world_tags = {
+&"weld_door": {
+"min_rank": 1,
+"outcome_text_key": "Saldi la porta bloccando l'inseguitore dietro di te.",
+"outcome_type": 0,
+"sets_flag": &"resolved_int_materio_03_pursuer_door",
+"grants_obols": 0
+}
+}

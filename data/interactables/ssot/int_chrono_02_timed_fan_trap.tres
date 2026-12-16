@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_chrono_02_timed_fan_trap"
+title_key = "Ventola Mortale Sincronizzata"
+inspect_text_key = "Ventola Mortale Sincronizzata — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"halt_trap": {
+"min_rank": 1,
+"outcome_text_key": "Congeli le pale in stasi locale attraversando la sala.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_chrono_02_timed_fan_trap",
+"grants_obols": 10
+}
+}

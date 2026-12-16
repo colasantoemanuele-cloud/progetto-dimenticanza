@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_cannone_a_siringhe_pressione_alta"
+name_key = "Cannone a Siringhe Pressione-Alta"
+description_key = "Inietta 2 fiale contemporaneamente o spara getto d'acido concentrato che scioglie corazze."
+tier = 3
+obol_value = 36
+operational_memory_id = &"op_item_weapon_cannone_a_siringhe_pressione_alta"
+valid_distances = Array[int]([1, 2])
+base_damage = 13
+sever_multiplier = 0.8
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = true

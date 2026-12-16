@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_balestra_a_siringhe"
+name_key = "Balestra a Siringhe"
+description_key = "Spara fiale di Sedativo, Etere o Veleno a distanza (apre finestre Estrazione)."
+tier = 1
+obol_value = 12
+operational_memory_id = &"op_item_weapon_balestra_a_siringhe"
+valid_distances = Array[int]([1, 2])
+base_damage = 9
+sever_multiplier = 0.5
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = false

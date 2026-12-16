@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="KinesisSpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="1_ks"]
+
+[resource]
+script = ExtResource("1_ks")
+spell_id = &"spell_materiokinesis_base_filo_di_sutura"
+name_key = "Filo di Sutura"
+description_key = "Lega un arto con fili metallici: riduce danno dell'arto e impedisce cambio distanza. | Out of combat: Ripara valvole, ricuce cavi o scassina serrature/reliquiari d'ottone (`pick_lock`)."
+macro_school = 4
+spell_tier = 0
+required_band = 0
+specialization_id = &""
+required_lobe = 4
+ap_cost = 1
+buffer_cost = 6
+corruption_cost = 0.0
+base_damage = 12
+sever_multiplier = 1.0
+base_accuracy = 0.9
+is_sure_hit = false
+is_multi_part_cleave = false
+applies_bleed = false
+heals_self = 0
+self_armor_bonus = 0
+can_incinerate_corpse = false
+requires_target = true
+world_tags = Array[StringName]([&"pick_lock", &"suture_flesh", &"repair_valve"])
+world_use_description_key = "Ripara valvole, ricuce cavi o scassina serrature/reliquiari d'ottone (`pick_lock`)."
+rank_3_tactical_modifier_key = "RANK3_MASTERY_SPELL_MATERIOKINESIS_BASE_FILO_DI_SUTURA"
+rank_3_sure_hit_on_wounded = true
+rank_3_silent_world_use = true

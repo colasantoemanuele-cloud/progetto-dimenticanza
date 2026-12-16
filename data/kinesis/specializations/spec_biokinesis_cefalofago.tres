@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_sig_suzione_cefalica.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_biokinesis_cefalofago"
+name_key = "Cefalofago"
+macro_school = 0
+extraction_band = 2
+is_pure_path = false
+passive_id = &"passive_cefalofago"
+passive_description_key = "Mosse su `HEAD` alterano fluido cerebrospinale senza spaccare cranio (bonus precisione + Estrazione a distanza)."
+signature_spell = ExtResource("2_sp")

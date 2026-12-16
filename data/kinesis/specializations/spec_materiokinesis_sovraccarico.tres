@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_materiokinesis_sig_cortocircuito_di_rete.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_materiokinesis_sovraccarico"
+name_key = "Sovraccarico"
+macro_school = 4
+extraction_band = 1
+is_pure_path = false
+passive_id = &"passive_sovraccarico"
+passive_description_key = "Spinge innesti cyber oltre soglia (`+15%` danno/precisione, lieve Stress)."
+signature_spell = ExtResource("2_sp")

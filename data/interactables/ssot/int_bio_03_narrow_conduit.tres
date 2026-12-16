@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_bio_03_narrow_conduit"
+title_key = "Condotto Stretto"
+inspect_text_key = "Condotto Stretto — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"squeeze_vent": {
+"min_rank": 1,
+"outcome_text_key": "Comprimi le articolazioni passando oltre la grata.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_bio_03_narrow_conduit",
+"grants_obols": 10
+}
+}

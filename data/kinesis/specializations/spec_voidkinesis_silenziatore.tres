@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_voidkinesis_sig_silenzio_sinaptico.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_voidkinesis_silenziatore"
+name_key = "Silenziatore"
+macro_school = 5
+extraction_band = 1
+is_pure_path = true
+passive_id = &"passive_silenziatore"
+passive_description_key = "Taglio Silente blocca Cinesi/allarmi; meno Stress Sinaptico."
+signature_spell = ExtResource("2_sp")

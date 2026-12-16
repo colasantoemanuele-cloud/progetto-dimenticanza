@@ -21,8 +21,10 @@ DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 GameState="*res://src/autoload/game_state.gd"
 LocalizationManager="*res://src/autoload/localization_manager.gd"
 MindViceManager="*res://src/autoload/mind_vice_manager.gd"
+MemoryChainManager="*res://src/autoload/memory_chain_manager.gd"
 MetaSaveManager="*res://src/autoload/meta_save_manager.gd"
 DialogueFilter="*res://src/autoload/dialogue_filter.gd"
+UICorruptionDirector="*res://src/autoload/ui_corruption_director.gd"
 AudioManager="*res://src/autoload/audio_manager.gd"
 
 [display]

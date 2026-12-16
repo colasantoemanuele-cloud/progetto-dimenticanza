@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="OperationalMemoryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/operational_memory_data.gd" id="1_om"]
+
+[resource]
+script = ExtResource("1_om")
+memory_id = &"op_npc_elena_notes"
+title_key = "Note & Abitudini di Elena"
+description_key = "Note & Abitudini di Elena"
+category = 3
+masked_entity_ids = Array[StringName]([&"npc_elena_notes"])
+masked_ui_domains = Array[StringName]([&"npc_elena_notes"])
+is_initial_baggage = true
+is_strong_experience = false
+is_burned = false

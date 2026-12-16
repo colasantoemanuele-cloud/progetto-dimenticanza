@@ -322,7 +322,7 @@ clip_text = true
 visible = false
 layout_mode = 0
 offset_left = 44.0
-offset_top = 340.0
+offset_top = 136.0
 offset_right = 1236.0
 offset_bottom = 616.0
 theme_override_styles/panel = SubResource("StyleBox_Panel")
@@ -358,10 +358,23 @@ theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBox_DockBtn")
 text = "X"
 
-[node name="SubItemsList" type="VBoxContainer" parent="SubMenuPanel/SubVBox"]
+[node name="SubScroll" type="ScrollContainer" parent="SubMenuPanel/SubVBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 2
+
+[node name="SubItemsList" type="VBoxContainer" parent="SubMenuPanel/SubVBox/SubScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 6
+
+[node name="SubFooterRow" type="HBoxContainer" parent="SubMenuPanel/SubVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
 
 [node name="CommandDock" type="PanelContainer" parent="."]
 layout_mode = 0

@@ -88,6 +88,8 @@ signal enemy_incapacitated()
 signal enemy_mortally_wounded()
 signal enemy_decapitated()
 signal extraction_resisted()
+signal forced_tuning_executed(target_tag: GameEnums.ResonanceTag, shredded_fragments: Array[String])
+signal surgical_loot_harvested(loot: Dictionary)
 signal break_refund_triggered(slot: GameEnums.AnatomicalSlot, reason: String)
 signal overcast_executed(memory_id: StringName, kinesis_id: StringName, is_resonant: bool)
 signal spell_cast(kinesis_id: StringName, spell_id: StringName)
@@ -115,6 +117,8 @@ var enemy_bonus_armor: int = 0
 var collapse_episode_active: bool = false
 var extracted_while_incapacitated: bool = false
 var enemy_is_fresh_corpse: bool = false
+var enemy_brain_shredded: bool = false
+var last_excision_loot: Dictionary = {}
 var last_action_hit: bool = true
 var last_extraction_succeeded: bool = false
 var ai_controller: EnemyAIController = EnemyAIController.new()
@@ -163,8 +167,13 @@ func start_combat(enemy_template: EnemyData, starting_player_hp: int = DEFAULT_P
 	collapse_episode_active = false
 	extracted_while_incapacitated = false
 	enemy_is_fresh_corpse = false
+	enemy_brain_shredded = false
+	last_excision_loot = {}
 	last_action_hit = true
 	last_extraction_succeeded = false
+
+	if MemoryChainManager != null:
+		MemoryChainManager.try_unlock_for_enemy(enemy_data)
 
 	player_hp_changed.emit(player_hp, player_max_hp)
 	distance_changed.emit(current_distance)
@@ -333,6 +342,8 @@ func get_observed_part_state(slot: GameEnums.AnatomicalSlot) -> String:
 	var part: AnatomicalPartData = get_part(slot)
 	if part == null or part.is_destroyed or get_part_hp(slot) <= 0:
 		return LocalizationManager.translate_key("COMBAT_PART_SEVERED")
+	if MemoryChainManager != null and MemoryChainManager.is_domain_forgotten(&"enemy_vitals"):
+		return MemoryChainManager.AMNESIA_MASK
 	if MindViceManager.is_ui_lying():
 		var idx: int = (int(slot) + maxi(1, turn_number)) % HALLUCINATED_STATE_KEYS.size()
 		return LocalizationManager.translate_key(HALLUCINATED_STATE_KEYS[idx])
@@ -340,6 +351,20 @@ func get_observed_part_state(slot: GameEnums.AnatomicalSlot) -> String:
 	if is_part_bleeding(slot) and not base_text.to_lower().contains("bleed") and not base_text.to_lower().contains("sanguin"):
 		return "%s [Bleed]" % base_text
 	return base_text
+
+
+func get_observed_enemy_name() -> String:
+	if enemy_data == null:
+		return ""
+	if MemoryChainManager != null:
+		return MemoryChainManager.mask_entity_label(enemy_data.enemy_id, enemy_data.name_key)
+	return enemy_data.name_key
+
+
+func get_observed_accuracy_label(target_slot: GameEnums.AnatomicalSlot, base_accuracy: float, is_sure_hit: bool = false) -> String:
+	if MemoryChainManager != null and MemoryChainManager.is_domain_forgotten(&"combat_odds"):
+		return "%s%%" % MemoryChainManager.AMNESIA_MASK
+	return LocalizationManager.translate_key(get_qualitative_accuracy_key(target_slot, base_accuracy, is_sure_hit))
 
 
 ## ADR-013 & ADR-027 v2: Returns limb name; hallucinates unstable anatomical names when FRACTURED.
@@ -355,7 +380,7 @@ func get_observed_part_name(slot: GameEnums.AnatomicalSlot) -> String:
 
 ## ADR-011: Intact Brain Rule — destroying HEAD (brain housing) or incinerating corpse disables extraction.
 func is_enemy_brain_intact() -> bool:
-	if enemy_incinerated:
+	if enemy_incinerated or enemy_brain_shredded:
 		return false
 	for part: AnatomicalPartData in runtime_parts:
 		if part != null and part.is_brain_housing:
@@ -383,7 +408,31 @@ func _get_implant_defense_bonus() -> int:
 			total += implant.defense_bonus
 	if GameState.anatomy_system != null:
 		total += GameState.anatomy_system.get_total_damage_reduction()
+	if GameState.inventory_system != null:
+		total += GameState.inventory_system.get_total_equipment_dr()
 	return total
+
+
+func _get_active_weapon() -> WeaponData:
+	if GameState.inventory_system != null:
+		return GameState.inventory_system.equipped_weapon
+	return null
+
+
+func _get_weapon_base_damage(fallback: int) -> int:
+	var w: WeaponData = _get_active_weapon()
+	return w.base_damage if w != null else fallback
+
+
+func _get_weapon_sever_mult(fallback: float) -> float:
+	var w: WeaponData = _get_active_weapon()
+	return w.sever_multiplier if w != null else fallback
+
+
+func _get_weapon_accuracy_mod() -> float:
+	var w: WeaponData = _get_active_weapon()
+	var relic_acc: float = GameState.inventory_system.get_total_relic_accuracy_bonus() if GameState.inventory_system != null else 0.0
+	return (w.accuracy_modifier if w != null else 0.0) + relic_acc
 
 
 func _can_spend_ap(cost: int) -> bool:
@@ -411,7 +460,8 @@ func _apply_damage_to_part(
 	resonance_tag: int = AnatomicalPartData.NO_WEAKNESS,
 	can_incinerate: bool = false,
 	sever_multiplier: float = 1.0,
-	check_end_states: bool = true
+	check_end_states: bool = true,
+	ignore_armor: bool = false
 ) -> bool:
 	var part: AnatomicalPartData = get_part(slot)
 	if part == null or part.is_destroyed:
@@ -430,7 +480,7 @@ func _apply_damage_to_part(
 	if hit_weakness:
 		effective_damage *= 1.5
 
-	var total_armor: int = part.armor + enemy_bonus_armor
+	var total_armor: int = 0 if ignore_armor else (part.armor + enemy_bonus_armor)
 	var final_damage: int = maxi(1, int(round(effective_damage)) - total_armor)
 
 	var remaining: int = maxi(0, get_part_hp(slot) - final_damage)
@@ -480,7 +530,7 @@ func perform_light_attack(target_slot: GameEnums.AnatomicalSlot) -> bool:
 	if not _can_spend_ap(1) or not is_part_alive(target_slot):
 		return false
 	_spend_ap(1)
-	var chance: float = calculate_player_hit_chance(target_slot, LIGHT_ATTACK_ACCURACY, false)
+	var chance: float = calculate_player_hit_chance(target_slot, LIGHT_ATTACK_ACCURACY + _get_weapon_accuracy_mod(), false)
 	if not _roll_hit(chance):
 		last_action_hit = false
 		combat_log_message.emit("Slash aimed at %s — MISS!" % get_part(target_slot).name_key)
@@ -488,17 +538,20 @@ func perform_light_attack(target_slot: GameEnums.AnatomicalSlot) -> bool:
 		action_performed.emit(&"slash", target_slot, false, {})
 		return true
 	last_action_hit = true
-	var dmg: int = LIGHT_ATTACK_BASE_DAMAGE + _get_implant_attack_bonus()
+	var w: WeaponData = _get_active_weapon()
+	var dmg: int = _get_weapon_base_damage(LIGHT_ATTACK_BASE_DAMAGE) + _get_implant_attack_bonus()
+	var sev: float = _get_weapon_sever_mult(1.0)
+	var incinerates: bool = w.can_incinerate_corpse if w != null else false
 	combat_log_message.emit("Slash tears across %s." % get_part(target_slot).name_key)
 	action_performed.emit(&"slash", target_slot, true, {})
-	return _apply_damage_to_part(target_slot, dmg)
+	return _apply_damage_to_part(target_slot, dmg, AnatomicalPartData.NO_WEAKNESS, incinerates, sev)
 
 
 func perform_severing_cut(target_slot: GameEnums.AnatomicalSlot) -> bool:
 	if not _can_spend_ap(1) or not is_part_alive(target_slot):
 		return false
 	_spend_ap(1)
-	var chance: float = calculate_player_hit_chance(target_slot, SEVERING_CUT_ACCURACY, false)
+	var chance: float = calculate_player_hit_chance(target_slot, SEVERING_CUT_ACCURACY + _get_weapon_accuracy_mod(), false)
 	if not _roll_hit(chance):
 		last_action_hit = false
 		combat_log_message.emit("Severing Cut misses %s!" % get_part(target_slot).name_key)
@@ -506,7 +559,8 @@ func perform_severing_cut(target_slot: GameEnums.AnatomicalSlot) -> bool:
 		action_performed.emit(&"severing_cut", target_slot, false, {})
 		return true
 	last_action_hit = true
-	var dmg: int = SEVERING_CUT_BASE_DAMAGE + _get_implant_attack_bonus()
+	var dmg: int = maxi(1, _get_weapon_base_damage(SEVERING_CUT_BASE_DAMAGE)) + _get_implant_attack_bonus()
+	var sev: float = maxf(SEVERING_CUT_LIMB_MULTIPLIER, _get_weapon_sever_mult(1.0) * 1.25)
 	combat_log_message.emit("Severing Cut bites into %s." % get_part(target_slot).name_key)
 	action_performed.emit(&"severing_cut", target_slot, true, {})
 	return _apply_damage_to_part(
@@ -514,7 +568,7 @@ func perform_severing_cut(target_slot: GameEnums.AnatomicalSlot) -> bool:
 		dmg,
 		AnatomicalPartData.NO_WEAKNESS,
 		false,
-		SEVERING_CUT_LIMB_MULTIPLIER
+		sev
 	)
 
 
@@ -577,45 +631,68 @@ func perform_wide_cleave(primary_slot: GameEnums.AnatomicalSlot = GameEnums.Anat
 	return true
 
 
-## ADR-003 & ADR-027 v2: Casts an individual KinesisSpellData from a Kinesis grimoire.
+## ADR-003, ADR-027 v2 & Week 09B: Casts an individual KinesisSpellData.
+## Enforces GameState.is_kinesis_awakened and integrates MemoryChainManager Hybrid / Pure Personal / Parasite cast economy.
 func perform_kinesis_spell(
 	kinesis: KinesisData,
 	spell: KinesisSpellData,
-	target_slot: GameEnums.AnatomicalSlot = GameEnums.AnatomicalSlot.TORSO
+	target_slot: GameEnums.AnatomicalSlot = GameEnums.AnatomicalSlot.TORSO,
+	chosen_op_memory_ids: Array[StringName] = [],
+	use_parasite: bool = false,
+	prefer_hybrid_exo: bool = true
 ) -> bool:
 	if kinesis == null or spell == null:
+		return false
+	if not GameState.is_kinesis_awakened:
+		combat_log_message.emit("Kinesis remains sealed until the Awakening.")
 		return false
 	if spell.requires_target and not is_part_alive(target_slot):
 		return false
 	if not _can_spend_ap(spell.ap_cost):
 		return false
 
-	# Enforce ADR-003 (99% Rule) + ADR-034 (False Self Assimilated Exo-Memories fallback for personal cost)
-	var total_mem_cost: float = float(spell.buffer_cost)
-	var exo_needed: int = 0
-	var personal_needed: int = 0
-	if total_mem_cost > 0.0:
-		var avail_exo: float = float(GameState.get_exo_memory(kinesis.resonance_tag))
-		var avail_assim: float = GameState.anatomy_system.assimilated_exo_memories if GameState.anatomy_system != null else 0.0
-		var split: Dictionary = ExtractionSystem.calculate_cast_cost(total_mem_cost, avail_exo, avail_assim)
-		exo_needed = int(floor(float(split["exo_used"])))
-		personal_needed = int(ceil(float(split["personal_required"])))
-		var avail_personal: int = GameState.get_experience(kinesis.resonance_tag)
-		if avail_personal >= personal_needed:
-			if exo_needed > 0:
-				GameState.spend_exo_memory(kinesis.resonance_tag, exo_needed)
-			GameState.spend_experience(kinesis.resonance_tag, personal_needed)
-		elif GameState.anatomy_system != null and float(avail_personal) + GameState.anatomy_system.assimilated_exo_memories >= float(personal_needed):
-			var shortfall: float = float(personal_needed - avail_personal)
-			if exo_needed > 0:
-				GameState.spend_exo_memory(kinesis.resonance_tag, exo_needed)
-			if avail_personal > 0:
-				GameState.spend_experience(kinesis.resonance_tag, avail_personal)
-			GameState.anatomy_system.consume_assimilated_exo_for_cast(shortfall)
-			combat_log_message.emit("FALSE SELF: Assimilated Exo-Memories paid the personal cost (Sense of Self eroded).")
-		else:
-			combat_log_message.emit("Insufficient personal Buffer for %s." % LocalizationManager.translate_key(spell.name_key))
+	# Phase 2.5 MemoryChainManager economy (active when operational memories / parasite passed OR clinical intake run)
+	var use_memory_chain: bool = (
+		not chosen_op_memory_ids.is_empty()
+		or use_parasite
+		or bool(GameState.get_narrative_flag(&"clinical_intake_completed", false))
+	)
+	if use_memory_chain and MemoryChainManager != null:
+		var payment: Dictionary = MemoryChainManager.pay_cast_cost(
+			kinesis.resonance_tag,
+			spell.ap_cost,
+			chosen_op_memory_ids,
+			use_parasite,
+			prefer_hybrid_exo
+		)
+		if not bool(payment.get("ok", false)):
+			combat_log_message.emit("Cannot channel %s: %s." % [LocalizationManager.translate_key(spell.name_key), String(payment.get("reason", "INSUFFICIENT_MEMORIES"))])
 			return false
+	else:
+		# Legacy W04-W08 Buffer + 99% Exo + ADR-034 False Self fallback for non-intake unit tests
+		var total_mem_cost: float = float(spell.buffer_cost)
+		if total_mem_cost > 0.0:
+			var avail_exo: float = float(GameState.get_exo_memory(kinesis.resonance_tag))
+			var avail_assim: float = GameState.anatomy_system.assimilated_exo_memories if GameState.anatomy_system != null else 0.0
+			var split: Dictionary = ExtractionSystem.calculate_cast_cost(total_mem_cost, avail_exo, avail_assim)
+			var exo_needed: int = int(floor(float(split["exo_used"])))
+			var personal_needed: int = int(ceil(float(split["personal_required"])))
+			var avail_personal: int = GameState.get_experience(kinesis.resonance_tag)
+			if avail_personal >= personal_needed:
+				if exo_needed > 0:
+					GameState.spend_exo_memory(kinesis.resonance_tag, exo_needed)
+				GameState.spend_experience(kinesis.resonance_tag, personal_needed)
+			elif GameState.anatomy_system != null and float(avail_personal) + GameState.anatomy_system.assimilated_exo_memories >= float(personal_needed):
+				var shortfall: float = float(personal_needed - avail_personal)
+				if exo_needed > 0:
+					GameState.spend_exo_memory(kinesis.resonance_tag, exo_needed)
+				if avail_personal > 0:
+					GameState.spend_experience(kinesis.resonance_tag, avail_personal)
+				GameState.anatomy_system.consume_assimilated_exo_for_cast(shortfall)
+				combat_log_message.emit("FALSE SELF: Assimilated Exo-Memories paid the personal cost (Sense of Self eroded).")
+			else:
+				combat_log_message.emit("Insufficient personal Buffer for %s." % LocalizationManager.translate_key(spell.name_key))
+				return false
 
 	_spend_ap(spell.ap_cost)
 
@@ -678,6 +755,9 @@ func perform_kinesis(
 ) -> bool:
 	if kinesis == null or not is_part_alive(target_slot):
 		return false
+	if not GameState.is_kinesis_awakened:
+		combat_log_message.emit("Kinesis remains sealed until the Awakening.")
+		return false
 	var ap_cost: int = kinesis.ap_cost_heavy if is_heavy else kinesis.ap_cost_minor
 	if not _can_spend_ap(ap_cost):
 		return false
@@ -720,13 +800,17 @@ func perform_kinesis(
 	return _apply_damage_to_part(target_slot, dmg, int(kinesis.resonance_tag), incinerate)
 
 
-## ADR-001, ADR-009, ADR-027: Overcast costs 0 AP, is ALWAYS Sure-Hit, permanently burns a Core Memory, and raises Oblivion.
+## ADR-001, ADR-009, ADR-027, Week 09B: Overcast costs 0 AP, is ALWAYS Sure-Hit, ignores Guard/armor,
+## x2 damage & sever, permanently burns a Core Memory, raises Oblivion & False Vacuum Instability.
 func perform_overcast(
 	memory: CoreMemoryData,
 	kinesis: KinesisData,
 	target_slot: GameEnums.AnatomicalSlot
 ) -> bool:
 	if state != CombatState.PLAYER_TURN:
+		return false
+	if not GameState.is_kinesis_awakened:
+		combat_log_message.emit("Kinesis remains sealed until the Awakening.")
 		return false
 	if memory == null or memory.is_burned or kinesis == null or not is_part_alive(target_slot):
 		return false
@@ -735,6 +819,8 @@ func perform_overcast(
 	if not burned_via_state:
 		memory.is_burned = true
 	MindViceManager.add_forgetfulness(memory.forgetfulness_weight)
+	if MetaSaveManager != null:
+		MetaSaveManager.add_instability(0.08)
 
 	var is_resonant: bool = (memory.resonance_tag == kinesis.resonance_tag)
 	var dmg: int = 0
@@ -761,7 +847,48 @@ func perform_overcast(
 		target_slot,
 		dmg,
 		int(kinesis.resonance_tag),
-		kinesis.can_incinerate_corpse
+		kinesis.can_incinerate_corpse,
+		2.0,
+		true,
+		true
+	)
+
+
+## Vicarious Overcast (False Self — ADR-034, CATALOG_MEMORIES_ORIGINS.md):
+## Burns 40 Assimilated Exo-Memories instead of a Core Memory (-12% Sense of Self, +10% Corruption).
+func perform_vicarious_overcast(
+	kinesis: KinesisData,
+	target_slot: GameEnums.AnatomicalSlot
+) -> bool:
+	if state != CombatState.PLAYER_TURN:
+		return false
+	if not GameState.is_kinesis_awakened:
+		combat_log_message.emit("Kinesis remains sealed until the Awakening.")
+		return false
+	if kinesis == null or not is_part_alive(target_slot) or MemoryChainManager == null:
+		return false
+
+	var vic: Dictionary = MemoryChainManager.execute_vicarious_overcast()
+	if not bool(vic.get("ok", false)):
+		combat_log_message.emit("Vicarious Overcast unavailable: requires 40 Assimilated Exo-Memories.")
+		return false
+	if MetaSaveManager != null:
+		MetaSaveManager.add_instability(0.06)
+
+	var dmg_mult: float = 2.0 + (GameState.anatomy_system.get_assimilated_damage_bonus() if GameState.anatomy_system != null else 0.0)
+	var dmg: int = int(round(float(kinesis.base_damage) * dmg_mult))
+	last_action_hit = true
+	combat_log_message.emit("VICARIOUS OVERCAST [0 AP]: 40 Assimilated Exo-Memories incinerated — False Self erupts!")
+	overcast_executed.emit(&"vicarious_assimilated", kinesis.kinesis_id, true)
+	action_performed.emit(&"overcast", target_slot, true, { "resonant": true, "vicarious": true })
+	return _apply_damage_to_part(
+		target_slot,
+		dmg,
+		int(kinesis.resonance_tag),
+		kinesis.can_incinerate_corpse,
+		2.0,
+		true,
+		true
 	)
 
 
@@ -785,7 +912,7 @@ func get_extraction_success_chance() -> float:
 	)
 
 
-func perform_extract() -> bool:
+func perform_extract(mode: ExtractionSystem.ExtractionMode = ExtractionSystem.ExtractionMode.TACTICAL_INDUCTION) -> bool:
 	if enemy_data == null:
 		return false
 	var is_helpless_window: bool = (
@@ -814,7 +941,6 @@ func perform_extract() -> bool:
 	else:
 		_spend_ap(1)
 
-	# W08-D Fix 3: Dynamic Extraction probability (1.0 guaranteed if helpless/mortally wounded/fresh corpse; 0.25..0.85 active)
 	var chance: float = get_extraction_success_chance()
 	if not _roll_hit(chance):
 		last_action_hit = false
@@ -827,18 +953,70 @@ func perform_extract() -> bool:
 		return true
 
 	var cor_discount: float = GameState.anatomy_system.get_extraction_corruption_discount() if GameState.anatomy_system != null else 0.0
-	var effective_cor_gain: float = maxf(1.0, EXTRACTION_CORRUPTION_GAIN - cor_discount)
-	GameState.add_exo_memory(enemy_data.exo_memory_tag, enemy_data.exo_memory_yield)
-	MindViceManager.add_corruption(effective_cor_gain)
+	var base_cor_gain: float = maxf(1.0, EXTRACTION_CORRUPTION_GAIN - cor_discount)
+	var school_tag: GameEnums.ResonanceTag = GameEnums.get_tag_for_school(GameState.selected_macro_school)
+	var yield_bonus: float = 0.0
+	if GameState.inventory_system != null:
+		for relic: RelicData in GameState.inventory_system.get_active_relics():
+			yield_bonus += relic.extraction_yield_bonus
+
+	var any_bleeding: bool = false
+	for slot_k: Variant in part_bleed_turns.keys():
+		if int(part_bleed_turns[slot_k]) > 0:
+			any_bleeding = true
+			break
+	var tactical_ctx: Dictionary = {
+		"is_bleeding_or_agonizing": any_bleeding,
+		"is_trapped_or_prone": is_enemy_prone(),
+		"is_stasis_or_exhausted": false,
+	}
+
+	var outcome: Dictionary = ExtractionSystem.resolve_extraction_outcome(
+		mode,
+		enemy_data.exo_memory_yield,
+		enemy_data.exo_memory_tag,
+		school_tag,
+		base_cor_gain,
+		tactical_ctx,
+		yield_bonus
+	)
+
+	var granted_tag: GameEnums.ResonanceTag = int(outcome["granted_tag"]) as GameEnums.ResonanceTag
+	var granted_yield: int = int(outcome["yield_amount"])
+	var total_cor: float = float(outcome["corruption_gain"])
+	var total_stress: float = float(outcome["stress_gain"])
+
+	GameState.add_exo_memory(granted_tag, granted_yield)
+	MindViceManager.add_corruption(total_cor)
+	if total_stress > 0.0:
+		MindViceManager.add_synaptic_stress(total_stress)
+
+	if bool(outcome["destroys_victim_brain"]):
+		enemy_brain_shredded = true
+		var fragments: Array[String] = []
+		for f_var: Variant in (outcome.get("shredded_fragments", []) as Array):
+			fragments.append(String(f_var))
+		forced_tuning_executed.emit(granted_tag, fragments)
+		combat_log_message.emit(
+			"FORCED TUNING: Shredded victim cortex for +%d [%s] (+%d Cor, +%d Stress) — brain irreversibly ruined." % [
+				granted_yield,
+				GameEnums.ResonanceTag.keys()[granted_tag],
+				int(total_cor),
+				int(total_stress),
+			]
+		)
+	else:
+		combat_log_message.emit(
+			"Extracted +%d [%s] Exo-Memory (+%d Corruption)." % [
+				granted_yield,
+				GameEnums.ResonanceTag.keys()[granted_tag],
+				int(total_cor),
+			]
+		)
+
 	last_action_hit = true
 	last_extraction_succeeded = true
-	action_performed.emit(&"extract", GameEnums.AnatomicalSlot.HEAD, true, { "band": GameState.extraction_band })
-	combat_log_message.emit(
-		"Extracted +%d Exo-Memory (+%d Corruption)." % [
-			enemy_data.exo_memory_yield,
-			int(effective_cor_gain),
-		]
-	)
+	action_performed.emit(&"extract", GameEnums.AnatomicalSlot.HEAD, true, { "band": GameState.extraction_band, "mode": mode })
 	intents_updated.emit(get_displayed_intents())
 	return true
 
@@ -920,6 +1098,24 @@ func perform_flee() -> bool:
 func perform_use_consumable(item_id: StringName) -> bool:
 	if not _can_spend_ap(1):
 		return false
+	# Data-driven ConsumableData path via InventorySystem when registered (CATALOG_ITEMS_WEAPONS.md)
+	if GameState.inventory_system != null and GameState.inventory_system.get_item_definition(item_id) is ConsumableData:
+		var use_res: Dictionary = GameState.inventory_system.consume_registered_item(item_id)
+		if not bool(use_res.get("ok", false)):
+			combat_log_message.emit("Supply exhausted.")
+			return false
+		if GameState.get_consumable_count(item_id) > 0:
+			GameState.consumables[item_id] = maxi(0, GameState.get_consumable_count(item_id) - 1)
+		_spend_ap(1)
+		player_hp = GameState.player_hp
+		player_hp_changed.emit(player_hp, player_max_hp)
+		var item_def: ItemData = GameState.inventory_system.get_item_definition(item_id)
+		var display_name: String = GameState.inventory_system.get_display_name(item_def)
+		combat_log_message.emit("Used %s (Hepatic Toxicity: %d%%)." % [display_name, int(round(GameState.inventory_system.hepatic_toxicity))])
+		action_performed.emit(&"item", GameEnums.AnatomicalSlot.TORSO, true, { "item_id": item_id })
+		intents_updated.emit(get_displayed_intents())
+		return true
+
 	if not GameState.consume_item(item_id):
 		combat_log_message.emit("Supply exhausted.")
 		return false
@@ -1134,10 +1330,23 @@ func _had_any_offensive_part() -> bool:
 
 func _complete_victory(reason: String) -> void:
 	state = CombatState.VICTORY
+	# Evaluate Surgical Excision Loot on the 6 enemy parts (CATALOG_BESTIARY_INTERACTABLES.md)
+	if enemy_data != null:
+		var clean_thresh: float = GameState.inventory_system.get_excision_clean_threshold() if GameState.inventory_system != null else SurgicalLootSystem.DEFAULT_CLEAN_THRESHOLD
+		last_excision_loot = SurgicalLootSystem.evaluate_enemy_excision(
+			enemy_data,
+			part_hp,
+			enemy_incinerated,
+			clean_thresh
+		)
+		if GameState.inventory_system != null:
+			SurgicalLootSystem.grant_excision_loot_to_inventory(last_excision_loot, GameState.inventory_system)
+		surgical_loot_harvested.emit(last_excision_loot)
+
 	if enemy_data != null and enemy_data.obol_reward > 0:
 		GameState.add_obols(enemy_data.obol_reward)
 		combat_log_message.emit(
-			"VICTORY (%s): %s felled (+%d Obols)." % [reason, enemy_data.name_key, enemy_data.obol_reward]
+			"VICTORY (%s): %s felled (+%d Obols)." % [reason, get_observed_enemy_name(), enemy_data.obol_reward]
 		)
 	else:
 		combat_log_message.emit("VICTORY: %s." % reason)

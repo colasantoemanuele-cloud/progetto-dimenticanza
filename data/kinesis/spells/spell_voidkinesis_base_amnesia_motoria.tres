@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="KinesisSpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="1_ks"]
+
+[resource]
+script = ExtResource("1_ks")
+spell_id = &"spell_voidkinesis_base_amnesia_motoria"
+name_key = "Amnesia Motoria"
+description_key = "Cancella come usare l'arto scelto per 2 turni (incapacita senza rischiare il cranio). | Out of combat: Cancella ultimi istanti dalla memoria di un PNG (azzera sospetti / Cattive Differite)."
+macro_school = 5
+spell_tier = 0
+required_band = 0
+specialization_id = &""
+required_lobe = 5
+ap_cost = 2
+buffer_cost = 10
+corruption_cost = 4.0
+base_damage = 17
+sever_multiplier = 1.25
+base_accuracy = 0.9
+is_sure_hit = false
+is_multi_part_cleave = false
+applies_bleed = false
+heals_self = 0
+self_armor_bonus = 0
+can_incinerate_corpse = false
+requires_target = true
+world_tags = Array[StringName]([&"erase_suspicion", &"silence_zone"])
+world_use_description_key = "Cancella ultimi istanti dalla memoria di un PNG (azzera sospetti / Cattive Differite)."
+rank_3_tactical_modifier_key = "RANK3_MASTERY_SPELL_VOIDKINESIS_BASE_AMNESIA_MOTORIA"
+rank_3_sure_hit_on_wounded = true
+rank_3_silent_world_use = true

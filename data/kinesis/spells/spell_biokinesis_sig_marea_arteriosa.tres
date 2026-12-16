@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="KinesisSpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="1_ks"]
+
+[resource]
+script = ExtResource("1_ks")
+spell_id = &"spell_biokinesis_sig_marea_arteriosa"
+name_key = "Marea Arteriosa"
+description_key = "Detona sanguinamenti sul Torso (cranio intatto) | Out of combat: Cristallizza sangue in fiale o esche."
+macro_school = 0
+spell_tier = 2
+required_band = 3
+specialization_id = &"spec_biokinesis_ematocineta"
+required_lobe = 0
+ap_cost = 2
+buffer_cost = 10
+corruption_cost = 0.0
+base_damage = 25
+sever_multiplier = 1.25
+base_accuracy = 0.9
+is_sure_hit = false
+is_multi_part_cleave = false
+applies_bleed = true
+heals_self = 0
+self_armor_bonus = 0
+can_incinerate_corpse = false
+requires_target = true
+world_tags = Array[StringName]([&"analyze_blood", &"blood_lure"])
+world_use_description_key = "Cristallizza sangue in fiale o esche."
+rank_3_tactical_modifier_key = "RANK3_MASTERY_SPELL_BIOKINESIS_SIG_MAREA_ARTERIOSA"
+rank_3_sure_hit_on_wounded = true
+rank_3_silent_world_use = true

@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/data/enemy_data.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://src/data/anatomical_part_data.gd" id="2_part"]
+
+[sub_resource type="Resource" id="Part_head"]
+script = ExtResource("2_part")
+part_id = &"enemy_doubled_one_head"
+name_key = "Cranium"
+slot = 0
+max_hp = 30
+armor = 2
+evasion_penalty = -0.55
+is_brain_housing = true
+weak_resonance_tag = 1
+available_intents = Array[StringName]([&"CORRUPT_GAZE"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_mercury_iris"
+damaged_material_id = &"mat_anomaly_shard"
+
+[sub_resource type="Resource" id="Part_left_arm"]
+script = ExtResource("2_part")
+part_id = &"enemy_doubled_one_left_arm"
+name_key = "Left Arm"
+slot = 1
+max_hp = 27
+armor = 2
+evasion_penalty = -0.1
+is_brain_housing = false
+weak_resonance_tag = -1
+available_intents = Array[StringName]([&"SLASH", &"GRAB"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_phased_hand"
+damaged_material_id = &"mat_anomaly_shard"
+
+[sub_resource type="Resource" id="Part_right_arm"]
+script = ExtResource("2_part")
+part_id = &"enemy_doubled_one_right_arm"
+name_key = "Right Arm"
+slot = 2
+max_hp = 27
+armor = 2
+evasion_penalty = -0.1
+is_brain_housing = false
+weak_resonance_tag = -1
+available_intents = Array[StringName]([&"SLASH"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_phased_hand"
+damaged_material_id = &"mat_anomaly_shard"
+
+[sub_resource type="Resource" id="Part_torso"]
+script = ExtResource("2_part")
+part_id = &"enemy_doubled_one_torso"
+name_key = "Torso"
+slot = 3
+max_hp = 76
+armor = 3
+evasion_penalty = 0.0
+is_brain_housing = false
+weak_resonance_tag = 0
+available_intents = Array[StringName]([&"DEFEND"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_ether_alembic"
+damaged_material_id = &"mat_anomaly_shard"
+
+[sub_resource type="Resource" id="Part_left_leg"]
+script = ExtResource("2_part")
+part_id = &"enemy_doubled_one_left_leg"
+name_key = "Left Leg"
+slot = 4
+max_hp = 25
+armor = 2
+evasion_penalty = -0.05
+is_brain_housing = false
+weak_resonance_tag = 0
+available_intents = Array[StringName]([&"DEFEND"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_phased_hand"
+damaged_material_id = &"mat_anomaly_shard"
+
+[sub_resource type="Resource" id="Part_right_leg"]
+script = ExtResource("2_part")
+part_id = &"enemy_doubled_one_right_leg"
+name_key = "Right Leg"
+slot = 5
+max_hp = 25
+armor = 2
+evasion_penalty = -0.05
+is_brain_housing = false
+weak_resonance_tag = 0
+available_intents = Array[StringName]([&"DEFEND"])
+is_destroyed = false
+clean_excision_graft_id = &"graft_phased_hand"
+damaged_material_id = &"mat_anomaly_shard"
+
+[resource]
+script = ExtResource("1_enemy")
+enemy_id = &"enemy_doubled_one"
+name_key = "Sdoppiato"
+enemy_tier = 3
+archetype_role = &"anti_burst"
+preferred_extraction_band = 2
+biology_state = 1
+parts = Array[ExtResource("2_part")]([SubResource("Part_head"), SubResource("Part_left_arm"), SubResource("Part_right_arm"), SubResource("Part_torso"), SubResource("Part_left_leg"), SubResource("Part_right_leg")])
+base_distance = 1
+obol_reward = 42
+exo_memory_tag = 0
+exo_memory_yield = 22
+is_boss = false
+boss_condition_drop_id = &""
+operational_memory_id = &""

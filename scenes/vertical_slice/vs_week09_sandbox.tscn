@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vertical_slice/vs_week09_sandbox.gd" id="1_sb"]
+
+[node name="Week09Sandbox" type="Node2D"]
+script = ExtResource("1_sb")

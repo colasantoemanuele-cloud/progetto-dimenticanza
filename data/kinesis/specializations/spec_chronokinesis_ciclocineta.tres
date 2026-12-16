@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_chronokinesis_sig_ripetizione_coatta.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_chronokinesis_ciclocineta"
+name_key = "Ciclocineta"
+macro_school = 3
+extraction_band = 2
+is_pure_path = true
+passive_id = &"passive_ciclocineta"
+passive_description_key = "Ogni `MISS` nemico facilita Estrazione Theta-Delta."
+signature_spell = ExtResource("2_sp")

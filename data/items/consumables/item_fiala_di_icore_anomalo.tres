@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/consumable_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+item_id = &"item_fiala_di_icore_anomalo"
+name_key = "Fiala di Icore Anomalo"
+description_key = "ripristina completamente HP e Lucidità, ma infligge `+15% Corruzione` e `+Instab`."
+tier = 4
+obol_value = 32
+visual_appearance_key = "Nero iridescente — Tier 4"
+stackable = true
+consumable_category = 1
+organ_load_target = 2
+hepatic_toxicity_delta = 0.0
+glass_appearance_key = "Nero iridescente — Tier 4"
+ap_cost = 1
+hp_restore = 0
+lucidity_restore = 0.0
+corruption_delta = 15.0
+clears_hepatic_toxicity = false

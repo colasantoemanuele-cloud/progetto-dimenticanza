@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_spacekinesis_sig_stretta_telecinetica.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_spacekinesis_morsa_cinetica"
+name_key = "Morsa Cinetica"
+macro_school = 2
+extraction_band = 1
+is_pure_path = false
+passive_id = &"passive_morsa_cinetica"
+passive_description_key = "Riduce danno degli arti colpiti al turno seguente."
+signature_spell = ExtResource("2_sp")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_lama_a_filo_caldo"
+name_key = "Lama a Filo Caldo"
+description_key = "Cauterizza taglio (no emorragia), ignora corazze d'ottone/osso e infligge ustione."
+tier = 2
+obol_value = 24
+operational_memory_id = &"op_item_weapon_lama_a_filo_caldo"
+valid_distances = Array[int]([0])
+base_damage = 17
+sever_multiplier = 1.5
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = false

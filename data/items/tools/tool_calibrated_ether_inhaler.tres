@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_id"]
+
+[resource]
+script = ExtResource("1_id")
+item_id = &"tool_calibrated_ether_inhaler"
+name_key = "Inalatore d'Etere Tarato"
+description_key = "Apre finestre Theta-Delta in combattimento e rivela simboli onirici in mappa."
+tier = 1
+obol_value = 10
+stackable = true

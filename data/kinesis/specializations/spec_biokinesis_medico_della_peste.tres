@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_biokinesis_sig_inoculazione_virulenta.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_biokinesis_medico_della_peste"
+name_key = "Medico della Peste"
+macro_school = 0
+extraction_band = 0
+is_pure_path = false
+passive_id = &"passive_medico_della_peste"
+passive_description_key = "Consumabili amplificati in Stomaco/Fegato; converte medicine in patogeni."
+signature_spell = ExtResource("2_sp")

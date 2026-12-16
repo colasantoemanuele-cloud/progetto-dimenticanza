@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_brass_stiletto"
+name_key = "Stiletto d'Ottone"
+description_key = "Ignora 40% armature leggere; `+10%` precisione contro `Guardia`."
+tier = 1
+obol_value = 12
+operational_memory_id = &"op_starter_weapon"
+valid_distances = Array[int]([0])
+base_damage = 9
+sever_multiplier = 1.0
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = false

@@ -30,7 +30,7 @@ func _make_core_memory(id: StringName, tag: GameEnums.ResonanceTag) -> CoreMemor
 func _make_hemokinesis() -> KinesisData:
 	var kin: KinesisData = KinesisData.new()
 	kin.kinesis_id = &"hematokinesis"
-	kin.kinesis_type = GameEnums.KinesisType.HEMATOKINESIS
+	kin.macro_school = GameEnums.MacroKinesisSchool.BIOKINESIS
 	kin.name_key = "KINESIS_HEMATOKINESIS"
 	kin.resonance_tag = GameEnums.ResonanceTag.PASSION
 	kin.ap_cost_minor = 1
@@ -93,16 +93,17 @@ func test_five_body_layers_and_snp_snc_installation_impacts_gameplay() -> void:
 	assert_almost_eq(MindViceManager.dissociazione_somatica, base_dissoc + 6.0, 0.01)
 
 	assert_true(sys.install_or_replace_mod(myelin_snp, true))
-	assert_almost_eq(sys.get_total_accuracy_bonus(), 0.10, 0.001)
+	var expected_acc_bonus: float = 0.12 + sys.get_lobe(BrainLobeData.BrainLobeType.PARIETAL).sense_bonus
+	assert_almost_eq(sys.get_total_accuracy_bonus(), expected_acc_bonus, 0.001)
 	assert_almost_eq(MindViceManager.dissociazione_somatica, base_dissoc + 11.0, 0.01)
 
 	var enemy: EnemyData = ResourceLoader.load(TEST_ENEMY_PATH) as EnemyData
 	var cm: CombatManager = CombatManager.new()
 	add_child_autofree(cm)
 	cm.start_combat(enemy)
-	assert_eq(cm.player_max_hp, base_max_hp + 22 + 12)
+	assert_eq(cm.player_max_hp, base_max_hp + 22 + 14)
 	var acc_torso: float = cm.calculate_player_hit_chance(GameEnums.AnatomicalSlot.TORSO, 0.80, false)
-	assert_almost_eq(acc_torso, 0.90, 0.001)
+	assert_almost_eq(acc_torso, 0.80 + expected_acc_bonus, 0.001)
 
 
 func test_extraction_graft_and_kinesis_spell_upgrades_affect_combat_and_extraction() -> void:
@@ -131,10 +132,12 @@ func test_extraction_graft_and_kinesis_spell_upgrades_affect_combat_and_extracti
 	var blood_lance: KinesisSpellData = kin.spells[0]
 	var orig_dmg: int = blood_lance.base_damage
 	var orig_acc: float = blood_lance.base_accuracy
+	var orig_ap: int = blood_lance.ap_cost
 	assert_eq(sys.get_spell_rank(&"blood_lance"), 1)
 	assert_true(sys.upgrade_kinesis_spell(&"blood_lance", 10))
 	assert_eq(sys.get_spell_rank(&"blood_lance"), 2)
-	assert_eq(blood_lance.base_damage, orig_dmg + 4)
+	assert_eq(blood_lance.ap_cost, orig_ap, "Spell rank upgrade must NEVER reduce AP cost.")
+	assert_gt(blood_lance.base_damage, orig_dmg)
 	assert_gt(blood_lance.base_accuracy, orig_acc)
 
 
@@ -153,12 +156,13 @@ func test_druid_asymmetric_lobe_corruption_tradeoff_and_dialogue_degradation() -
 	assert_almost_eq(parietal.sense_bonus, 0.0, 0.001)
 	assert_almost_eq(limbic.extraction_bonus, 0.0, 0.001)
 
-	# Drive Corruption high -> Broca & Wernicke atrophy while Parietal/Occipital Senses and Limbic rise
+	# Drive Corruption high -> Broca & Wernicke atrophy (-0.50%/1%) while Parietal/Occipital/Limbic surge (+0.35%/1%)
 	MindViceManager.add_corruption(75.0)
-	assert_lt(frontal.broca_integrity, 55.0, "Druid high Corruption must atrophy Broca area.")
-	assert_lt(temporal.wernicke_integrity, 58.0, "Druid high Corruption must atrophy Wernicke area.")
-	assert_gt(parietal.sense_bonus + occipital.sense_bonus, 0.10, "Druid high Corruption must boost sensory aiming bonuses.")
+	assert_almost_eq(frontal.broca_integrity, 62.5, 0.1, "Druid 75% Corruption must atrophy Broca by -37.5%.")
+	assert_almost_eq(temporal.wernicke_integrity, 62.5, 0.1, "Druid 75% Corruption must atrophy Wernicke by -37.5%.")
+	assert_gt(parietal.sense_bonus + occipital.sense_bonus, 0.15, "Druid high Corruption must boost sensory aiming bonuses.")
 	assert_gt(limbic.extraction_bonus, 0.10, "Druid high Corruption must boost Limbic extraction bonus.")
+	assert_true(sys.is_lobe_rank3_blocked(BrainLobeData.BrainLobeType.FRONTAL), "Atrophied Frontal Rank 3 blocked >= 50% Cor.")
 
 	var raw_line: String = "Elena speaks softly about the brass conduit and memories."
 	var filtered: String = DialogueFilter.filter_line(raw_line)

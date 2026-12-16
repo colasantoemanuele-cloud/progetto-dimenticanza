@@ -24,12 +24,12 @@ trigger: always_on
 2. **Zero XP / Zero Traditional Leveling (ADR-029):**
    - NEVER introduce Experience Points (XP), character levels, level-up screens, or enemy grind loops.
    - Progression is **100% diegetic** (SNP cybernetic implants, weapons, relics, awakened Kinesis within the SNC limit).
-3. **SNC & Extraction Hard Limits (ADR-003, ADR-004, ADR-006, ADR-032):**
-   - Mortal SNC limit: **max 1 Extraction Path (Single-Band Surgical-Organic Tuning)** + **max 2 Kinesis** (only Bosses/Abominations may break this).
-   - **Exo-memories cover at most 99%, never 100%** of a spell's cost.
-   - **NEVER** add playable Technopaths or Psychometrists (no "clean" or infinite extraction sources).
-   - **Il Guscio (The Shell)** is physically barred from Extraction Tuning (can still awaken and cast Kinesis via personal Buffer/Core Memories).
-   - **Chronokinesis** is strictly forbidden for the player (reserved exclusively for The Eye: `Atropos`, `Lakhesis`, `Klotho`).
+3. **SNC & Extraction Hard Limits (ADR-003, ADR-004, ADR-006, Phase 2.5 Content Lock):**
+   - Mortal SNC limit: **max 1 Extraction Path (Single-Band Surgical-Organic Tuning)** + **1 chosen Macro-Kinesis School** (5-move final build: 3 Base + 1 Extraction Path + 1 Specialization Signature & Passive; `CATALOG_KINESIS.md`).
+   - **Zero Telomeres / Mandatory Personal Cost:** Standard Kinesis cast burns `1 Operational Memory + 1 matching Exo-Memory` (or `1–2 Operational Memories` for Inextractor); Exo-Memories alone can NEVER pay 100% of a cast without personal memory or False Self assimilation (`CATALOG_MEMORIES_ORIGINS.md`).
+   - **NEVER** add playable Technopaths or Psychometrists (no "clean" or infinite extraction sources), and **NEVER** add a Crafting system (`CATALOG_ITEMS_WEAPONS.md`).
+   - **Inestrattore (*Il Paziente Zero*)** is physically barred from Extraction Tuning and cannot create Parasite Memories (can cast Kinesis purely via Operational Memories and supports a 0-Graft Pure Human Run alongside all 5 Origins).
+   - **6 Playable Macro-Schools & 6 Tags (Phase 2.5 Content Lock):** `BIOKINESIS [AFFECTION]`, `ATMOKINESIS [PASSION]`, `SPACEKINESIS [SPACE]`, `CHRONOKINESIS [TIME]`, `MATERIOKINESIS [KNOWLEDGE]`, `VOIDKINESIS [VOID]`. (The Eye retains exclusive meta-timeline Chronokinesis authority.)
 4. **Irreversible Oblivion & No Free Sanity Anchors (ADR-001, ADR-030):**
    - Core Memory sacrifice (`cap_dimenticanza` / Oblivion) is **permanent and irreversible**.
    - NEVER add free NPC sanity heals or free Lucidità anchors at the Refuge.

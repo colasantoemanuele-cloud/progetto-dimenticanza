@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_space_04_overhead_rigging"
+title_key = "Impalcatura / Gabbia Sospesa"
+inspect_text_key = "Impalcatura / Gabbia Sospesa — richiede intervento cinetico o strumento adeguato."
+outcome_type = 0
+one_shot = true
+reactive_world_tags = {
+&"drop_rigging": {
+"min_rank": 1,
+"outcome_text_key": "Fai crollare la gabbia sulla pattuglia sottostante.",
+"outcome_type": 0,
+"sets_flag": &"resolved_int_space_04_overhead_rigging",
+"grants_obols": 0
+}
+}

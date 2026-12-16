@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/consumable_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+item_id = &"item_fiala_d_acido_vitriolico"
+name_key = "Fiala d'Acido Vitriolico"
+description_key = "`-2 DR` permanente, corrode lucchetti"
+tier = 1
+obol_value = 10
+visual_appearance_key = "Fiala da lancio sigillata"
+stackable = true
+consumable_category = 2
+organ_load_target = 0
+glass_appearance_key = "Fiala da lancio sigillata"
+ap_cost = 1

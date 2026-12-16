@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_forbice_del_primario"
+name_key = "Forbice del Primario"
+description_key = "Se amputa un arto, rimborsa `1 AP` extra e garantisce **Escissione Pulita** su un altro arto integro del nemico."
+tier = 4
+obol_value = 48
+operational_memory_id = &"op_item_weapon_forbice_del_primario"
+valid_distances = Array[int]([0])
+base_damage = 28
+sever_multiplier = 2.0
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = false

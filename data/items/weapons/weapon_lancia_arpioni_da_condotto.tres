@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+item_id = &"weapon_lancia_arpioni_da_condotto"
+name_key = "Lancia-Arpioni da Condotto"
+description_key = "Trafigge e trascina a `MELEE` applicando emorragia grave."
+tier = 1
+obol_value = 12
+operational_memory_id = &"op_item_weapon_lancia_arpioni_da_condotto"
+valid_distances = Array[int]([1, 2])
+base_damage = 17
+sever_multiplier = 1.3
+accuracy_modifier = 0.0
+ap_cost = 1
+is_two_handed = true

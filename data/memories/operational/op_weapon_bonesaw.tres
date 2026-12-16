@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="OperationalMemoryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/operational_memory_data.gd" id="1_om"]
+
+[resource]
+script = ExtResource("1_om")
+memory_id = &"op_weapon_bonesaw"
+title_key = "Sega da Ossa Chirurgica"
+description_key = "Sega da Ossa Chirurgica"
+category = 0
+masked_entity_ids = Array[StringName]([&"weapon_bonesaw"])
+masked_ui_domains = Array[StringName]([])
+is_initial_baggage = true
+is_strong_experience = false
+is_burned = false

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="KinesisSpellData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/kinesis_spell_data.gd" id="1_ks"]
+
+[resource]
+script = ExtResource("1_ks")
+spell_id = &"spell_materiokinesis_base_lacerazione_vitrea"
+name_key = "Lacerazione Vitrea"
+description_key = "Frantuma placche, vetro o innesti cyber lasciando schegge che danneggiano a ogni azione nemica. | Out of combat: Manda in frantumi teche cliniche blindate o sigilli metallici (rischio rumore)."
+macro_school = 4
+spell_tier = 0
+required_band = 0
+specialization_id = &""
+required_lobe = 4
+ap_cost = 2
+buffer_cost = 10
+corruption_cost = 0.0
+base_damage = 17
+sever_multiplier = 1.25
+base_accuracy = 0.9
+is_sure_hit = false
+is_multi_part_cleave = false
+applies_bleed = false
+heals_self = 0
+self_armor_bonus = 0
+can_incinerate_corpse = false
+requires_target = true
+world_tags = Array[StringName]([&"shatter_case"])
+world_use_description_key = "Manda in frantumi teche cliniche blindate o sigilli metallici (rischio rumore)."
+rank_3_tactical_modifier_key = "RANK3_MASTERY_SPELL_MATERIOKINESIS_BASE_LACERAZIONE_VITREA"
+rank_3_sure_hit_on_wounded = true
+rank_3_silent_world_use = true

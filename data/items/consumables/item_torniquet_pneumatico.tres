@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ConsumableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/consumable_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+item_id = &"item_torniquet_pneumatico"
+name_key = "Torniquet Pneumatico"
+description_key = "applicabile a `0 AP`; blocca un'emorragia arteriosa su un arto per 3 turni."
+tier = 2
+obol_value = 16
+visual_appearance_key = "Fascia d'ottone — Tier 2"
+stackable = true
+consumable_category = 0
+organ_load_target = 0
+hepatic_toxicity_delta = 0.0
+glass_appearance_key = "Fascia d'ottone — Tier 2"
+ap_cost = 0
+hp_restore = 0
+lucidity_restore = 0.0
+corruption_delta = 0.0
+clears_hepatic_toxicity = false

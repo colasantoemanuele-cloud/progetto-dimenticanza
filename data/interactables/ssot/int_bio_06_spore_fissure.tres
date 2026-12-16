@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_bio_06_spore_fissure"
+title_key = "Fessura di Gas / Nido di Spore"
+inspect_text_key = "Fessura di Gas / Nido di Spore — richiede intervento cinetico o strumento adeguato."
+outcome_type = 0
+one_shot = true
+reactive_world_tags = {
+&"seal_spores": {
+"min_rank": 1,
+"outcome_text_key": "Sigilli la fessura con miceli simbiotici.",
+"outcome_type": 0,
+"sets_flag": &"resolved_int_bio_06_spore_fissure",
+"grants_obols": 0
+}
+}

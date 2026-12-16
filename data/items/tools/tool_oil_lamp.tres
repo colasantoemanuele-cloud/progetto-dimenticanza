@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_id"]
+
+[resource]
+script = ExtResource("1_id")
+item_id = &"tool_oil_lamp"
+name_key = "Lampada ad Olio Clinica"
+description_key = "Illumina corridoi oscuri riducendo lo Stress ambientale."
+tier = 1
+obol_value = 10
+stackable = true

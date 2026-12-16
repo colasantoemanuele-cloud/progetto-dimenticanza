@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_voidkinesis_sig_sacrificio_vicario.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_voidkinesis_falso_se"
+name_key = "Falso Sé"
+macro_school = 5
+extraction_band = 2
+is_pure_path = false
+passive_id = &"passive_falso_se"
+passive_description_key = "Exo-Memorie Assimilate potenziano cast; lega 1 oggetto personale."
+signature_spell = ExtResource("2_sp")

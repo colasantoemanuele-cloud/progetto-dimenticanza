@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_id"]
+
+[resource]
+script = ExtResource("1_id")
+item_id = &"mat_anomaly_shard"
+name_key = "Frammento d'Anomalia"
+description_key = "Materiale chirurgico raro da entità del Falso Vuoto."
+tier = 3
+obol_value = 30
+stackable = true

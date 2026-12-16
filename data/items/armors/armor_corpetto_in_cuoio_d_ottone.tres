@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ArmorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/armor_data.gd" id="1_ad"]
+
+[resource]
+script = ExtResource("1_ad")
+item_id = &"armor_corpetto_in_cuoio_d_ottone"
+name_key = "Corpetto in Cuoio d'Ottone"
+description_key = "Protegge `TORSO` e `ARMS` riducendo del 30% il rischio di subire amputazioni."
+tier = 2
+obol_value = 30
+operational_memory_id = &"op_armor_coat"
+damage_reduction = 2
+evasion_modifier = -0.02
+causes_instability = false

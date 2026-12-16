@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="InteractableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/interactable_data.gd" id="1_int"]
+
+[resource]
+script = ExtResource("1_int")
+interactable_id = &"int_space_02_steel_chains"
+title_key = "Catene Pesanti e Sbarre"
+inspect_text_key = "Catene Pesanti e Sbarre — richiede intervento cinetico o strumento adeguato."
+outcome_type = 1
+one_shot = true
+reactive_world_tags = {
+&"cut_metal": {
+"min_rank": 1,
+"outcome_text_key": "Recidi le catene d'acciaio in assoluto silenzio.",
+"outcome_type": 1,
+"sets_flag": &"resolved_int_space_02_steel_chains",
+"grants_obols": 10
+}
+}

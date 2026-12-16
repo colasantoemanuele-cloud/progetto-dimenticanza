@@ -2,16 +2,31 @@ class_name ExtractionSystem
 extends RefCounted
 
 ## Pure domain rules for Exo-Memory 99% Rule (ADR-003), Intact Brain Rule (ADR-011),
-## and Single-Band Surgical-Organic Tuning (ADR-032, W08-C Extractor Banner metadata).
+## Single-Band Surgical-Organic Tuning (ADR-032), and Dual-Mode Extraction:
+## Tactical Induction vs Forced Tuning (Sintonizzazione Forzata — CATALOG_MEMORIES_ORIGINS.md Section 7).
 
 const MAX_EXO_RATIO: float = 0.99
 const MIN_PERSONAL_RATIO: float = 0.01
 const MIN_PERSONAL_FLOOR: float = 1.0
 
+const FORCED_TUNING_YIELD_MULTIPLIER: float = 0.75 # -25% yield
+const FORCED_TUNING_EXTRA_CORRUPTION: float = 4.0  # +4% Corruption
+const FORCED_TUNING_STRESS_PENALTY: float = 8.0    # +8 Synaptic Stress
+
+enum ExtractionMode {
+	TACTICAL_INDUCTION = 0,
+	FORCED_TUNING = 1,
+}
+
+const SHREDDED_MEMORY_FRAGMENTS: Array[String] = [
+	"...a child's name torn across the sulcus...",
+	"...brass forceps scraping warm cortex—forgotten before it hits the tray...",
+	"...an address in the outer ward collapses into crimson static...",
+	"...the taste of rain shredded to force harmonic resonance...",
+]
+
 
 ## Computes how much of a spell's cost may be paid with exo-memories vs mandatory personal memory.
-## Guarantees exo_used <= total_cost * 0.99 and personal_required >= max(1.0, total_cost * 0.01) when total_cost > 0.
-## ADR-034: Optional available_assimilated Exo-Memories can cover personal_required at the cost of Sense of Self.
 static func calculate_cast_cost(
 	total_cost: float,
 	available_exo: float,
@@ -95,7 +110,64 @@ static func can_extract_from(
 	}
 
 
-## W08-C: Returns structured extractor metadata and real-time checklist tags for the Combat Extract Banner.
+## Tactical Induction (CATALOG_MEMORIES_ORIGINS.md Section 7):
+## Detects dominant emotional Tag from target state (100% yield, standard Corruption).
+static func resolve_tactical_induction_tag(
+	default_tag: GameEnums.ResonanceTag,
+	context: Dictionary = {}
+) -> GameEnums.ResonanceTag:
+	if bool(context.get("is_deprived_or_oblivious", false)):
+		return GameEnums.ResonanceTag.VOID
+	if bool(context.get("is_vulnerable_or_attached", false)):
+		return GameEnums.ResonanceTag.AFFECTION
+	if bool(context.get("is_analyzed_or_dismantled", false)):
+		return GameEnums.ResonanceTag.KNOWLEDGE
+	if bool(context.get("is_trapped_or_prone", false)):
+		return GameEnums.ResonanceTag.SPACE
+	if bool(context.get("is_stasis_or_exhausted", false)):
+		return GameEnums.ResonanceTag.TIME
+	if bool(context.get("is_bleeding_or_agonizing", false)):
+		return GameEnums.ResonanceTag.PASSION
+	return default_tag
+
+
+## Forced Tuning (Sintonizzazione Forzata — CATALOG_MEMORIES_ORIGINS.md Section 7):
+## Guarantees the player's Macro-School Tag at -25% yield, +4% Corruption, +8 Stress,
+## and irreversibly destroys the victim's brain (cannot be re-extracted or revived).
+static func resolve_extraction_outcome(
+	mode: ExtractionMode,
+	base_yield: int,
+	default_enemy_tag: GameEnums.ResonanceTag,
+	player_school_tag: GameEnums.ResonanceTag,
+	base_corruption_gain: float = 5.0,
+	tactical_context: Dictionary = {},
+	yield_bonus_ratio: float = 0.0
+) -> Dictionary:
+	if mode == ExtractionMode.FORCED_TUNING:
+		var reduced_yield: int = maxi(1, int(floor(float(base_yield) * FORCED_TUNING_YIELD_MULTIPLIER)))
+		return {
+			"mode": ExtractionMode.FORCED_TUNING,
+			"granted_tag": player_school_tag,
+			"yield_amount": reduced_yield,
+			"corruption_gain": base_corruption_gain + FORCED_TUNING_EXTRA_CORRUPTION,
+			"stress_gain": FORCED_TUNING_STRESS_PENALTY,
+			"destroys_victim_brain": true,
+			"shredded_fragments": SHREDDED_MEMORY_FRAGMENTS.duplicate(),
+		}
+
+	var induced_tag: GameEnums.ResonanceTag = resolve_tactical_induction_tag(default_enemy_tag, tactical_context)
+	var final_yield: int = maxi(1, int(round(float(base_yield) * (1.0 + maxf(0.0, yield_bonus_ratio)))))
+	return {
+		"mode": ExtractionMode.TACTICAL_INDUCTION,
+		"granted_tag": induced_tag,
+		"yield_amount": final_yield,
+		"corruption_gain": base_corruption_gain,
+		"stress_gain": 0.0,
+		"destroys_victim_brain": false,
+		"shredded_fragments": [],
+	}
+
+
 static func get_band_banner_info(
 	band: GameEnums.ExtractionBand,
 	target_state: GameEnums.TargetBiologyState,
@@ -128,7 +200,7 @@ static func get_band_banner_info(
 			bio_ok = (target_state == GameEnums.TargetBiologyState.SLEEPING_OR_COMA_HUMAN)
 			bio_tag = "[OK] Sedated Human" if bio_ok else "[BLOCKED] Requires Sleeping Human"
 		_:
-			header = "EXTRACTOR: THE SHELL [NONE]"
+			header = "EXTRACTOR: INEXTRACTOR [NONE]"
 			req_desc = "SNC Extraction Tuning Physically Blocked"
 			bio_ok = false
 			bio_tag = "[BLOCKED] No Extraction Band"
@@ -147,8 +219,6 @@ static func get_band_banner_info(
 	}
 
 
-## W08-D Fix 3: Dynamic Extraction probability (1.0 ONLY when incapacitated / mortally wounded / fresh corpse;
-## active combat starts at 0.25 and scales with damaged/severed limbs + STAGGERED/PRONE up to 0.85 max).
 static func calculate_extraction_chance(
 	parts: Array[AnatomicalPartData],
 	part_hp_map: Dictionary,
@@ -185,7 +255,6 @@ static func calculate_extraction_chance(
 	return clampf(chance, 0.25, 0.85)
 
 
-## W08-D Fix 3: Qualitative Extraction likelihood key for UI Banner (zero spreadsheet percentages).
 static func get_extraction_odds_label_key(chance: float) -> String:
 	if chance >= 0.999:
 		return "COMBAT_EXT_CHANCE_GUARANTEED"

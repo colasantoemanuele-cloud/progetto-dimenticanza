@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecializationData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/specialization_data.gd" id="1_sd"]
+[ext_resource type="Resource" path="res://data/kinesis/spells/spell_materiokinesis_sig_tela_del_chirurgo.tres" id="2_sp"]
+
+[resource]
+script = ExtResource("1_sd")
+spec_id = &"spec_materiokinesis_suturocineta"
+name_key = "Suturocineta"
+macro_school = 4
+extraction_band = 1
+is_pure_path = false
+passive_id = &"passive_suturocineta"
+passive_description_key = "Filo di Sutura lega 2 arti; precisione extra chirurgica."
+signature_spell = ExtResource("2_sp")
