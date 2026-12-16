@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_stone_garden"
+name_key = "Giardino di Pietra & Fontana Asciutta"
+zone = 0
+role = 2
+connected_location_ids = Array[StringName]([&"mid_murky_chalice", &"mid_pipe_descent"])
+map_coords = Vector2(150, 320)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Panchine di granito attorno a una vasca senz'acqua. Alberi grigi cresciuti sotto lampade a gas.", 1: "Foglie secche e manifesti strappati si accumulano nella vasca asciutta.", 2: "Una trincea improvvisata taglia il giardino lungo la linea che scende verso i Tubi.", 3: "Le statue del giardino sembrano voltarsi di pochi gradi ogni volta che distogli lo sguardo."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_fume_flesh_court"
+name_key = "Corte di Fumi e Carne"
+zone = 2
+role = 2
+connected_location_ids = Array[StringName]([&"slum_community_greenhouse", &"slum_gold_shadow_alley", &"slum_rotten_velvet", &"slum_scrap_mess"])
+map_coords = Vector2(360, 195)
+has_street_ambush_risk = true
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Cortile saturo di vapori d'etere, grasso bollito e profumi marci. Terreno di caccia prediletto dagli estrattori clandestini.", 1: "Clienti intontiti vengono trascinati nei vicoli laterali senza che nessuno intervenga.", 2: "Barricate di botti dividono la corte dai focolai della Guerra Civile.", 3: "La foschia d'etere resta sospesa a un metro da terra con taglio netto."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_white_guard_barracks"
+name_key = "Caserma della Guardia Bianca"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_legal_clinic", &"up_medical_academy"])
+map_coords = Vector2(445, 175)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Cortile d'armi immacolato e rastrelliere di fucili a vapore e manganelli a scarica.", 1: "Le squadre d'intervento speciale escono di notte in borghese verso i Bassifondi.", 2: "OBIETTIVO GUERRA CIVILE: l'arsenale della Guardia Bianca può essere sabotato dai Rivoluzionari o rinforzato per gli Aristocratici.", 3: "Le bandiere bianche sventolano senza vento sopra un cortile deserto."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

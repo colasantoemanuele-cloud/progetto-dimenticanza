@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_founders_mausoleum"
+name_key = "Mausoleo delle Famiglie Fondatrici"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_balcony_terrace", &"up_oboli_bank"])
+map_coords = Vector2(65, 260)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Cripte di marmo scuro e busti d'ottone con genealogie che si interrompono misteriosamente tre generazioni fa.", 1: "Qualcuno ha imbrattato i basamenti con vernice rossa prima di sparire.", 2: "Le cripte servono da deposito d'armi e rifugio per i feriti della fazione aristocratica.", 3: "Sulle lapidi i nomi dei fondatori vengono gradualmente sostituiti da righe vuote."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

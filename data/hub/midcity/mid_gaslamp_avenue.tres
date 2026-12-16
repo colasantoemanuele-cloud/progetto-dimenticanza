@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_gaslamp_avenue"
+name_key = "Corso dei Lampioni a Gas"
+zone = 0
+role = 2
+connected_location_ids = Array[StringName]([&"mid_brass_customs", &"mid_galleria_plaza", &"mid_clerks_cafe", &"mid_militia_post"])
+map_coords = Vector2(250, 105)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Viale rettilineo fiancheggiato da lampioni a gas verde pallido che collega la Dogana alla Piazza centrale.", 1: "Diversi lampioni sono stati spaccati a sassate; l'odore di gas non bruciato ristagna tra le vetrine chiuse.", 2: "I lampioni servono da punti d'appoggio per i tiratori scelti. Il selciato è cosparso di bossoli d'ottone.", 3: "Le fiammelle a gas ardono fisse senza tremolare, come dipinte su una tela ferma."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

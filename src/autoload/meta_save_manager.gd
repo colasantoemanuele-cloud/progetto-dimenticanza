@@ -172,6 +172,7 @@ func save_game(slot_id: int = 1, player_pos: Vector2 = Vector2.ZERO, scene_path:
 		"memory_chain": MemoryChainManager.serialize_state() if MemoryChainManager != null else {},
 		"inventory": GameState.inventory_system.serialize_state() if GameState.inventory_system != null else {},
 		"anatomy": GameState.anatomy_system.serialize_state() if GameState.anatomy_system != null else {},
+		"hub_galleria": GameState.serialize_hub_state(),
 	}
 
 	var path: String = get_save_file_path(slot_id)
@@ -284,6 +285,11 @@ func load_game(slot_id: int = 1) -> Dictionary:
 		var anat: Dictionary = data.get("anatomy", {}) as Dictionary
 		if not anat.is_empty():
 			GameState.anatomy_system.deserialize_state(anat)
+
+	if data.has("hub_galleria"):
+		var hub_data: Dictionary = data.get("hub_galleria", {}) as Dictionary
+		if not hub_data.is_empty():
+			GameState.deserialize_hub_state(hub_data)
 
 	# 4. Restore exploration tracking
 	current_scene_path = String(data.get("scene_path", ""))

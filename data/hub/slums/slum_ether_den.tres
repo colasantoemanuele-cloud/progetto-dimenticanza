@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_ether_den"
+name_key = "Fumeria d'Etere"
+zone = 2
+role = 13
+connected_location_ids = Array[StringName]([&"slum_spy_lodge", &"slum_scrap_mess", &"slum_sewers", &"slum_illegal_clinic"])
+map_coords = Vector2(360, 348)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "PERDIZIONE — ACCIDIA: bracieri d'etere pesante e brande sudicie. Carica i Polmoni, erode il Sense of Self e ti espone a estrazioni nel sonno.", 1: "Molti disperati cercano qui il torpore per non pensare agli incendi. Gli Onirofagi predano i dormienti.", 2: "Solo gli spiriti più esausti si sdraiano mentre la città brucia sopra le loro teste.", 3: "Il fumo d'etere scivola verso il basso come acqua densa."
+}
+granted_tags = Array[int]([3, 5])
+obol_cost = 14
+saturation_cost = 1
+corruption_delta = 4.0
+stress_recovery = 0.0

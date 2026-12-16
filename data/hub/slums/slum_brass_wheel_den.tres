@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_brass_wheel_den"
+name_key = "Bisca della Ruota d'Ottone"
+zone = 2
+role = 9
+connected_location_ids = Array[StringName]([&"slum_gold_shadow_alley", &"slum_scrap_alley", &"slum_sewers"])
+map_coords = Vector2(175, 275)
+has_street_ambush_risk = false
+is_papa_nero_candidate = true
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "PERDIZIONE — AVARIZIA: la grande Roulette europea d'ottone (0–36) gira senza sosta. Puntate alte generano Ricordi Operativi, ma attirano borseggiatori.", 1: "Gli scommettitori puntano gli ultimi Oboli prima che la città esploda.", 2: "La ruota gira anche sotto i colpi di mortaio: il banco non chiude mai.", 3: "La pallina d'avorio salta su numeri che sembrano già decisi prima del lancio."
+}
+granted_tags = Array[int]([4])
+obol_cost = 10
+saturation_cost = 1
+corruption_delta = 2.0
+stress_recovery = 0.0

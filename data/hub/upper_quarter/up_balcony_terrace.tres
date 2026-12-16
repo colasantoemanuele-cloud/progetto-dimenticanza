@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_balcony_terrace"
+name_key = "Terrazza della Balconata"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_marble_avenue", &"up_founders_mausoleum", &"up_normal_market"])
+map_coords = Vector2(150, 260)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Affaccio vertiginoso sulla Città di Mezzo e sulle nebbie lontane dei Bassifondi.", 1: "Dalla balaustra si distinguono colonne di fumo nero che salgono dal Tempio del Serpente.", 2: "Bagliori di incendi e spari illuminano l'intera profondità verticale della Galleria.", 3: "Guardando di sotto, i piani inferiori si sfaldano in piani grigi privi di profondità."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

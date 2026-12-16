@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_pipe_descent"
+name_key = "Discesa dei Tubi"
+zone = 0
+role = 0
+connected_location_ids = Array[StringName]([&"mid_district_stalls", &"mid_stone_garden", &"mid_conduit_bridge", &"slum_copper_underpass"])
+map_coords = Vector2(250, 345)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Scale a chiocciola avvolte attorno alle condotte di vapore. Sotto si sentono i mormorii umidi dei Bassifondi.", 1: "Fumo acre risale dai tubi inferiori: dai Bassifondi salgono feriti e voci di rappresaglie.", 2: "Le grate della discesa sono state segate dai Rivoluzionari. Colpi di fucile echeggiano lungo le tubature.", 3: "Le condotte trasudano condensa immobile a mezz'aria. Il confine tra Città di Mezzo e Bassifondi si dissolve."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

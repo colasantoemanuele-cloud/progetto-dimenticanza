@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_high_customs_plaza"
+name_key = "Piazza della Dogana Alta"
+zone = 1
+role = 0
+connected_location_ids = Array[StringName]([&"mid_brass_customs", &"up_marble_avenue"])
+map_coords = Vector2(250, 345)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Marmo bianco lucidato a specchio appena oltre la Dogana d'Ottone. La Guardia Bianca saluta solo i cittadini 'integri'.", 1: "Torrette di guardia aggiuntive presidiano l'ingresso. I patrizi controllano con sospetto chiunque salga dalla Città di Mezzo.", 2: "I marmi della piazza sono anneriti dalle esplosioni. I posti di blocco cambiano mano a ogni assalto.", 3: "La piazza riflette un cielo di rame immobile dove non scorre alcuna nuvola."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

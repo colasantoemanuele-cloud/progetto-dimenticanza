@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_elevator_terminal"
+name_key = "Terminale degli Ascensori"
+zone = 0
+role = 18
+connected_location_ids = Array[StringName]([&"mid_galleria_plaza", &"mid_militia_post", &"mid_funicular_station", &"mid_repair_workshop"])
+map_coords = Vector2(355, 175)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Gabbie idrauliche d'ottone collegano La Galleria ai Settori clinici 1–5. Partire per una spedizione rinnova il ciclo cittadino.", 1: "I cavi gemono sotto carichi d'emergenza provenienti dai reparti profondi. Le spie dei Settori lampeggiano ambra.", 2: "Miliziani e ribelli si contendono gli scambi idraulici; le gabbie verso i Settori restano operative per chi ha la chiave.", 3: "Gli indicatori dei piani mostrano numeri che non appartengono a nessun settore conosciuto. La discesa resta aperta."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

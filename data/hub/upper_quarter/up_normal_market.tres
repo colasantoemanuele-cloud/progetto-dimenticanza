@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_normal_market"
+name_key = "Mercato Normale"
+zone = 1
+role = 3
+connected_location_ids = Array[StringName]([&"up_balcony_terrace", &"up_oboli_bank", &"up_crystal_gallery", &"up_opera_house"])
+map_coords = Vector2(150, 175)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Vetrine impeccabili di armi regolamentari, kit medici sterili, antidoti e Reliquie per chi conserva un corpo integro (-15% a 0 innesti).", 1: "Le scorte di antidoti e bende sono razionate ma ancora di prima qualità per chi può pagare in Oboli.", 2: "I mercanti vendono dietro grate rinforzate d'ottone; gli Oboli restano l'unica legge condivisa.", 3: "Le etichette delle merci si sfocano, ma i registratori di cassa continuano a tintinnare."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

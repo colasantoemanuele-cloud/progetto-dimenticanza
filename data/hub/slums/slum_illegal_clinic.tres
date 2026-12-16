@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_illegal_clinic"
+name_key = "Clinica Illegale"
+zone = 2
+role = 6
+connected_location_ids = Array[StringName]([&"slum_ether_den"])
+map_coords = Vector2(445, 348)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Tavolo Chirurgico clandestino senza limiti morali: installa tutte le 6 tipologie d'innesto e asporta Cicatrici di Soglia a rischio collaterale.", 1: "Il chirurgo clandestino lavora giorno e notte sui feriti dei Bassifondi con strumenti bolliti nell'alcol.", 2: "Nessuna domanda sulla tua fazione: solo Oboli, carne e cinghie di cuoio.", 3: "Le luci al neon ronzano fuori tempo mentre gli strumenti restano freddi come ghiaccio."
+}
+granted_tags = Array[int]([])
+obol_cost = 15
+saturation_cost = 0
+corruption_delta = 5.0
+stress_recovery = 0.0

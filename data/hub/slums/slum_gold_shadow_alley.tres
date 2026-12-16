@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_gold_shadow_alley"
+name_key = "Vicolo dell'Oro e Ombre"
+zone = 2
+role = 2
+connected_location_ids = Array[StringName]([&"slum_town_square", &"slum_blood_alley", &"slum_brass_wheel_den", &"slum_spy_lodge", &"slum_fume_flesh_court"])
+map_coords = Vector2(250, 195)
+has_street_ambush_risk = true
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Vicolo di borseggiatori, usurai e spie che collega la Bisca della Ruota d'Ottone alla Loggia degli Spioni.", 1: "I prezzi delle informazioni raddoppiano; ombre silenziose seguono chi tintinna di Oboli.", 2: "Mercenari senza bandiera vendono passaggi e imboscate al miglior offerente.", 3: "Le ombre sul selciato camminano sfasate rispetto ai lampioni rotti."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

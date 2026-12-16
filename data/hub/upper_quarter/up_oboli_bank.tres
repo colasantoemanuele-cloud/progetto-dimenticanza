@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_oboli_bank"
+name_key = "Banca degli Oboli & Caveau"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_founders_mausoleum", &"up_normal_market", &"up_hanging_gardens"])
+map_coords = Vector2(65, 175)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Casseforti d'ottone e sportelli blindati dove si coniano e custodiscono gli Oboli della Galleria.", 1: "I Patroni ritirano liquidità in fretta; la Guardia Bianca raddoppia le sentinelle ai caveau.", 2: "I forzieri sono obiettivi primari della Guerra Civile per finanziare le barricate o le truppe.", 3: "Gli Oboli impilati dietro le grate non proiettano più ombra sul marmo."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

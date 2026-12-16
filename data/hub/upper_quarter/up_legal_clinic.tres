@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_legal_clinic"
+name_key = "Clinica Legale"
+zone = 1
+role = 5
+connected_location_ids = Array[StringName]([&"up_crystal_gallery", &"up_private_villas", &"up_marble_baths", &"up_white_guard_barracks"])
+map_coords = Vector2(355, 175)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Marmo sterile e strumenti cromati. Offre cure e dialisi pulite e soli innesti civili [CYBER] base; rifiuta ogni innesto mostruoso.", 1: "I chirurghi controllano i documenti prima di operare. Ogni anomalia biologica viene segnalata alla Guardia Bianca.", 2: "La clinica cura feriti paganti di alto rango; il reparto chirurgico civile resta rigorosamente selettivo.", 3: "Le lampade scialitiche illuminano tavoli operatori immacolati su cui nessuno ricorda l'ultimo intervento."
+}
+granted_tags = Array[int]([])
+obol_cost = 25
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

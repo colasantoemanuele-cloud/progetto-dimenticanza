@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_galleria_plaza"
+name_key = "Piazza della Galleria"
+zone = 0
+role = 2
+connected_location_ids = Array[StringName]([&"mid_gaslamp_avenue", &"mid_refuge", &"mid_elevator_terminal", &"mid_district_stalls"])
+map_coords = Vector2(250, 175)
+has_street_ambush_risk = false
+is_papa_nero_candidate = true
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Crocevia circolare sotto la cupola di vetro annerito. Impiegati, portantini e cyborg civili si evitano lo sguardo.", 1: "Manifesti listati a lutto tappezzano i pilastri dopo il rogo nei Bassifondi. Le pattuglie marciano a passo serrato.", 2: "Barricate di sacchi di sabbia e detriti dividono la piazza in due fronti. L'aria sa di ozono e polvere da sparo.", 3: "La cupola di vetro si fende in crepe geometriche che non cadono mai. Le ombre dei passanti restano impresse sui sampietrini."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

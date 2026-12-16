@@ -18,6 +18,10 @@ signal narrative_flag_changed(flag_key: StringName, value: Variant)
 signal anatomy_changed()
 signal clinical_intake_completed(origin_id: StringName, macro_school: GameEnums.MacroKinesisSchool, used_option_a: bool)
 signal kinesis_awakened(macro_school: GameEnums.MacroKinesisSchool)
+signal city_phase_changed(new_phase: GameEnums.CityPhase)
+signal hub_location_changed(zone: GameEnums.CityZone, location_id: StringName)
+signal aristocrat_standing_changed(trust: int, enmity: int)
+signal civil_war_updated(stance: GameEnums.CivilWarStance, balance: int, outcome: GameEnums.CivilWarOutcome)
 
 var obols: int = 0
 var player_max_hp: int = 100
@@ -38,6 +42,28 @@ var narrative_flags: Dictionary = {}
 var discovered_notes: Array[Dictionary] = []
 var anatomy_system: BodyAnatomySystem = BodyAnatomySystem.new()
 var inventory_system: InventorySystem = InventorySystem.new()
+
+# --- Week 10: Hub "La Galleria" Persistent State ---
+var city_phase: GameEnums.CityPhase = GameEnums.CityPhase.PHASE_1_ROTTEN_PEACE
+var current_city_zone: GameEnums.CityZone = GameEnums.CityZone.MIDCITY
+var current_hub_location_id: StringName = &"mid_refuge"
+var aristocrat_trust: int = 0
+var aristocrat_enmity: int = 0
+var abattoir_discovered: bool = false
+var abattoir_vip_access: bool = false
+var elite_abattoir_uses: int = 0
+var legal_venue_habituation: Dictionary = {}
+var sin_venue_habituation: Dictionary = {}
+var abattoir_habituation: int = 0
+var hub_saturation_used: int = 0
+var civil_war_stance: GameEnums.CivilWarStance = GameEnums.CivilWarStance.NONE
+var war_balance: int = 0
+var war_objectives_completed: Dictionary = {}
+var civil_war_outcome: GameEnums.CivilWarOutcome = GameEnums.CivilWarOutcome.UNDECIDED
+var papa_nero_location_id: StringName = &"mid_galleria_plaza"
+var beloved_false_flag_clued: bool = false
+var confiscated_equipment: Dictionary = {}
+var hub_storage_items: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -86,6 +112,26 @@ func reset_state() -> void:
 		inventory_system = InventorySystem.new()
 	else:
 		inventory_system.reset_defaults()
+	city_phase = GameEnums.CityPhase.PHASE_1_ROTTEN_PEACE
+	current_city_zone = GameEnums.CityZone.MIDCITY
+	current_hub_location_id = &"mid_refuge"
+	aristocrat_trust = 0
+	aristocrat_enmity = 0
+	abattoir_discovered = false
+	abattoir_vip_access = false
+	elite_abattoir_uses = 0
+	legal_venue_habituation.clear()
+	sin_venue_habituation.clear()
+	abattoir_habituation = 0
+	hub_saturation_used = 0
+	civil_war_stance = GameEnums.CivilWarStance.NONE
+	war_balance = 0
+	war_objectives_completed.clear()
+	civil_war_outcome = GameEnums.CivilWarOutcome.UNDECIDED
+	papa_nero_location_id = &"mid_galleria_plaza"
+	beloved_false_flag_clued = false
+	confiscated_equipment.clear()
+	hub_storage_items.clear()
 	state_reset.emit()
 
 
@@ -519,3 +565,93 @@ func get_key_items_list() -> Array[Dictionary]:
 			"desc": "Clinical record etched beneath the brass reliquary, bearing dates that predate the current cycle.",
 		})
 	return items
+
+
+# ==============================================================================
+# WEEK 10 — HUB "LA GALLERIA" STATE HELPERS & SERIALIZATION
+# ==============================================================================
+
+func set_city_phase(new_phase: GameEnums.CityPhase) -> void:
+	if city_phase == new_phase:
+		return
+	city_phase = new_phase
+	city_phase_changed.emit(city_phase)
+
+
+func set_hub_location(zone: GameEnums.CityZone, location_id: StringName) -> void:
+	current_city_zone = zone
+	current_hub_location_id = location_id
+	hub_location_changed.emit(current_city_zone, current_hub_location_id)
+
+
+func add_aristocrat_trust(delta: int) -> void:
+	aristocrat_trust = maxi(0, aristocrat_trust + delta)
+	if aristocrat_trust >= 50:
+		abattoir_vip_access = true
+		abattoir_discovered = true
+	aristocrat_standing_changed.emit(aristocrat_trust, aristocrat_enmity)
+
+
+func add_aristocrat_enmity(delta: int) -> void:
+	aristocrat_enmity = maxi(0, aristocrat_enmity + delta)
+	aristocrat_standing_changed.emit(aristocrat_trust, aristocrat_enmity)
+
+
+func is_core_memory_tag_burned(tag: GameEnums.ResonanceTag) -> bool:
+	for cm: CoreMemoryData in core_memories:
+		if cm != null and cm.resonance_tag == tag and cm.is_burned:
+			return true
+	return false
+
+
+func serialize_hub_state() -> Dictionary:
+	var storage_arr: Array[String] = []
+	for sid: StringName in hub_storage_items:
+		storage_arr.append(String(sid))
+	return {
+		"city_phase": int(city_phase),
+		"current_city_zone": int(current_city_zone),
+		"current_hub_location_id": String(current_hub_location_id),
+		"aristocrat_trust": aristocrat_trust,
+		"aristocrat_enmity": aristocrat_enmity,
+		"abattoir_discovered": abattoir_discovered,
+		"abattoir_vip_access": abattoir_vip_access,
+		"elite_abattoir_uses": elite_abattoir_uses,
+		"legal_venue_habituation": legal_venue_habituation.duplicate(true),
+		"sin_venue_habituation": sin_venue_habituation.duplicate(true),
+		"abattoir_habituation": abattoir_habituation,
+		"hub_saturation_used": hub_saturation_used,
+		"civil_war_stance": int(civil_war_stance),
+		"war_balance": war_balance,
+		"war_objectives_completed": war_objectives_completed.duplicate(true),
+		"civil_war_outcome": int(civil_war_outcome),
+		"papa_nero_location_id": String(papa_nero_location_id),
+		"beloved_false_flag_clued": beloved_false_flag_clued,
+		"hub_storage_items": storage_arr,
+	}
+
+
+func deserialize_hub_state(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	city_phase = int(data.get("city_phase", 0)) as GameEnums.CityPhase
+	current_city_zone = int(data.get("current_city_zone", 0)) as GameEnums.CityZone
+	current_hub_location_id = StringName(String(data.get("current_hub_location_id", "mid_refuge")))
+	aristocrat_trust = int(data.get("aristocrat_trust", 0))
+	aristocrat_enmity = int(data.get("aristocrat_enmity", 0))
+	abattoir_discovered = bool(data.get("abattoir_discovered", false))
+	abattoir_vip_access = bool(data.get("abattoir_vip_access", false))
+	elite_abattoir_uses = int(data.get("elite_abattoir_uses", 0))
+	legal_venue_habituation = (data.get("legal_venue_habituation", data.get("legal_experience_habituation", {})) as Dictionary).duplicate(true)
+	sin_venue_habituation = (data.get("sin_venue_habituation", data.get("sin_experience_habituation", {})) as Dictionary).duplicate(true)
+	abattoir_habituation = int(data.get("abattoir_habituation", 0))
+	hub_saturation_used = int(data.get("hub_saturation_used", 0))
+	civil_war_stance = int(data.get("civil_war_stance", 0)) as GameEnums.CivilWarStance
+	war_balance = clampi(int(data.get("war_balance", 0)), -100, 100)
+	war_objectives_completed = (data.get("war_objectives_completed", {}) as Dictionary).duplicate(true)
+	civil_war_outcome = int(data.get("civil_war_outcome", 0)) as GameEnums.CivilWarOutcome
+	papa_nero_location_id = StringName(String(data.get("papa_nero_location_id", "mid_galleria_plaza")))
+	beloved_false_flag_clued = bool(data.get("beloved_false_flag_clued", false))
+	hub_storage_items.clear()
+	for entry: Variant in (data.get("hub_storage_items", []) as Array):
+		hub_storage_items.append(StringName(String(entry)))

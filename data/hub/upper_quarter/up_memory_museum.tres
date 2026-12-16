@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_memory_museum"
+name_key = "Museo delle Memorie Collezionate"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_civic_council", &"up_marble_baths", &"up_secret_abattoir"])
+map_coords = Vector2(355, 32)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Teche di vetro con reperti fisici, lettere e cimeli di epoche passate. Nessun simulatore mnemonico: solo oggetti muti.", 1: "Diverse teche sono state svuotate in fretta per ordine del Consiglio Civico.", 2: "Vetri spaccati e cornici vuote lungo il pavimento di marmo.", 3: "Le targhette descrittive portano date posteriori a oggi."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

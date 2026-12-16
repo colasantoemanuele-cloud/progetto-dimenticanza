@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_blood_circle"
+name_key = "Circolo del Sangue"
+zone = 2
+role = 14
+connected_location_ids = Array[StringName]([&"slum_blood_alley", &"slum_iron_pit", &"slum_scrap_alley"])
+map_coords = Vector2(60, 275)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "PERDIZIONE — SUPERBIA: sala fumosa di duelli al sangue e roulette russa. Gloria feroce e alta resa mnemonica a rischio mortale.", 1: "Ufficiali disonorati e fanatici si sfidano con un solo colpo nel tamburo.", 2: "Chi vince al Circolo guadagna rispetto armato tra le strade in fiamme.", 3: "Il tamburo della rivoltella sembra fare clic un numero impossibile di volte."
+}
+granted_tags = Array[int]([2, 5])
+obol_cost = 20
+saturation_cost = 1
+corruption_delta = 4.0
+stress_recovery = 0.0

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_hanging_gardens"
+name_key = "Giardini Pensili & Orangerie"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_oboli_bank", &"up_opera_house"])
+map_coords = Vector2(65, 95)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Serre di vetro riscaldate a vapore con agrumi e orchidee irrigate con acqua distillata.", 1: "Mentre la Serra dei Bassifondi marcisce, qui i giardinieri potano siepi impeccabili.", 2: "I vetri dell'Orangerie sono andati in frantumi; i cespugli servono da copertura ai tiratori.", 3: "I frutti sugli alberi hanno la consistenza fredda della cera."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

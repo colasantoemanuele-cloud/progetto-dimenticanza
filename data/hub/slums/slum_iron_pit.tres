@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_iron_pit"
+name_key = "La Fossa di Ferro"
+zone = 2
+role = 8
+connected_location_ids = Array[StringName]([&"slum_blood_alley", &"slum_blood_circle"])
+map_coords = Vector2(60, 195)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "PERDIZIONE — IRA: gabbia ottagonale di ferro per incontri di arti marziali e lotta clandestina. Combattimenti reali, sangue vero, Oboli e Ricordi Operativi.", 1: "La folla urla più forte che mai: il sangue nella Fossa sfoga la rabbia delle strade.", 2: "I lottatori della Fossa combattono con guanti chiodati e scommesse di guerra.", 3: "La gabbia rimbomba di pugni anche quando l'arena è vuota."
+}
+granted_tags = Array[int]([2])
+obol_cost = 15
+saturation_cost = 1
+corruption_delta = 2.0
+stress_recovery = 0.0

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_community_greenhouse"
+name_key = "Serra Comunitaria"
+zone = 2
+role = 2
+connected_location_ids = Array[StringName]([&"slum_town_square", &"slum_landfill", &"slum_fume_flesh_court"])
+map_coords = Vector2(360, 110)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Tettoie di vetro rattoppato dove i residenti coltivano radici pallide, funghi commestibili ed erbe amare.", 1: "AVVELENATA E SECCA: i condotti d'irrigazione sono stati contaminati dall'alto. Le radici marciscono in una poltiglia nera.", 2: "AVVELENATA E SECCA: le aiuole morte ospitano casse di esplosivi artigianali e bende sporche.", 3: "AVVELENATA E SECCA: le piante secche restano rigide come fili di rame cristallizzato."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

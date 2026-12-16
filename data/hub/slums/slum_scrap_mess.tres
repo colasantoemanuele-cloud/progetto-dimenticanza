@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_scrap_mess"
+name_key = "Mensa degli Scarti & Alambicchi"
+zone = 2
+role = 12
+connected_location_ids = Array[StringName]([&"slum_fume_flesh_court", &"slum_ether_den"])
+map_coords = Vector2(445, 275)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "PERDIZIONE — GOLA: brodi d'organi, distillati grezzi e spezie chimiche. Genera ricordi viscerali ma carica pesantemente Stomaco e Fegato.", 1: "Con la Serra avvelenata, gli alambicchi distillano sostanze ancora più tossiche.", 2: "Le botti di liquore industriale bruciano facilmente tra gli scontri.", 3: "Il sapore del brodo cambia a ogni cucchiaiata in un ricordo che non ti appartiene."
+}
+granted_tags = Array[int]([1])
+obol_cost = 12
+saturation_cost = 1
+corruption_delta = 3.0
+stress_recovery = 0.0

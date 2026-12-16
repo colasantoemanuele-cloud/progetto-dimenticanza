@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_medical_academy"
+name_key = "Accademia Medica & Anatomica"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_white_guard_barracks", &"up_marble_baths", &"up_secret_abattoir"])
+map_coords = Vector2(445, 95)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Teatri anatomici a gradoni e tavole sui sei Lobi Corticali e sui limiti del Sistema Nervoso Centrale.", 1: "Gli studenti discutono a bassa voce di sperimentazioni illegali coperte dai Patroni.", 2: "Le aule anatomiche sono riconvertite in sale di smistamento per la Guardia Bianca.", 3: "I modelli anatomici in cera sembrano respirare lentamente a ritmo sincrono."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

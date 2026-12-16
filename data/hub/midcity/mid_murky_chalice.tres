@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_murky_chalice"
+name_key = "Locanda \"Il Calice Torbido\""
+zone = 0
+role = 2
+connected_location_ids = Array[StringName]([&"mid_refuge", &"mid_steam_laundry", &"mid_district_stalls", &"mid_stone_garden"])
+map_coords = Vector2(150, 250)
+has_street_ambush_risk = false
+is_papa_nero_candidate = true
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Tavoli di legno unto, boccali torbidi e sussurri di chi vende pettegolezzi o cerca un volto dimenticato.", 1: "Metà dei tavoli sono vuoti. Un avventore sussurra che i due agitatori dell'incendio indossavano stivali della Guardia Bianca.", 2: "La locanda funge da sala di smistamento per spie e disertori di entrambe le fazioni. Nessuno brinda più.", 3: "I bicchieri riflettono avventori seduti in cicli passati. L'oste pulisce in silenzio un bancone scheggiato."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

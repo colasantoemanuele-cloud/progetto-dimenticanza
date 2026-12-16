@@ -120,6 +120,58 @@ enum InteractionOutcomeType {
 	BAD_DELAYED = 4,
 }
 
+## Week 10 — Hub "La Galleria" (3 Zones, 4 Phases, Civil War & 60 Locations).
+enum CityZone {
+	MIDCITY = 0,
+	UPPER_QUARTER = 1,
+	SLUMS = 2,
+}
+
+enum CityPhase {
+	PHASE_1_ROTTEN_PEACE = 0,
+	PHASE_2_ATROCITY = 1,
+	PHASE_3_CIVIL_WAR = 2,
+	PHASE_4_SEAMS_COLLAPSE = 3,
+}
+
+enum CivilWarStance {
+	NONE = 0,
+	REVOLUTIONARIES = 1,
+	NEUTRAL = 2,
+	ARISTOCRATS = 3,
+}
+
+enum CivilWarOutcome {
+	UNDECIDED = 0,
+	REV_WIN = 1,
+	REV_LOSE = 2,
+	NEUTRAL = 3,
+	ARIST_LOSE = 4,
+	ARIST_WIN = 5,
+}
+
+enum HubLocationRole {
+	TRANSIT_GATE = 0,
+	REFUGE = 1,
+	NEUTRAL_WORLD = 2,
+	MARKET_LEGAL = 3,
+	MARKET_BLACK = 4,
+	CLINIC_LEGAL = 5,
+	CLINIC_ILLEGAL = 6,
+	LEGAL_EXPERIENCE = 7,
+	SIN_WRATH = 8,
+	SIN_GREED = 9,
+	SIN_LUST = 10,
+	SIN_ENVY = 11,
+	SIN_GLUTTONY = 12,
+	SIN_SLOTH = 13,
+	SIN_PRIDE = 14,
+	PATRON_SALON = 15,
+	SECRET_ABATTOIR = 16,
+	ABATTOIR_DRAIN = 17,
+	ELEVATOR_TERMINAL = 18,
+}
+
 
 static func get_tag_for_school(school: MacroKinesisSchool) -> ResonanceTag:
 	match school:

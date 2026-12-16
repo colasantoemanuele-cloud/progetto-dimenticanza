@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_militia_post"
+name_key = "Posto di Guardia della Milizia"
+zone = 0
+role = 2
+connected_location_ids = Array[StringName]([&"mid_gaslamp_avenue", &"mid_chapel_oblivion", &"mid_school_orphanage", &"mid_elevator_terminal"])
+map_coords = Vector2(355, 105)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Garitta rinforzata della Milizia cittadina. Mantiene un ordine ruvido senza l'eleganza della Guardia Bianca.", 1: "I miliziani mostrano nervosismo: gli ordini dal Consiglio Civico si contraddicono ogni notte.", 2: "Metà della guarnigione ha disertato verso i Rivoluzionari; l'altra metà tiene le feritoie con i nervi a pezzi.", 3: "Le armature della milizia giacciono vuote contro il muro, come gusci abbandonati."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

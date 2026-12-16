@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_refuge"
+name_key = "Il Rifugio"
+zone = 0
+role = 1
+connected_location_ids = Array[StringName]([&"mid_grey_tenements", &"mid_galleria_plaza", &"mid_murky_chalice"])
+map_coords = Vector2(150, 175)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Stanza spoglia con l'Incisore Mnemonico d'ottone, una cassa di deposito e gli appunti silenziosi di Elena. Nessuna cura gratuita attenua il logorio.", 1: "La lampada a gas tremola più bassa. Sotto la porta sono scivolati volantini sporchi di cenere: nessun luogo è davvero al sicuro.", 2: "I colpi d'artiglieria fanno tintinnare gli aghi dell'Incisore Mnemonico. Il Rifugio resta solo un'isola di tregua clinica.", 3: "Le pareti del Rifugio mostrano giunture grigie dove l'intonaco non è mai stato completato. L'Incisore registra ancora la tua Incisione."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

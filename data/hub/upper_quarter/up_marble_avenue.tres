@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_marble_avenue"
+name_key = "Viale di Marmo e Ottone"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_high_customs_plaza", &"up_balcony_terrace", &"up_crystal_gallery", &"up_private_villas"])
+map_coords = Vector2(250, 260)
+has_street_ambush_risk = false
+is_papa_nero_candidate = true
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Colonnato luminoso con ringhiere d'ottone e profumo d'agrumi artificiali. Qui la povertà sembra una favola lontana.", 1: "Le carrozze a vapore procedono a finestrini chiusi. La Guardia Bianca scorta ogni Patrone.", 2: "Colonne spezzate bloccano il viale. Stendardi rivoluzionari e drappi bianchi si alternano sui balconi.", 3: "Il marmo trasuda una lucentezza vitrea; i passi non producono quasi più eco."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

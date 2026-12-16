@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_scrap_alley"
+name_key = "Vicolo degli Scarti"
+zone = 2
+role = 2
+connected_location_ids = Array[StringName]([&"slum_blood_circle", &"slum_brass_wheel_den", &"slum_black_market", &"slum_sewers"])
+map_coords = Vector2(140, 348)
+has_street_ambush_risk = true
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Vicolo fetido sotto la bocca dello Scarico di Servizio che scende dal Quartiere Alto. Punto di fuga e terra di predazione.", 1: "Di notte dallo scarico piovono teli macchiati di sangue e fiale vuote provenienti da sopra.", 2: "Passaggio d'emergenza usato da chi sfugge all'Ala Detenzione del Mattatoio.", 3: "Lo scarico gocciola con un ritmo metronomico perfettamente costante."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

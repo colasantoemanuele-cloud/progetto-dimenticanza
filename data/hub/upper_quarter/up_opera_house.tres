@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_opera_house"
+name_key = "Teatro d'Opera & Sala Concerti"
+zone = 1
+role = 7
+connected_location_ids = Array[StringName]([&"up_normal_market", &"up_hanging_gardens", &"up_patrons_salon", &"up_cathedral_light"])
+map_coords = Vector2(150, 95)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Palchi dorati e archi impeccabili. Esperienza Legale sicura (0% rischio), ma l'assuefazione smorza in fretta il brivido (50% -> 25% -> 10% -> 0%).", 1: "Il pubblico applaude con fervore nervoso per coprire le voci dei disordini nei Bassifondi.", 2: "L'orchestra suona in una sala semivuota per gli ultimi Patroni; l'acustica amplifica i boati lontani.", 3: "Gli spartiti sono identici su tutti i leggii: una singola nota tenuta fino all'esaurimento."
+}
+granted_tags = Array[int]([1, 2])
+obol_cost = 30
+saturation_cost = 1
+corruption_delta = 0.0
+stress_recovery = 0.0

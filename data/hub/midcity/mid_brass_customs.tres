@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_brass_customs"
+name_key = "Dogana d'Ottone"
+zone = 0
+role = 0
+connected_location_ids = Array[StringName]([&"mid_gaslamp_avenue", &"mid_civic_library", &"mid_chapel_oblivion", &"up_high_customs_plaza"])
+map_coords = Vector2(250, 32)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Cancelli d'ottone lucido e specchi d'ispezione. La Guardia Bianca controlla ogni innesto prima di lasciar salire al Quartiere Alto.", 1: "Le fila alla Dogana si allungano. Gli ispettori perquisiscono i mantelli cercando simboli ribelli e cicatrici fresche.", 2: "Le sbarre d'ottone sono divelte dal fuoco incrociato. Il varco verso il Quartiere Alto è aperto a chiunque osi attraversare le barricate.", 3: "Le lastre d'ottone vibrano fuori fase: lo sguardo dell'Osservatore si riflette nei tornelli spezzati senza più custodi."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

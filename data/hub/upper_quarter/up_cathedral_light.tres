@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_cathedral_light"
+name_key = "Cattedrale della Luce Chiara"
+zone = 1
+role = 2
+connected_location_ids = Array[StringName]([&"up_opera_house", &"up_civic_council"])
+map_coords = Vector2(150, 32)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Vetrate alte e liturgie sull'ordine perfetto della Tela. Si predica la purezza del corpo e il disprezzo per i mutati.", 1: "I sermoni giustificano la repressione nei Bassifondi come 'profilassi necessaria'.", 2: "Le navate ospitano profughi patrizi e feriti della Guardia Bianca.", 3: "La luce dalle vetrate scende in fasci solidi e freddi come vetro tagliato."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

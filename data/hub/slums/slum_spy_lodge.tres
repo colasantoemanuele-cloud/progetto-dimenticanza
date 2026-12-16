@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_spy_lodge"
+name_key = "Loggia degli Spioni"
+zone = 2
+role = 11
+connected_location_ids = Array[StringName]([&"slum_gold_shadow_alley", &"slum_sewers", &"slum_ether_den"])
+map_coords = Vector2(325, 275)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "PERDIZIONE — INVIDIA: dossier rubati, ricatti e sabotaggi contro i Patroni. Alta resa mnemonica, ma fa impennare l'Ostilità Aristocratica.", 1: "La Loggia raccoglie prove sugli incendiari travestiti da Rivoluzionari.", 2: "Informatori vendono codici delle caserme e piani di cattura dei Sicari.", 3: "Le lettere cifrate riportano frasi che hai pensato solo pochi minuti fa."
+}
+granted_tags = Array[int]([4, 5])
+obol_cost = 15
+saturation_cost = 1
+corruption_delta = 3.0
+stress_recovery = 0.0

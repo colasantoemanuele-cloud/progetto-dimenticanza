@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_school_orphanage"
+name_key = "Scuola & Orfanotrofio di Quartiere"
+zone = 0
+role = 2
+connected_location_ids = Array[StringName]([&"mid_militia_post", &"mid_funicular_station"])
+map_coords = Vector2(445, 105)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Banchi di legno segnati dal gesso e cortile chiuso da inferriate. I bambini ripetono lezioni sui protocolli della Tela.", 1: "Le lezioni sono sospese. Le maestre contano i presenti due volte al giorno dopo le sparizioni nei bassi.", 2: "L'edificio è stato evacuato nei sotterranei per sfuggire agli scontri lungo la Funicolare.", 3: "Le lavagne conservano frasi a metà che nessun gesso potrebbe aver scritto."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

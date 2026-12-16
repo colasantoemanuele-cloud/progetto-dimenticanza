@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"slum_black_market"
+name_key = "Mercato Nero"
+zone = 2
+role = 4
+connected_location_ids = Array[StringName]([&"slum_scrap_alley"])
+map_coords = Vector2(60, 348)
+has_street_ambush_risk = false
+is_papa_nero_candidate = true
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Bancarelle coperte di teloni cerati: armi illegali amputatrici, sieri tossici, materiali chirurgici e innesti grezzi [BIO]/[NECRO]/[ONIRICO].", 1: "I contrabbandieri offrono carichi rubati ai trasporti del Quartiere Alto senza fare domande.", 2: "Armi pesanti e fiale d'assalto cambiano mano al doppio della velocità.", 3: "I venditori espongono oggetti che portano già le tue impronte."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0

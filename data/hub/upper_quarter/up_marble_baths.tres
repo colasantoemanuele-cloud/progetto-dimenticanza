@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"up_marble_baths"
+name_key = "Terme di Marmo Bianco"
+zone = 1
+role = 7
+connected_location_ids = Array[StringName]([&"up_legal_clinic", &"up_patrons_salon", &"up_memory_museum", &"up_medical_academy"])
+map_coords = Vector2(355, 95)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Vasche termali tiepide e marmi bianchi. Esperienza Legale priva di rischi fisici, ma con assuefazione rapidissima (50% -> 25% -> 10% -> 0%).", 1: "Gli inservienti filtrano l'acqua due volte per paura di sabotaggi chimici dai condotti.", 2: "Solo una vasca resta riscaldata tra le colonne scheggiate; il vapore nasconde il frastuono esterno.", 3: "L'acqua delle terme non increspa più quando vi immergi la mano."
+}
+granted_tags = Array[int]([0, 3])
+obol_cost = 25
+saturation_cost = 1
+corruption_delta = 0.0
+stress_recovery = 0.0

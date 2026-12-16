@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HubLocationData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/hub_location_data.gd" id="1_hub"]
+
+[resource]
+script = ExtResource("1_hub")
+location_id = &"mid_civic_library"
+name_key = "Biblioteca Civica & Emeroteca"
+zone = 0
+role = 2
+connected_location_ids = Array[StringName]([&"mid_brass_customs", &"mid_clerks_cafe"])
+map_coords = Vector2(150, 32)
+has_street_ambush_risk = false
+is_papa_nero_candidate = false
+is_hidden_until_discovered = false
+is_one_way_exit = false
+phase_descriptions = {
+0: "Solo scaffali di carta, gazzette e trattati rilegati in tela: nessun simulatore mnemonico esiste qui. La storia si legge solo sull'inchiostro.", 1: "Le ultime edizioni dell'emeroteca sono state censurate con spesse barre nere sui fatti del Tempio del Serpente.", 2: "I lettori sono spariti; i volumi più antichi servono a tamponare le finestre rotte.", 3: "Le pagine stampate si ripetono identiche ogni dodici fogli, segno che La Tela non aggiorna più la carta."
+}
+granted_tags = Array[int]([])
+obol_cost = 0
+saturation_cost = 0
+corruption_delta = 0.0
+stress_recovery = 0.0
