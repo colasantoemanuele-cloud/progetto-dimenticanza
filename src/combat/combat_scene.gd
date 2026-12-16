@@ -1137,6 +1137,8 @@ func _on_combat_ended(final_state: CombatManager.CombatState) -> void:
 			_result_label.text = "TARGET LEFT AGONIZING — CONDUIT CLEAR"
 		CombatManager.CombatState.FLED:
 			_result_label.text = "DISENGAGED FROM THE CONDUIT"
+		CombatManager.CombatState.CAPTURED:
+			_result_label.text = "SEDATED & CAPTURED — DRAGGED TOWARD THE ABATTOIR"
 		_:
 			_result_label.text = "DEFEAT — CONSCIOUSNESS SEVERED"
 	_refresh_all_ui()

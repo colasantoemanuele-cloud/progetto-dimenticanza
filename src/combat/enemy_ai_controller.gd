@@ -10,6 +10,9 @@ enum PartIntent {
 	GRAB,
 	DEFEND,
 	CORRUPT_GAZE,
+	ETHER_SYRINGE,
+	STUN_BATON,
+	PREDATOR_EXTRACT,
 }
 
 const OFFENSIVE_INTENTS: Array[PartIntent] = [
@@ -17,6 +20,9 @@ const OFFENSIVE_INTENTS: Array[PartIntent] = [
 	PartIntent.PSYCHIC_CHARGE,
 	PartIntent.GRAB,
 	PartIntent.CORRUPT_GAZE,
+	PartIntent.ETHER_SYRINGE,
+	PartIntent.STUN_BATON,
+	PartIntent.PREDATOR_EXTRACT,
 ]
 
 var _real_intents: Dictionary = {}
@@ -125,7 +131,7 @@ func clear_slot_intent(slot: GameEnums.AnatomicalSlot) -> void:
 
 static func intent_from_name(intent_name: StringName) -> PartIntent:
 	match String(intent_name).to_upper():
-		"SLASH":
+		"SLASH", "SHOOT":
 			return PartIntent.SLASH
 		"PSYCHIC_CHARGE":
 			return PartIntent.PSYCHIC_CHARGE
@@ -135,6 +141,12 @@ static func intent_from_name(intent_name: StringName) -> PartIntent:
 			return PartIntent.DEFEND
 		"CORRUPT_GAZE":
 			return PartIntent.CORRUPT_GAZE
+		"ETHER_SYRINGE":
+			return PartIntent.ETHER_SYRINGE
+		"STUN_BATON":
+			return PartIntent.STUN_BATON
+		"PREDATOR_EXTRACT":
+			return PartIntent.PREDATOR_EXTRACT
 		_:
 			return PartIntent.NONE
 
@@ -151,6 +163,12 @@ static func intent_to_label(intent: PartIntent) -> String:
 			return "DEFEND"
 		PartIntent.CORRUPT_GAZE:
 			return "CORRUPT GAZE"
+		PartIntent.ETHER_SYRINGE:
+			return "ETHER SYRINGE"
+		PartIntent.STUN_BATON:
+			return "STUN BATON"
+		PartIntent.PREDATOR_EXTRACT:
+			return "PREDATOR EXTRACT"
 		_:
 			return "IDLE"
 

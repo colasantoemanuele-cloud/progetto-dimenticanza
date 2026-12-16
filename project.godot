@@ -26,6 +26,7 @@ MetaSaveManager="*res://src/autoload/meta_save_manager.gd"
 DialogueFilter="*res://src/autoload/dialogue_filter.gd"
 UICorruptionDirector="*res://src/autoload/ui_corruption_director.gd"
 AudioManager="*res://src/autoload/audio_manager.gd"
+HubEconomyManager="*res://src/systems/hub_economy_manager.gd"
 
 [display]
 

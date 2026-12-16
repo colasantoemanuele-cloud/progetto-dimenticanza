@@ -16,6 +16,7 @@ enum CombatState {
 	DEFEAT,
 	FLED,
 	SPARED_INCAPACITATED,
+	CAPTURED,
 }
 
 enum PlayerAction {
@@ -90,6 +91,8 @@ signal enemy_decapitated()
 signal extraction_resisted()
 signal forced_tuning_executed(target_tag: GameEnums.ResonanceTag, shredded_fragments: Array[String])
 signal surgical_loot_harvested(loot: Dictionary)
+signal player_captured_non_lethally(enemy_id: StringName)
+signal predator_extraction_attempted(enemy_id: StringName)
 signal break_refund_triggered(slot: GameEnums.AnatomicalSlot, reason: String)
 signal overcast_executed(memory_id: StringName, kinesis_id: StringName, is_resonant: bool)
 signal spell_cast(kinesis_id: StringName, spell_id: StringName)
@@ -1235,6 +1238,27 @@ func _execute_enemy_turn() -> void:
 				MindViceManager.add_synaptic_stress(6.0)
 				enemy_action_performed.emit(part.slot, intent, true, 0)
 				combat_log_message.emit("%s fixes a festering gaze on your mind." % part.name_key)
+			EnemyAIController.PartIntent.ETHER_SYRINGE:
+				var dmg_e: int = maxi(1, 7 - def_bonus)
+				if is_guarding:
+					dmg_e = maxi(1, int(floor(float(dmg_e) * 0.5)))
+				MindViceManager.add_synaptic_stress(14.0)
+				enemy_action_performed.emit(part.slot, intent, true, dmg_e)
+				_damage_player(dmg_e, "%s drives an ether syringe into your neck (-%d vitality, sedation)." % [part.name_key, dmg_e])
+			EnemyAIController.PartIntent.STUN_BATON:
+				var dmg_s: int = maxi(1, 9 - def_bonus)
+				if is_guarding:
+					dmg_s = maxi(1, int(floor(float(dmg_s) * 0.5)))
+				MindViceManager.add_synaptic_stress(8.0)
+				enemy_action_performed.emit(part.slot, intent, true, dmg_s)
+				_damage_player(dmg_s, "%s jolts you with a shock baton (-%d vitality)." % [part.name_key, dmg_s])
+			EnemyAIController.PartIntent.PREDATOR_EXTRACT:
+				var dmg_p: int = maxi(1, 4 - def_bonus)
+				MindViceManager.add_synaptic_stress(12.0)
+				MindViceManager.add_corruption(4.0)
+				predator_extraction_attempted.emit(enemy_data.enemy_id if enemy_data != null else &"")
+				enemy_action_performed.emit(part.slot, intent, true, dmg_p)
+				_damage_player(dmg_p, "%s forces an illicit EXTRACT probe into your temples (-%d vitality, +4%% Cor)!" % [part.name_key, dmg_p])
 			_:
 				pass
 
@@ -1276,6 +1300,15 @@ func _damage_player(amount: int, log_text: String) -> void:
 	player_hp_changed.emit(player_hp, player_max_hp)
 	combat_log_message.emit(log_text)
 	if player_hp <= 0:
+		if enemy_data != null and enemy_data.archetype_role == &"non_lethal_captor":
+			# Non-lethal Aristocratic Captor defeat -> NO Game Over! Sedation & Capture to Abattoir Detention.
+			player_hp = 15
+			GameState.player_hp = player_hp
+			state = CombatState.CAPTURED
+			combat_log_message.emit("SEDATED & CAPTURED: Leather straps close around your wrists.")
+			player_captured_non_lethally.emit(enemy_data.enemy_id)
+			combat_ended.emit(state)
+			return
 		state = CombatState.DEFEAT
 		combat_log_message.emit("DEFEAT: Consciousness severed.")
 		combat_ended.emit(state)
